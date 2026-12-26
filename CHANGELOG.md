@@ -1,0 +1,67 @@
+# Cold Steel: change log
+
+Written by `node tools/pack.mjs stamp` from `js/changes.js`.
+
+## 1.8.0, A Tidier Menu (2026-12-26)
+
+- The main menu has six entries: Continue, Campaign, Battle, Garage, Archive and Options. Everything else is one level down
+- Continue opens the campaign you played last
+- Pages show only the pages of their own group at the top
+- Back, Esc and the controller go one step up instead of to the start
+- Version numbers and this change log
+- The guide and other long windows open at the top
+
+## 1.7.1, No More Invisible Walls (2026-12-26)
+
+- Fixed: something that burned while it was cleared away could make another object invisible but still solid
+- Fixed: in an online duel the two sides could disagree about which objects still stood
+- The Windows version gets its updates from GitHub
+
+## 1.7.0, Twenty, Complete (2026-12-26)
+
+- Missions 4 to 12 of Twenty, with organs, instincts and three endings
+- Fifteen new scenes
+- Both campaigns have a placard under Campaign
+
+## 1.6.0, Last Stand (2026-12-26)
+
+- Last Stand: endless waves of xenoids, turrets and a supply shop
+- First person view from the cockpit
+
+## 1.5.0, Hatchling (2026-12-26)
+
+- Twenty, a second campaign played as a xenoid: the first three missions
+- Sixteen scenes between the campaign missions
+- An installer for RetroPie
+
+## 1.4.0, The Third Dimension (2026-12-25)
+
+- A 3D view with a turning camera, hills, craters and real light
+- Recorded sounds and menu music, weather and thunder
+- The Library: every mech, weapon, place and person
+- Zoom with the mouse wheel, keyboard commands, picture size
+
+## 1.3.0, Company (2026-12-25)
+
+- Online co-op and duels for two
+- Controllers, including Joy-Cons and the Pro Controller
+- A Windows version that updates itself
+
+## 1.2.0, Xenoids (2026-12-25)
+
+- Xenoids to fight and to play, and six missions about them
+- The Cantor, which hacks, and the Apiary, which sends drones
+- Nine kinds of weather and a field repair rig
+- Sandbox, achievements and private contracts
+- Hit rolls, damage numbers and special ammunition
+- An opening scene
+
+## 1.1.0, Heavy Metal (2026-12-24)
+
+- Experimental mechs, the Matriarch and three artillery mechs
+- Eight more campaign missions and four more kinds of ground
+- Fog of war, scoped rifles, ground units and trinkets
+
+## 1.0.0, First Steel (2026-12-24)
+
+- Mechs built section by section, the mech lab, skirmishes and a campaign of three missions
