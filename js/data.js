@@ -291,6 +291,9 @@ const BIOMES = {
   caldera: { wx: 'clear ember meteor acid', name: 'Caldera', cool: .85, molten: true, d: 'Cooling -15%. Lava heats your reactor and eats your legs.' },
   foundry: { wx: 'clear ember acid fog', amb: 'amb-factory', name: 'Foundry', cool: .95, molten: true, d: 'Molten channels. Steam hides you until you fire, and heats you.' },
   hive: { wx: 'clear acid fog ember', name: 'Hive', cool: 1, d: 'Slime slows machines, not xenoids. Blisters burst into acid.' },
+  salt: { wx: 'clear gale sand ember', amb: 'amb-wind', name: 'Salt Flats', cool: 1, sens: 1.15, rng: 1.2, d: 'Range +20%, sensors +15%. Thin crust breaks under heavy mechs.' },
+  orbit: { wx: 'clear meteor', amb: 'amb-factory', name: 'Orbital Wreck', cool: .6, push: 1, d: 'Cooling -40%. Blasts throw mechs. Legs stop at the breaches.' },
+  fungal: { wx: 'clear fog acid', name: 'Fungal Deep', cool: 1, sens: .6, d: 'Sensors -40%. Puffballs burst into spores that blind them.' },
 };
 const SELL = .4; // resale fraction of list price
 const K$ = n => (n * 1000);

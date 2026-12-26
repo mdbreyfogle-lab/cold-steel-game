@@ -25,7 +25,7 @@ const HORDE = {
   marks: B => { const e = B.mechs.filter(m => m.side && !m.dead); return e.length && e.length < 6 && !B.horde.queue.length ? [B.horde.core, ...e] : [B.horde.core]; },
   setup(B) {
     // Firm ground as close to the middle as possible.
-    let x = MAPW / 2, y = MAPH / 2 - (B.cfg.biome === 'beach' ? 110 : 0); const ok = (X, Y) => { for (let i = 0; i < 12; i++) for (const r of [0, 55, 95]) if (['water', 'lava', 'ice', 'crust', 'wet', 'slime'].includes(B.terr(X + Math.cos(i / 12 * TAU) * r, Y + Math.sin(i / 12 * TAU) * r))) return false; return true; };
+    let x = MAPW / 2, y = MAPH / 2 - (B.cfg.biome === 'beach' ? 110 : 0); const ok = (X, Y) => { for (let i = 0; i < 12; i++) for (const r of [0, 55, 95]) if (['water', 'lava', 'ice', 'crust', 'wet', 'slime', 'deep', 'thin'].includes(B.terr(X + Math.cos(i / 12 * TAU) * r, Y + Math.sin(i / 12 * TAU) * r))) return false; return true; };
     look: for (let r = 0; r < 420; r += 30) for (let i = 0; i < 16; i++) { const X = x + Math.cos(i / 16 * TAU) * r, Y = y + Math.sin(i / 16 * TAU) * r; if (Y > 260 && Y < MAPH - 260 && ok(X, Y)) { x = X; y = Y; break look; } }
     B.clearAt(x, y, 120); const core = B.fort('hearth', x, y), m = B.me; m.x = x + 75; m.y = y + 20; m.leg = m.torso = m.aimA = 0; B.cam.x = m.x; B.cam.y = m.y;
     B.horde = { w: 0, rest: HZ.rest, queue: [], scrap: 130, kills: 0, core, next: 0, last: 0, dirs: [0] }; B.onStrip = b => { b.loot = []; B.gain(6); };
@@ -49,7 +49,7 @@ Object.assign(Battle.prototype, {
   surge() { const z = this.horde; z.rest = 0; z.w++; z.queue = hordeOf(z.w); z.next = 0; const a = Math.random() * TAU; z.dirs = z.w < 3 ? [a] : z.w < 7 ? [a, a + $rand(1.5, 4.7)] : [a, a + 2.1, a + 4.2]; this.toast('Wave ' + z.w, '#e8553a'); Snd.play('warn'); Snd.play('roar', .7, 1.6); },
   // One xenoid comes over the edge of the map, or as near to it as the ground allows.
   brood1(id) {
-    const z = this.horde, w = z.w, c = z.core, fly = CHASSIS[id].fly; let x, y, n = 0; do { const a = pick(z.dirs) + $rand(-.4, .4), r = 760 - n * 8; x = clamp(c.x + Math.cos(a) * r, 70, MAPW - 70); y = clamp(c.y + Math.sin(a) * r, 90, MAPH - 70); } while (n++ < 40 && ((!fly && ['water', 'lava'].includes(this.terr(x, y))) || Math.hypot(x - this.me.x, y - this.me.y) < 280));
+    const z = this.horde, w = z.w, c = z.core, fly = CHASSIS[id].fly; let x, y, n = 0; do { const a = pick(z.dirs) + $rand(-.4, .4), r = 760 - n * 8; x = clamp(c.x + Math.cos(a) * r, 70, MAPW - 70); y = clamp(c.y + Math.sin(a) * r, 90, MAPH - 70); } while (n++ < 40 && ((!fly && ['water', 'lava', 'deep'].includes(this.terr(x, y))) || Math.hypot(x - this.me.x, y - this.me.y) < 280));
     const m = this.join(id, 1, x, y, { pal: pick(HIVE_PAL), diff: crew(.19 + w * .011, .23 + w * .017) }); m.met = true; m.ai.goal = [c.x, c.y]; m.leg = m.torso = Math.atan2(c.y - y, c.x - x); return m;
   },
   // Buys something; answers with the reason when it cannot.
@@ -57,7 +57,7 @@ Object.assign(Battle.prototype, {
     const z = this.horde, s = SUPPLY[k], m = this.me, forts = this.mechs.filter(e => e.fix && e !== z.core && !e.dead); if (!s || m.dead || this.over) return 'Not now'; if (z.rest <= 0) return 'Only between waves'; if (z.scrap < s.c) return 'Not enough scrap';
     if (s.put) {
       const wall = k === 'traps', a = m.aimA, D = m.r + (wall ? 34 : 30), x = m.x + Math.cos(a) * D, y = m.y + Math.sin(a) * D, P = wall ? [-1, 0, 1].map(i => [x - Math.sin(a) * i * 27, y + Math.cos(a) * i * 27]) : [[x, y]]; if (!wall && forts.length >= HZ.forts) return `${HZ.forts} turrets at most`;
-      for (const [X, Y] of P) { if (X < 60 || Y < 80 || X > MAPW - 60 || Y > MAPH - 60 || ['water', 'lava'].includes(this.terr(X, Y))) return 'No firm ground there'; if (this.mechs.some(e => e !== m && !e.dead && Math.hypot(e.x - X, e.y - Y) < e.r + 14)) return 'Something stands there already'; }
+      for (const [X, Y] of P) { if (X < 60 || Y < 80 || X > MAPW - 60 || Y > MAPH - 60 || ['water', 'lava', 'deep'].includes(this.terr(X, Y))) return 'No firm ground there'; if (this.mechs.some(e => e !== m && !e.dead && Math.hypot(e.x - X, e.y - Y) < e.r + 14)) return 'Something stands there already'; }
       if (wall) for (const [X, Y] of P) this.erect('trap', X, Y, 260, 8).hp = 260; else this.fort(k, x, y); this.burst(x, y, 14, '#f0c060', 70, 60, 10);
     } else if (k === 'ally') { if (this.mechs.filter(e => !e.side && !e.fix && e !== m && !e.dead).length >= 2) return 'Two hired mechs at most'; const e = this.join('jackal', 0, z.core.x - 80, z.core.y + $rand(-60, 60), { pal: ALLY_PAL[1] }); e.ai.goal = [z.core.x + $rand(-110, 110), z.core.y + $rand(-90, 90)]; }
     else if (k === 'service') { if (health(m) >= 1 && COMPS.every(c => m.arn[c] >= m.arx[c] && m.str[c] >= m.stx[c]) && ['B', 'M'].every(t => m.ammo[t] >= m.ammoX[t])) return 'Nothing to repair'; whole(m); m.heat = 0; for (const t of ['B', 'M']) m.ammo[t] = m.ammoX[t]; }

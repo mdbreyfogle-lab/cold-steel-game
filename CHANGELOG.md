@@ -2,6 +2,17 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.11.0, Further Out (2026-12-26)
+
+- New map type Fortress: the enemy starts behind ramparts with three gates. Shoot the gates down or walk through them. In a duel, a coin decides who holds the fort
+- New map type Islands: patches of dry ground, and shallows that slow and cool everyone on legs
+- New biome Salt Flats: guns reach 20% further, sensors 15%, and thin crust breaks under heavy mechs
+- New biome Orbital Wreck: very poor cooling, blasts that throw mechs about, and breaches in the hull that stop legs
+- New biome Fungal Deep: short sight, and puffballs whose spores nearly blind your sensors for a while
+- The new biomes are also open in Last Stand
+- Online play needs this version on both sides
+- Fixed: a damaged save could freeze the game
+
 ## 1.10.0, New Ground (2026-12-26)
 
 - Map types, chosen apart from the biome in Skirmish, Sandbox and Online: Open Field, Canyon, Crossing and Ruins Maze

@@ -15,7 +15,7 @@ const ACH = [
   ['loot', 'Picked Clean', 'Salvage 100 parts', 100, S => S.stat.loot, { pt: ['Scrapyard', '#8a4f2c', '#5d7a78', 'gWhite'] }],
   ['rich', 'Blood Money', 'Earn 10,000,000 credits in battle pay', 1e7, S => S.stat.cr, { pt: ['Gilt', '#b08a34', '#5a1e22', 'gWhite'] }],
   ['stable', 'Full Stable', 'Own 12 mechs in one company', 12, S => Object.keys(S.mechs).length, { pt: ['Livery', '#2f4a86', '#d0b050', 'gBlue'] }],
-  ['wx', 'All Weathers', 'Win a battle in all nine weathers', 9, S => { let n = 0; for (let b = S.stat.wx; b; b >>= 1) n += b & 1; return n; }, { pt: ['Stormfront', '#4a5a66', '#a8d0e0', 'gBlue'] }],
+  ['wx', 'All Weathers', 'Win a battle in all nine weathers', 9, S => { let n = 0; for (let b = S.stat.wx >>> 0; b; b >>>= 1) n += b & 1; return n; }, { pt: ['Stormfront', '#4a5a66', '#a8d0e0', 'gBlue'] }],
   ['door', 'Shut the Door', 'Finish campaign mission 11', 11, S => S.camp ? S.camp.st : 0, { pt: ['Cinder', '#2e2422', '#d8582a', 'gRed'] }],
   ['twenty', 'Nineteen, Twenty', 'Finish campaign mission 17', 17, S => S.camp ? S.camp.st : 0, { tk: ['eye', 'The Hunger\'s eye', 'chest', 'It still follows people across the room.'] }],
   ['pc5', 'Word of Mouth', 'Complete 5 private contracts', 5, S => S.stat.pc, { pt: ['Contractor', '#3f5a34', '#d6c9a0', 'gGreen'] }],
