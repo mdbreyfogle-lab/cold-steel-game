@@ -304,13 +304,13 @@ Object.assign(Battle.prototype, {
     for (const m of this.mechs) if (m.side && !m.dead && m.ch.npc && !m.cargo && !m.owner && !m.w.some(w => m.str[w.comp] > 0 && !(w.d.au && m.ammo[w.d.type] < w.d.au))) { this.float(m.x, m.y - m.hgt - 12, m.ch.unit ? 'Crew bails out' : 'Pilot bails out', '#f0c876'); this.kill(m, null); }
     for (const m of this.mechs) if (m.side && m.met && !m.dead && m.ch.unit && this.cfg.mission.tips?.includes(m.ch.unit) && this.once('tip' + m.ch.unit)) this.say('Quill', TIPS[m.ch.unit]);
     const c = this.comms[0]; if (c && !c.t && !c.who.startsWith('The ')) Snd.play('radio'); if (c && (c.t += dt) > 2 + c.s.length * .05) this.comms.shift();
-    return this.me.dead ? 'loss' : this.cfg.mission.tick(this);
+    if (this.gone) dbTick(this); if (this.rec) echoTick(this); return this.me.dead ? this.cfg.mission.fall?.(this) || 'loss' : this.cfg.mission.tick(this);
   },
   // Where to point the player: the objective, or the enemies left when only they remain.
   marks() { const a = this.cfg.mission.marks(this); return a.length ? a : this.mechs.filter(m => m.side && !m.dead); },
   missionHud(x, W, H, r) {
     const M = this.cfg.mission, small = W < 250; if (!this.over) text(x, M.goal(this), small ? W / 2 : 6, small ? 76 : 28, '#f0c876', small ? .5 : 0);
-    if (!this.over) for (const o of this.marks()) { const P = this.scr(o.x, o.y, 28), X = P[0] * r, Y = P[1] * r, b = clamp(Y, 74, H - 60), a = clamp(X, 12, W - (!small && !this.touch && b > H - 62 - this.me.w.length * 8 - 24 ? 132 : 12)); if (a !== X || b !== Y) { x.fillStyle = '#0d0708'; x.fillRect(a - 4 | 0, b - 4 | 0, 9, 9); x.fillStyle = '#f0c876'; x.fillRect(a - 3 | 0, b - 3 | 0, 7, 7); x.fillStyle = '#5e2a18'; x.fillRect(a - 1 | 0, b - 1 | 0, 3, 3); } if (this.t * 3 & 1) { x.fillStyle = '#f0c876'; x.fillRect(W - 79 + o.x / 24.9 | 0, 5 + o.y / 24.9 | 0, 3, 3); } }
+    if (!this.over) for (const o of this.marks()) { const P = this.scr(o.x, o.y, 28), X = P[0] * r, Y = P[1] * r, b = clamp(Y, 74, H - 60), a = clamp(X, 12, W - (!small && !this.touch && b > H - 62 - this.me.w.length * 8 - 24 ? 132 : 12)); if (a !== X || b !== Y) { x.fillStyle = '#0d0708'; x.fillRect(a - 4 | 0, b - 4 | 0, 9, 9); x.fillStyle = '#f0c876'; x.fillRect(a - 3 | 0, b - 3 | 0, 7, 7); x.fillStyle = '#5e2a18'; x.fillRect(a - 1 | 0, b - 1 | 0, 3, 3); } if (this.t * 3 & 1 && !this.gone?.map) { x.fillStyle = '#f0c876'; x.fillRect(W - 79 + o.x / 24.9 | 0, 5 + o.y / 24.9 | 0, 3, 3); } }
     const c = this.comms[0]; if (!c) return; const w = small ? W - 8 : Math.min(210, W - 200), L = ['']; for (const q of c.s.split(' ')) { const t = L.at(-1) ? L.at(-1) + ' ' + q : q; if (textW(t) > w - 14) L.push(q); else L[L.length - 1] = t; }
     const h = 19 + L.length * 8, X = small ? 4 : (this.touch ? W / 2 - w / 2 : 78) | 0, Y = small ? 120 : H - h - 4; this.panel(x, X, Y, w, h); text(x, c.who, X + 7, Y + 6, '#f0c876'); L.forEach((l, i) => text(x, l, X + 7, Y + 15 + i * 8));
   },

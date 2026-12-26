@@ -169,6 +169,7 @@ const LIB = {
   "person.wren": {"name":"Old Wren","d":"Pilot of the vagrants","lore":"Wren served Vane, then nobody, then you. The Crutch leans because Wren does."},
   "person.sorrel": {"name":"Captain Sorrel","d":"First shot of the coup","lore":"Sorrel fired the first shot at supper and has slept in a cockpit ever since. The Templar is spotless. The hands on the controls are not steady."},
   "person.ashlock": {"name":"General Ashlock","d":"Last of the coup officers","lore":"A gunner who still does the ranging on paper. Ashlock knows why Vane had to die, and would rather be shelled than asked."},
+  "person.assess": {"name":"The Assessor","d":"Collects for a lender nobody has met","lore":"Travels with a folding desk, a lamp and a list. The Assessor has never raised a voice or a weapon, and has taken more machines off the field than any general in this war."},
   "person.hesk": {"name":"Major Hesk","d":"Drume's old quartermaster","lore":"Hesk counted everything that came out of the Foundry and wrote down one crate fewer. It was the first mistake in twenty years, and it was not a mistake."}
 };
 // Numbers that may be changed, with limits. Tonnage, slots and mounts stay out: they would break saved loadouts. price and cost are in thousands.

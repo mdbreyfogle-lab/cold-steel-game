@@ -41,7 +41,7 @@ Object.assign(Battle.prototype, {
     } else if (id === 'isle') {
       const C = [[90, 672 - (this.cfg.biome === 'beach' ? 110 : 0), 235], [MAPW - 90, 672 - (this.cfg.biome === 'beach' ? 110 : 0), 235]]; for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) C.push([(i + .5) * 299 + $rand(-55, 55), (j + .5) * 336 + $rand(-60, 60) + (i % 2 ? 60 : -60), $rand(105, 158)]);
       const D = L.dry = new Uint8Array(896 * 672), sd = Math.random() * 999; for (let j = 0; j < 672; j++) for (let i = 0; i < 896; i++) { const x = i * 2, y = j * 2, n = (vnoise(x / 46, y / 40, sd) * .75 + vnoise(x / 15, y / 13, sd + 3) * .25 - .5) * 90; for (const [a, b, q] of C) if ((x - a) ** 2 + ((y - b) * 1.12) ** 2 < (q + n) ** 2) { D[j * 896 + i] = 1; break; } }
-    } else { const sea = this.cfg.biome === 'beach', h = sea ? 960 : MAPH; L.wob = Math.random() * TAU; L.bridge = [.17, .5, .83].map(f => h * f + $rand(-50, 50)); L.end = sea; }
+    } else { const sea = this.cfg.biome === 'beach', h = sea ? 960 : MAPH; L.wob = Math.random() * TAU; L.bridge = [.17, .5, .83].map(f => h * f + $rand(-50, 50)); L.end = sea; if (this.cfg.echo && this.cfg.biome === 'salt') { L.wob = .6853; L.bridge = [261, 641, 1077]; } }
     this.breachAt(); this.steamAt();
   },
   // The trench and its bridges: 'deep', 'bridge', 'head' for the ground in front of a bridge, or ''.

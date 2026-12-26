@@ -93,6 +93,7 @@ header nav{display:flex;gap:6px;flex-wrap:wrap}header .home{font:400 32px/1 var(
 .stat{display:flex;flex-wrap:wrap;gap:0 12px;color:#cdbf9f}
 .sw{width:44px;height:44px;padding:0;min-height:44px}
 /* campaign placards */
+body.grey #game,body.grey #gl,body.grey #hud{filter:grayscale(1)}
 .placs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;grid-auto-flow:dense}.opened{grid-column:1/-1}
 .plac{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:14px;min-height:178px;background:linear-gradient(100deg,#170c0e,var(--pan2))}.plac canvas{width:100%;aspect-ratio:1}
 .plac b{display:block;font:400 40px/1 var(--big);color:#ece2c8;text-shadow:0 2px 0 #000}.plac small{display:block;font:20px/1.2 var(--body);color:var(--dim);margin-top:6px}.plac i{display:block;height:8px;background:#130a0c;margin-top:10px;box-shadow:0 0 0 2px #000}.plac u{display:block;height:100%;background:var(--brass)}

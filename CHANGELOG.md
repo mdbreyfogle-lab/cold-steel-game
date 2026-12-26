@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.12.0, Debt and The Long Echo (2026-12-26)
+
+- A third campaign: Debt, on the Campaign page. You start in the strongest mech in the game, and it is not paid for. Ten missions and three endings
+- After a mission the Assessor takes one of three things for good: a weapon, armour, an instrument such as the map, or colour itself. The next enemies wear it
+- In First Payment, damage is charged. Run up too large a bill and you no longer choose what to lose
+- A fourth campaign: The Long Echo. Ten missions and three endings at the same ford, a hundred years older each time. The game records how you play; your earlier runs come back and fight beside you, and later against you
+- Twenty new scenes, one before each of these missions
+
 ## 1.11.0, Further Out (2026-12-26)
 
 - New map type Fortress: the enemy starts behind ramparts with three gates. Shoot the gates down or walk through them. In a duel, a coin decides who holds the fort
