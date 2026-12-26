@@ -149,6 +149,8 @@ const LIB = {
   "biome.mire": {"lore":"A town is down there, street lamps and all. On still nights some of the lamps are lit."},
   "biome.necro": {"lore":"The Ninth buried its dead with their machines and paved the avenues for visitors. The visitors stopped. The avenues are kept swept."},
   "biome.caldera": {"lore":"The mountain opened in the same week as the drill went through the ice. Nobody likes to put those two facts in one sentence."},
+  "biome.foundry": {"lore":"Shift nine never clocked out. The channels are still poured every morning, and nobody has found who does the pouring."},
+  "biome.hive": {"lore":"There was a village here. If you know where to look you can still make out the doors, although they close by themselves now."},
   "weather.clear": {"lore":"You can see everything, and everything can see you. Old soldiers pray for rain."},
   "weather.snow": {"lore":"It covers tracks, wrecks and the last patrol. The reactors have never been happier."},
   "weather.gale": {"lore":"Aim where the target will be after the wind has had its say. Missiles take it personally."},

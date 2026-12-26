@@ -2,6 +2,15 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.10.0, New Ground (2026-12-26)
+
+- Map types, chosen apart from the biome in Skirmish, Sandbox and Online: Open Field, Canyon, Crossing and Ruins Maze
+- Canyon: three winding lanes between rock that nothing breaks. Crossing: a trench with three bridges, which hovercraft and wings may ignore. Ruins Maze: short streets, and walls that heavy fire opens
+- New biome Foundry: molten channels, crucibles that explode, and steam vents that hide you until you fire, but heat your mech
+- New biome Hive: slime that slows machines and not xenoids, and blisters that burst into acid for everyone
+- Both biomes are also open in Last Stand
+- Online play needs this version on both sides
+
 ## 1.9.0, Your Own Controls (2026-12-26)
 
 - Tab targets the visible enemy nearest your aim, again the next one. Your guns stay on it while you walk, and in first person the view turns to it; move the mouse clearly away to let go

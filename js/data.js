@@ -288,7 +288,9 @@ const BIOMES = {
   waste: { wx: 'clear sand ember meteor', name: 'Red Waste', cool: .8, sens: 1.3, d: 'Cooling -20%, sensors +30%. Open desert with nowhere to hide.' },
   mire: { wx: 'clear acid fog storm', name: 'Mire', cool: 1.1, sens: .75, d: 'Sensors -25% in the murk. Bog pools slow you and cool you.' },
   necro: { wx: 'clear fog storm acid', amb: 'amb-factory', name: 'Necropolis', cool: 1, d: 'Soft grave soil slows you. Paved avenues do not, and everyone knows it.' },
-  caldera: { wx: 'clear ember meteor acid', name: 'Caldera', cool: .85, d: 'Cooling -15%. Lava heats your reactor and eats your legs.' },
+  caldera: { wx: 'clear ember meteor acid', name: 'Caldera', cool: .85, molten: true, d: 'Cooling -15%. Lava heats your reactor and eats your legs.' },
+  foundry: { wx: 'clear ember acid fog', amb: 'amb-factory', name: 'Foundry', cool: .95, molten: true, d: 'Molten channels. Steam hides you until you fire, and heats you.' },
+  hive: { wx: 'clear acid fog ember', name: 'Hive', cool: 1, d: 'Slime slows machines, not xenoids. Blisters burst into acid.' },
 };
 const SELL = .4; // resale fraction of list price
 const K$ = n => (n * 1000);

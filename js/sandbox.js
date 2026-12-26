@@ -6,7 +6,7 @@ Object.assign(Battle.prototype, {
   boxSetup() { this.box = { t: 0, boomT: 0, deadT: 0, log: [], dps: 0 }; for (let i = 0; i < BOX.props; i++) this.boxProp(); for (let i = 0; i < BOX.live; i++) this.boxAdd(pick(BOX.targets), 'target'); },
   // A free spot r0 to r1 away from the player.
   boxSpot(r0, r1, gap) {
-    for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, d = $rand(r0, r1), x = this.me.x + Math.cos(a) * d, y = this.me.y + Math.sin(a) * d; if (x < 60 || y < 80 || x > MAPW - 60 || y > MAPH - 60 || this.terr(x, y) === 'lava' || this.near(x, y, gap).length || this.mechs.some(m => !m.dead && Math.hypot(m.x - x, m.y - y) < gap + m.r)) continue; return [x, y]; }
+    for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, d = $rand(r0, r1), x = this.me.x + Math.cos(a) * d, y = this.me.y + Math.sin(a) * d; if (x < 60 || y < 80 || x > MAPW - 60 || y > MAPH - 60 || ['lava', 'deep'].includes(this.terr(x, y)) || this.near(x, y, gap).length || this.mechs.some(m => !m.dead && Math.hypot(m.x - x, m.y - y) < gap + m.r)) continue; return [x, y]; }
     return null;
   },
   boxProp(k = pick(BOX.boom)) { const s = this.boxSpot(110, 520, 46); if (!s) return; this.erect(k, s[0], s[1], PROPS[k].hp, 20).box = true; },

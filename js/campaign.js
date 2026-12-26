@@ -284,7 +284,7 @@ Object.assign(Battle.prototype, {
   once(k) { return this.cue[k] ? false : this.cue[k] = true; },
   foes() { return this.mechs.some(m => (m.ctrl ? m.ctrl.side : m.side) && !m.dead); },
   say(who, s) { this.comms.push({ who, s: s.replace('{n}', this.cfg.pilot), t: 0 }); },
-  clearAt(x, y, r) { for (const o of [...this.props]) if (!o.keep && Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.y - y) < o.d / 2 + r) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); o.hp = 0; } this.navDirty = true; },
+  clearAt(x, y, r) { for (const o of [...this.props]) if (!o.keep && (!o.p.solid || r > 25) && Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.y - y) < o.d / 2 + r) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); o.hp = 0; } this.navDirty = true; },
   erect(k, x, y, hp, r = 34) { this.clearAt(x, y, r); const p = PROPS[k], o = { k, p, x, y, w: p.w, d: p.d, hp, v: 0, fire: 0 }; this.props.push(o); this.idx(o, true); return o; },
   hulk(id, x, y) { this.clearAt(x, y, 40); const e = new Mech(CHASSIS[id], stock(id), 1, x, y, ENEMY_PAL[0], null); e.leg = e.torso = Math.random() * TAU; e.str.LA = 0; const w = this.leaveWreck(e); w.hulk = true; if (!w.loot.length) { w.loot = ['las']; w.done = false; } },
   join(id, side, x, y, o = {}) {

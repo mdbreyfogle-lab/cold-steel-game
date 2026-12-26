@@ -46,23 +46,26 @@ class Battle {
   }
   // ----- world -----
   terr(x, y) {
-    const b = this.cfg.biome;
+    const b = this.cfg.biome; if (this.plan?.deep) { const q = this.trench(x, y); if (q) return q === 'deep' ? q : q === 'bridge' ? 'road' : b === 'necro' ? 'soil' : b; }
     if (b === 'city') return (x + 90) % 256 < 78 || (y + 60) % 224 < 70 ? 'road' : 'city';
-    if (b === 'forest') { const d = Math.abs(x - MAPW / 2 - Math.sin(y / 150 + this.seed) * 130 - Math.sin(y / 57) * 22); return d < 44 ? 'water' : d < 56 ? 'mud' : 'forest'; }
+    if (b === 'forest') { if (this.plan?.deep) return b; const d = Math.abs(x - MAPW / 2 - Math.sin(y / 150 + this.seed) * 130 - Math.sin(y / 57) * 22); return d < 44 ? 'water' : d < 56 ? 'mud' : 'forest'; }
     if (b === 'arctic') { const n = vnoise(x / 190, y / 150, this.seed) * .75 + vnoise(x / 40, y / 36, this.seed + 9) * .25; return n > .63 ? 'ice' : 'arctic'; }
     if (b === 'waste') return 'waste';
     if (b === 'mire') return vnoise(x / 150, y / 110, this.seed) * .78 + vnoise(x / 34, y / 28, this.seed + 9) * .22 > .59 ? 'water' : 'mire';
     if (b === 'necro') return (x + 120) % 448 < 64 || (y + 160) % 384 < 60 ? 'road' : 'soil';
-    if (b === 'caldera') { const n = vnoise(x / 165, y / 125, this.seed) * .82 + vnoise(x / 32, y / 26, this.seed + 9) * .18 - Math.max(0, 300 - Math.min(x, MAPW - x)) / 700; return n > .655 ? 'lava' : n > .625 ? 'crust' : 'caldera'; }
+    if (b === 'caldera') { const n = vnoise(x / 165, y / 125, this.seed) * .82 + vnoise(x / 32, y / 26, this.seed + 9) * .18 - Math.max(0, 300 - Math.min(x, MAPW - x)) / 700; const k = this.plan?.walls ? .06 : 0; return n > .655 + k ? 'lava' : n > .625 + k ? 'crust' : 'caldera'; }
+    if (b === 'foundry') { if (this.plan?.walls) return b; const d = Math.abs(y - (y < MAPH / 2 ? 350 : 1000)), k = (x + (y < MAPH / 2 ? 0 : 170) + this.seed) % 340; return d < 31 && x > 330 && x < MAPW - 330 && k > 112 && k < 340 ? d < 23 && k > 120 && k < 332 ? 'lava' : 'crust' : b; }
+    if (b === 'hive') return vnoise(x / 130, y / 100, this.seed) * .8 + vnoise(x / 30, y / 26, this.seed + 9) * .2 > .6 ? 'slime' : b;
     const s = MAPH - 300 + Math.sin(x / 170 + this.seed) * 60 + Math.sin(x / 47) * 12; return y > s ? 'water' : y > s - 26 ? 'wet' : 'beach';
   }
   build() {
-    const b = this.cfg.biome, base = b;
+    const b = this.cfg.biome, base = b; this.layout(); const own = this.vents || this.plan?.deep;
     this.ground = paintGround(MAPW, MAPH, (x, y, n) => {
-      const t = this.terr(x, y);
+      if (own) { const q = this.layPaint(x, y, n); if (q) return q; } const t = this.terr(x, y);
       if (b === 'waste') return ['waste', Math.sin(x / 23 + Math.sin(y / 61) * 2.4 + y / 9) * .55];
       if (b === 'mire') return t === 'water' ? ['bog', this.terr(x, y - 4) !== 'water' ? 2.2 : y % 9 < 1 && n > .55 ? 1.2 : 0] : vnoise(x / 70, y / 60, this.seed + 4) > .66 ? ['mud', .2] : ['mire', 0];
       if (b === 'necro') { if (t !== 'road') return ['necro', 0]; const j = y / 14 | 0; return ['pave', y % 14 < 1 || (x + j % 2 * 11) % 22 < 1 ? -2 : (hash((x + j % 2 * 11) / 22 | 0, j, 4) - .5) * 1.6]; }
+      if (t === 'foundry') return [b, x % 48 < 1 || y % 40 < 1 ? -1.8 : (x % 48 === 5 || x % 48 === 43) && (y % 40 === 5 || y % 40 === 35) ? 2 : (hash(x / 48 | 0, y / 40 | 0, 6) - .5) * .9]; if (b === 'hive') return t === 'slime' ? ['slime', this.terr(x, y - 4) !== 'slime' ? 2 : n > .62 ? 1 : 0] : ['hive', Math.abs(vnoise(x / 38, y / 30, this.seed + 4) - .5) < .022 ? 1.9 : 0];
       if (t === 'lava') return ['lava', n > .6 ? 1 : 0];
       if (t === 'road') { const a = (x + 90) % 256, c = (y + 60) % 224, v = a < 78, h = c < 70; if ((v && !h && (a < 3 || a > 74)) || (h && !v && (c < 3 || c > 66))) return ['city', 2]; if ((v && !h && a > 37 && a < 41 && y % 28 < 14) || (h && !v && c > 33 && c < 36 && x % 28 < 14)) return ['road', 2.6]; return ['road', (hash(x / 7, y / 5, 3) > .97 ? -2 : 0)]; }
       if (t === 'city') return ['city', (x % 16 < 1 || y % 12 < 1) ? -1.3 : 0];
@@ -71,7 +74,7 @@ class Battle {
       if (t === 'forest' && vnoise(x / 90, y / 70, this.seed + 4) > .7) return ['mud', .3];
       return [t, 0];
     }, this.seed % 999);
-    this.gx = this.ground.getContext('2d'); this.props = []; this.bk = new Map();
+    this.gx = this.ground.getContext('2d'); this.props = []; this.bk = new Map(); this.layWalls();
     const P = (k, x, y, chance = 1) => { if (Math.random() < chance) this.place(k, x, y); };
     if (b === 'city') {
       for (let by = 0; by < 7; by++) for (let bx = 0; bx < 8; bx++) {
@@ -88,18 +91,18 @@ class Battle {
         for (const i of [90, 294]) P('wall', x + i, y + 316, .7); P('dead', x + 12, y + 14, .7); P('dead', x + 372, y + 14, .7);
       }
     } else {
-      const S = { waste: [['thorn', 46], ['mesa', 15], ['srk', 14], ['ribs', 8], ['derrick', 8], ['fuel', 8], ['crate', 9], ['tower', 4], ['bunker', 4]], mire: [['gnarl', 170], ['spore', 34], ['dead', 36], ['rock', 14], ['cabin', 7], ['shrine', 6], ['logs', 12]], caldera: [['basalt', 44], ['vent', 18], ['cinder', 60], ['bunker', 6], ['fuel', 7], ['crate', 7], ['dish', 3]], forest: [['pine', 230], ['dead', 26], ['rock', 16], ['cabin', 9], ['shrine', 4], ['logs', 10], ['fuel', 4]], arctic: [['spine', 80], ['ice', 26], ['srock', 22], ['bunker', 11], ['dish', 7], ['fuel', 12], ['crate', 9]], beach: [['palm', 80], ['srk', 20], ['bunker', 11], ['trap', 30], ['crate', 20], ['tower', 7], ['hulk', 3], ['fuel', 10], ['wall', 10]] }[b];
+      const S = { foundry: [['coil', 22], ['pipes', 30], ['crate', 12], ['fuel', 11], ['crucible', 15], ['gantry', 9], ['works', 4], ['furnace', 9]], hive: [['stalk', 130], ['blister', 48], ['ribs', 7], ['tusk', 22], ['root', 12], ['gullet', 9]], waste: [['thorn', 46], ['mesa', 15], ['srk', 14], ['ribs', 8], ['derrick', 8], ['fuel', 8], ['crate', 9], ['tower', 4], ['bunker', 4]], mire: [['gnarl', 170], ['spore', 34], ['dead', 36], ['rock', 14], ['cabin', 7], ['shrine', 6], ['logs', 12]], caldera: [['basalt', 44], ['vent', 18], ['cinder', 60], ['bunker', 6], ['fuel', 7], ['crate', 7], ['dish', 3]], forest: [['pine', 230], ['dead', 26], ['rock', 16], ['cabin', 9], ['shrine', 4], ['logs', 10], ['fuel', 4]], arctic: [['spine', 80], ['ice', 26], ['srock', 22], ['bunker', 11], ['dish', 7], ['fuel', 12], ['crate', 9]], beach: [['palm', 80], ['srk', 20], ['bunker', 11], ['trap', 30], ['crate', 20], ['tower', 7], ['hulk', 3], ['fuel', 10], ['wall', 10]] }[b];
       for (const [k, n] of [...S].reverse()) for (let i = 0; i < n; i++) for (let tr = 0; tr < 14; tr++) {
         const x = $rand(40, MAPW - 40), y = $rand(50, MAPH - 30), t = this.terr(x, y);
         if (PROPS[k].tree && b !== 'arctic' && b !== 'waste' && b !== 'caldera' && vnoise(x / 150, y / 130, this.seed + 7) < (tr < 9 ? .5 : .3)) continue;
-        if (k === 'hulk' ? Math.abs(y - (MAPH - 290)) > 90 : (t === 'water' && k !== 'trap') || t === 'lava' || (t === 'crust' && k !== 'vent') || (t === 'ice' && k !== 'ice')) continue;
+        if (k === 'hulk' ? Math.abs(y - (MAPH - 290)) > 90 : (t === 'water' && k !== 'trap') || t === 'lava' || t === 'deep' || (t === 'crust' && k !== 'vent') || (t === 'ice' && k !== 'ice')) continue;
         if (this.place(k, x, y)) break;
       }
-    }
+    } this.layCheck();
   }
   place(k, x, y) {
     const p = PROPS[k]; x |= 0; y |= 0; if (x < p.w / 2 + 6 || y < p.d / 2 + 20 || x > MAPW - p.w / 2 - 6 || y > MAPH - p.d / 2 - 6) return false;
-    if ((x < 215 || x > MAPW - 215) && !p.tree && p.hard > 0) return false; if ((x < 190 || x > MAPW - 190) && Math.random() < .6) return false;
+    if ((x < 215 || x > MAPW - 215) && !p.tree && p.hard > 0) return false; if ((x < 190 || x > MAPW - 190) && Math.random() < .6) return false; if (!this.layFree(p, x, y)) return false;
     const gap = p.tree ? 5 : 8; for (const o of this.props) if (Math.abs(o.x - x) < (o.w + p.w) / 2 + gap && Math.abs(o.y - y) < (o.d + p.d) / 2 + gap) return false;
     const o = { k, p, x, y, w: p.w, d: p.d, hp: p.hp, v: Math.random() * (p.v || 1) | 0, fire: 0, id: this.props.length }; this.props.push(o); this.idx(o, true); return true;
   }
@@ -142,7 +145,7 @@ class Battle {
     this.spot = lens > 1 && this.zoom > Math.max(1, lo) + .06 && this.aim ? { x: this.aim.x, y: this.aim.y, st: { sens: 130 } } : null;
   }
   sense() {
-    this.senT = .1; for (const m of this.mechs) { m.vis = !m.dead && (this.t < m.ping || this.mechs.some(e => e.side !== m.side && !e.dead && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 < (e.st.sens + m.r) ** 2) || (m.side && this.spot && Math.hypot(this.spot.x - m.x, this.spot.y - m.y) < 130 + m.r)); if (m.vis && m.side && !m.met) { m.met = true; this.toast('Contact: ' + m.name, '#ff8a68'); Snd.play('lock'); } }
+    this.senT = .1; for (const m of this.mechs) { m.vis = !m.dead && (this.t < m.ping || this.mechs.some(e => e.side !== m.side && !e.dead && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 < ((this.vents && this.steam(m.x, m.y) ? Math.min(70, e.st.sens) : e.st.sens) + m.r) ** 2) || (m.side && this.spot && Math.hypot(this.spot.x - m.x, this.spot.y - m.y) < 130 + m.r)); if (m.vis && m.side && !m.met) { m.met = true; this.toast('Contact: ' + m.name, '#ff8a68'); Snd.play('lock'); } }
     if (this.cfg.mission?.eat) this.look(); const f = this.fogM.getContext('2d'); f.globalCompositeOperation = 'destination-out'; for (const e of this.eyes()) { f.beginPath(); f.arc(e.x / 24.9, e.y / 24.9, e.st.sens / 24.9, 0, TAU); f.fill(); } f.globalCompositeOperation = 'source-over';
   }
   // Computer pilots with no contact search around the nearest enemy, never exactly at it.
@@ -156,7 +159,7 @@ class Battle {
     const n = this.nav[ci]; if (n && !this.navDirty) return n; if (this.navDirty) { this.nav = {}; this.navDirty = false; }
     const g = new Float32Array(GW * GH).fill(1), r = [11, 14, 18, 24][ci] * .8;
     for (const o of this.props) { const c = o.p.hard <= ci ? 1.6 : o.p.tree || o.p.hp < 70 ? 9 : 0; for (let j = Math.max(0, (o.y - o.d / 2 - r) / CELL | 0); j <= Math.min(GH - 1, (o.y + o.d / 2 + r) / CELL | 0); j++) for (let i = Math.max(0, (o.x - o.w / 2 - r) / CELL | 0); i <= Math.min(GW - 1, (o.x + o.w / 2 + r) / CELL | 0); i++) { const X = i * CELL + 16, Y = j * CELL + 16; if (Math.abs(X - o.x) < o.w / 2 + r && Math.abs(Y - o.y) < o.d / 2 + r) { const k = j * GW + i; g[k] = c && g[k] ? Math.max(g[k], c) : 0; } } }
-    if (this.cfg.biome === 'caldera') for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (g[j * GW + i] && this.terr(i * CELL + 16, j * CELL + 16) === 'lava') g[j * GW + i] = Math.max(14, g[j * GW + i]);
+    if (this.bio.molten || this.plan?.deep) for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (g[j * GW + i] && this.terr(i * CELL + 16, j * CELL + 16) === 'lava') g[j * GW + i] = Math.max(14, g[j * GW + i]); if (this.plan?.deep) for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = i * CELL + 16, y = j * CELL + 16; if (this.isDeep(x, y) || this.isDeep(x - 13, y) || this.isDeep(x + 13, y) || this.isDeep(x, y - 13) || this.isDeep(x, y + 13)) g[j * GW + i] = 0; }
     return this.nav[ci] = g;
   }
   path(m, tx, ty) {
@@ -182,6 +185,7 @@ class Battle {
     for (const p of this.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.vz != null) { p.z += p.vz * dt; if (p.g) { p.vz -= p.g * dt; if (p.z < 0) { p.z = 0; p.vz *= -.35; p.vx *= .5; p.vy *= .5; } } } }
     this.parts = this.parts.filter(p => p.t < p.l); if (this.parts.length > 520) this.parts.splice(0, this.parts.length - 520);
     this.beams = this.beams.filter(b => (b.t -= dt) > 0); this.floats = this.floats.filter(f => (f.t += dt) < 1.1); this.nums = this.nums.filter(f => (f.t += dt) < .85); this.toasts = this.toasts.filter(f => (f.t += dt) < 4);
+    if (this.vents) for (const v of this.vents) if (Math.abs(v.x - this.cam.x) < 560 && Math.abs(v.y - this.cam.y) < 420 && Math.random() < dt * 11) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * v.r * .8; this.part(v.x + Math.cos(a) * d, v.y + Math.sin(a) * d * .8, 2, $rand(1.1, 2), 'smoke', $rand(11, 19), '#a8aeb4', $rand(-8, 8), 0, $rand(16, 30)); }
     for (const w of this.wrecks) if (Math.random() < dt * 5) this.smoke(w.x + $rand(-8, 8), w.y + $rand(-6, 6), 14, w.done ? 4 : 6);
   }
   // The other player's mech, driven by what their device last sent.
@@ -298,15 +302,15 @@ class Battle {
     const cl = m.cl, st = m.st, hov = m.ch.look.legs === 'hover', t = m.tr = hov ? 'air' : this.terr(m.x, m.y), q = m.legs();
     m.flash = Math.max(0, m.flash - dt * 8); m.heat = Math.max(0, m.heat - st.diss * this.bio.cool * (t === 'lava' ? 0 : t === 'water' ? 1.6 : 1) * dt * (m.down ? 2 : 1));
     if (m.down) { m.crouch = Math.min(5, m.crouch + dt * 10); if (m.heat < st.cap * .4) { m.down = 0; if (m.player) this.toast(m.ch.flesh ? 'Second wind' : 'Reactor restarted'); } } else m.crouch = Math.max(0, m.crouch - dt * 10);
-    let ix = m.ix || 0, iy = m.iy || 0;
+    let ix = m.ix || 0, iy = m.iy || 0; const px = m.x, py = m.y; if (this.vents && this.steam(px, py)) { m.heat += 4 * dt; if (m.player && this.t > (m.steamT || 0)) { m.steamT = this.t + 12; this.toast('Steam: hidden until you fire, but it heats you', '#9ab8d8'); } }
     if (t === 'lava') {
       m.heat += 5 * dt; if ((m.burn = (m.burn || 0) - dt) < 0 && !m.dead) { m.burn = .5; this.wound(m, 1.6, 0, 0, m.x, m.y, null, true, m.ch.unit === 'men' ? 'CT' : Math.random() < .5 && m.str.LL > 0 || m.str.RL <= 0 ? 'LL' : 'RL'); this.burst(m.x, m.y, 5, '#ff9a30', 50, 70, 3); if (m.player && this.t > (m.burnT || 0)) { m.burnT = this.t + 6; this.toast('Lava! Get your feet out', '#e8553a'); } if (m.dead) return; }
-    } else if (m.ai && this.cfg.biome === 'caldera' && !hov && (ix || iy)) { // Computer pilots steer around lava.
+    } else if (m.ai && this.bio.molten && !hov && (ix || iy)) { // Computer pilots steer around lava.
       const a = Math.atan2(iy, ix), d = m.r + 16; for (const k of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6]) if (this.terr(m.x + Math.cos(a + k) * d, m.y + Math.sin(a + k) * d) !== 'lava') { ix = Math.cos(a + k); iy = Math.sin(a + k); break; }
     } const l = Math.hypot(ix, iy); let want = 0;
     if (m.ch.siege) this.outrig(m, dt);
     if (l > .01 && !m.down && !m.stun && !m.dep && !m.depWant) { const df = angDiff(Math.atan2(iy, ix), m.leg), tr = cl.turn * st.legs * dt * (q < 1 ? .7 : 1); m.leg += clamp(df, -tr, tr); want = Math.max(0, Math.cos(df)) ** 1.5 * Math.min(1, m.player ? l : 1); }
-    const vm = st.speed * q * (this.wx.speed || 1) * (m.link ? .55 : 1) * (t === 'water' ? .62 : t === 'lava' ? .7 : t === 'soil' ? .9 : t === 'road' ? 1.06 : 1), ac = cl.acc * st.legs * dt * (t === 'ice' ? .45 : 1), dv = want * vm - m.v; m.v += clamp(dv, -ac * 1.7, ac); if (m.stun > 0 || m.dep) m.v = m.vx = m.vy = 0;
+    const vm = st.speed * q * (this.wx.speed || 1) * (m.link ? .55 : 1) * (t === 'water' ? .62 : t === 'lava' ? .7 : t === 'soil' ? .9 : t === 'slime' ? m.ch.flesh ? 1 : .6 : t === 'road' ? 1.06 : 1), ac = cl.acc * st.legs * dt * (t === 'ice' ? .45 : 1), dv = want * vm - m.v; m.v += clamp(dv, -ac * 1.7, ac); if (m.stun > 0 || m.dep) m.v = m.vx = m.vy = 0;
     const gx = Math.cos(m.leg) * m.v, gy = Math.sin(m.leg) * m.v, gr = t === 'ice' ? Math.min(1, dt * 1.6) : m.ch.unit === 'skim' ? Math.min(1, dt * 2.6) : 1; m.vx += (gx - m.vx) * gr; m.vy += (gy - m.vy) * gr;
     const gu = (hov || m.ch.unit === 'skim') && !m.dep ? this.gust() * .16 : 0; m.x = clamp(m.x + (m.vx + Math.cos(this.wa) * gu) * dt, m.r, MAPW - m.r); m.y = clamp(m.y + (m.vy + Math.sin(this.wa) * gu) * dt, m.r + 14, MAPH - m.r);
     for (const o of this.near(m.x, m.y, m.r + 4)) {
@@ -316,10 +320,11 @@ class Battle {
       if (D > .01) { m.x += dx / D * (rr - D); m.y += dy / D * (rr - D); } else { const px = o.w / 2 - Math.abs(m.x - o.x), py = o.d / 2 - Math.abs(m.y - o.y); if (px < py) m.x += (m.x > o.x ? 1 : -1) * (px + rr); else m.y += (m.y > o.y ? 1 : -1) * (py + rr); }
       m.v *= 1 - dt * 3; if (m.ai || o.p.hard <= cl.i + 1) this.hurt(o, dt * Math.max(m.ch.tons, m.ch.unit ? 40 : 0) * .3, m);
     }
+    if (this.plan?.deep && !hov && !m.ch.fly && m.ch.unit !== 'skim') this.bank(m, px, py);
     m.stride += (Math.min(1, m.v / (st.speed * .6)) - m.stride) * Math.min(1, dt * 8); const op = m.phase; m.phase += m.v * dt / (m.ch.look.hip * .72);
     if (Math.floor(op / Math.PI) !== Math.floor(m.phase / Math.PI) && m.v > 4 && !hov && !m.ch.unit) {
       const sd = Math.floor(m.phase / Math.PI) % 2 ? 1 : -1, fx = m.x - Math.sin(m.leg) * sd * m.r * .6, fy = m.y + Math.cos(m.leg) * sd * m.r * .6, v = this.vol(m) * (.25 + cl.i * .25); Snd.play('step', v, .7 + cl.i * .35);
-      if (m.player) this.shake = Math.max(this.shake, cl.i * .55); if (t === 'water') this.burst(fx, fy, 5, this.cfg.biome === 'mire' ? '#7f9a5a' : '#7fa7b0', 30, 40); else if (t === 'lava') this.burst(fx, fy, 6, '#ffb040', 40, 60); else { this.gx.fillStyle = t === 'road' || t === 'city' ? '#0d070822' : '#0d070840'; this.gx.fillRect(fx - cl.i - 2 | 0, fy - cl.i / 2 - 1 | 0, 4 + cl.i * 2, 3 + cl.i); if (cl.i) for (let i = 0; i < cl.i; i++) this.dust(fx, fy); }
+      if (m.player) this.shake = Math.max(this.shake, cl.i * .55); if (t === 'water') this.burst(fx, fy, 5, this.cfg.biome === 'mire' ? '#7f9a5a' : '#7fa7b0', 30, 40); else if (t === 'slime') this.burst(fx, fy, 4, '#8aa040', 26, 34); else if (t === 'lava') this.burst(fx, fy, 6, '#ffb040', 40, 60); else { this.gx.fillStyle = t === 'road' || t === 'city' ? '#0d070822' : '#0d070840'; this.gx.fillRect(fx - cl.i - 2 | 0, fy - cl.i / 2 - 1 | 0, 4 + cl.i * 2, 3 + cl.i); if (cl.i) for (let i = 0; i < cl.i; i++) this.dust(fx, fy); }
     }
     if (m.ch.unit && m.v > 8 && m.ch.unit !== 'men') { if (Math.random() < dt * 14) this.dust(m.x - Math.cos(m.leg) * m.r, m.y - Math.sin(m.leg) * m.r); if (m.ch.unit === 'tank') { this.gx.fillStyle = '#0d07080c'; for (const s of [-1, 1]) this.gx.fillRect(m.x - Math.sin(m.leg) * s * m.r * .75 - 2 | 0, m.y + Math.cos(m.leg) * s * m.r * .75 - 1 | 0, 4, 3); } }
     // Torso chases the aim bearing with inertia; the arms lead it slightly, so guns always trail the reticle.
@@ -441,11 +446,11 @@ class Battle {
     if (b && K.sal >= 1) { K.sal = 0; b.done = true; this.onStrip?.(b); this.loot.push(...b.loot); b.loot.forEach(id => say('Salvaged ' + ITEMS[id].name, fitsCls(ITEMS[id], m.ch) ? '#e8c36a' : '#a09888')); for (const t of ['B', 'M']) if (m.ammoX[t]) m.ammo[t] = Math.min(m.ammoX[t], m.ammo[t] + m.ammoX[t] * .3); for (const c of COMPS) if (m.str[c] > 0) m.arn[c] = Math.min(m.arx[c], m.arn[c] + m.arx[c] * .15); if (m.ch.brood) { m.alloy = Math.min(ALLOY.max, m.alloy + ALLOY.wreck); say((m.ch.drones ? 'Power +' : 'Alloy +') + ALLOY.wreck, '#f0c876'); } say('Ammo and plate restocked', '#8fb86a'); if (!m.human) Snd.play('loot'); }
   }
   // ----- structures -----
-  hurt(o, d, src) { if (o.hp <= 0) return; o.hp -= d; if (o.hp <= 0) this.raze(o, src); }
+  hurt(o, d, src) { if (o.hp <= 0 || o.p.solid) return; o.hp -= d; if (o.hp <= 0) this.raze(o, src); }
   raze(o, src) {
     const at = this.props.indexOf(o); if (at < 0) return; this.props.splice(at, 1); this.idx(o, false); this.navDirty = true; o.hp = Math.min(o.hp, 0); const s = rubbleSprite(o.k); this.gx.drawImage(s.cv, o.x - s.ox | 0, o.y - s.oy | 0); const q = this.tally(src); if (q && !o.p.tree && o.p.hp > 20) q.razed++;
-    const big = o.w * o.d / 500, v = this.vol(o); if (o.p.ex) { this.boom(o.x, o.y, o.p.ex); this.splash(o.x, o.y, o.p.ex, o.k === 'fuel' ? 34 : 12, -1, src); for (const q of this.near(o.x, o.y, o.p.ex + 20)) if (q.p.fl) this.ignite(q); } else if (!o.p.tree) Snd.play('crash', v);
-    const col = { stone: '#75706b', rust: '#7c4a2c', wood: '#5e442f', conc: '#87817a', ice: '#9fcfe0', rock: '#66625f', bone: '#b9ab8a', redrock: '#8f4e35', basalt: '#474047' }[o.p.rub] || (o.k === 'palm' ? '#5b7a35' : '#33513a');
+    const big = o.w * o.d / 500, v = this.vol(o); if (o.p.ex) { this.boom(o.x, o.y, o.p.ex); this.splash(o.x, o.y, o.p.ex, o.k === 'fuel' ? 34 : 12, -1, src); for (const q of this.near(o.x, o.y, o.p.ex + 20)) if (q.p.fl) this.ignite(q); } else if (o.p.acid) { Snd.play('acid', v); this.burst(o.x, o.y, 12, '#9ad83a', 80, 60, 8); this.pools.push({ x: o.x, y: o.y + 3, r: 27, t: 6, n: 0, d: o.p.acid, side: -1, src }); if (this.pools.length > 24) this.pools.shift(); } else if (!o.p.tree) Snd.play('crash', v);
+    const col = { stone: '#75706b', rust: '#7c4a2c', wood: '#5e442f', conc: '#87817a', ice: '#9fcfe0', rock: '#66625f', bone: '#b9ab8a', redrock: '#8f4e35', basalt: '#474047', flesh: '#96423c' }[o.p.rub] || ({ palm: '#5b7a35', stalk: '#96423c', blister: '#9ad83a' }[o.k] || '#33513a');
     for (let i = 0; i < Math.min(26, 5 + big * 2); i++) this.chunk(o.x + $rand(-o.w, o.w) / 2, o.y + $rand(-o.d, o.d) / 2, $rand(4, o.p.h * .7), col); if (o.p.hp > 60) { for (let i = 0; i < Math.min(22, big * 3); i++) this.part(o.x + $rand(-o.w, o.w) * .6, o.y + $rand(-o.d, o.d) * .6, $rand(0, o.p.h * .5), $rand(.7, 1.7), 'smoke', $rand(6, 14), '#6a625c', $rand(-14, 14), $rand(-8, 8), 10); this.shake = Math.max(this.shake, 3 * v); }
     if (o.p.hp > 100) { this.parts.push({ x: o.x, y: o.y, z: 0, vx: 0, vy: 0, t: 0, l: .45, k: 'fall', o }); }
   }
@@ -558,7 +563,7 @@ class Battle {
   burst(x, y, n, c, v, vz, z = 8) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = $rand(.3, 1) * v; this.parts.push({ x, y, z, vx: Math.cos(a) * q, vy: Math.sin(a) * q * .7, vz: $rand(.2, 1) * vz, g: 190, t: 0, l: $rand(.25, .55), k: 'px', s: 1, c }); } }
   chunk(x, y, z, c) { const a = Math.random() * TAU, q = $rand(20, 95); this.parts.push({ x, y, z, vx: Math.cos(a) * q, vy: Math.sin(a) * q * .7, vz: $rand(30, 120), g: 230, t: 0, l: $rand(.7, 1.6), k: 'px', s: Math.random() < .4 ? 3 : 2, c }); }
   smoke(x, y, z, s, c = '#3a3432') { this.part(x, y, z, $rand(.6, 1.3), 'smoke', s, c, $rand(-6, 6), 0, $rand(14, 26)); }
-  dust(x, y) { this.part(x + $rand(-4, 4), y, 1, .5, 'smoke', 3, { city: '#4c474b', forest: '#4c5534', arctic: '#dbe5e9', beach: '#bfa376', waste: '#a15e3e', mire: '#404630', necro: '#5e5862', caldera: '#483c39' }[this.cfg.biome], $rand(-14, 14), $rand(-6, 6), 6); }
+  dust(x, y) { this.part(x + $rand(-4, 4), y, 1, .5, 'smoke', 3, { city: '#4c474b', forest: '#4c5534', arctic: '#dbe5e9', beach: '#bfa376', waste: '#a15e3e', mire: '#404630', necro: '#5e5862', caldera: '#483c39', foundry: '#54555c', hive: '#6e3a38' }[this.cfg.biome], $rand(-14, 14), $rand(-6, 6), 6); }
   flash(x, y, r, c) { this.parts.push({ x, y, z: 0, vx: 0, vy: 0, t: 0, l: .1, k: 'light', s: r | 0, c }); }
   boom(x, y, r, tint, wait = 0) { this.parts.push({ x, y, z: LIFT, vx: 0, vy: 0, t: -wait, l: .42, k: 'boom', s: r, c: tint }); if (r > 11) { this.burst(x, y, Math.min(14, r / 3 | 0), '#f0a030', r * 3.4, 80); for (let i = 0; i < r / 9; i++) this.part(x + $rand(-r, r) * .5, y + $rand(-r, r) * .4, 8, $rand(.7, 1.6), 'smoke', r * $rand(.2, .4), '#3a3432', $rand(-10, 10), 0, 18); this.scorch(x, y, r * .6); } const v = this.vol({ x, y }); Snd.play('boom', v * clamp(r / 34, .25, 1), clamp(r / 30, .4, 1.8)); this.shake = Math.max(this.shake, v * r * .1); }
   scorch(x, y, r) { this.dent(x, y, r); this.gx.globalAlpha = .45; this.gx.drawImage(puff('#0d0708', r), x - r | 0, y - r * .7 | 0, r * 2 | 0, r * 1.4 | 0); this.gx.globalAlpha = 1; }
@@ -618,7 +623,7 @@ class Battle {
     if (this.v3) return this.draw3(x);
     const { lw, lh } = this, sh = this.ui.shake() ? this.shake : 0, ox = this.vx + Math.round($rand(-sh, sh)), oy = this.vy + Math.round($rand(-sh, sh)); this.ox = ox; this.oy = oy;
     x.fillStyle = '#0d0708'; x.fillRect(0, 0, lw, lh); x.drawImage(this.ground, -ox, -oy);
-    const wet = { forest: '#7fa7b0', beach: '#7fa7b0', mire: '#7f9a5a', caldera: '#ffe08a' }[this.cfg.biome], liq = this.cfg.biome === 'caldera' ? 'lava' : 'water'; if (wet) { x.fillStyle = wet; for (let j = oy >> 4; j < (oy + lh >> 4) + 1; j++) for (let i = ox >> 5; i < (ox + lw >> 5) + 1; i++) { const h = hash(i, j, 5), p = (this.t * .5 + h * 7) % 3; if (p < 1) { const X = i * 32 + h * 24, Y = j * 16 + p * 5; if (this.terr(X, Y) === liq && this.terr(X + 9, Y) === liq) x.fillRect(X - ox | 0, Y - oy | 0, 9 - Math.abs(p - .5) * 12 | 0, 1); } } }
+    const wet = { forest: '#7fa7b0', beach: '#7fa7b0', mire: '#7f9a5a', caldera: '#ffe08a', foundry: '#ffe08a', hive: '#b8d060', arctic: this.plan?.deep && '#7fa7b0' }[this.cfg.biome], liq = this.bio.molten ? 'lava' : this.cfg.biome === 'hive' ? 'slime' : 'water', L_ = this.plan?.deep, is = (X, Y) => { const q = this.terr(X, Y); return q === liq || L_ && q === 'deep'; }; if (wet) { x.fillStyle = wet; for (let j = oy >> 4; j < (oy + lh >> 4) + 1; j++) for (let i = ox >> 5; i < (ox + lw >> 5) + 1; i++) { const h = hash(i, j, 5), p = (this.t * .5 + h * 7) % 3; if (p < 1) { const X = i * 32 + h * 24, Y = j * 16 + p * 5; if (is(X, Y) && is(X + 9, Y)) x.fillRect(X - ox | 0, Y - oy | 0, 9 - Math.abs(p - .5) * 12 | 0, 1); } } }
     // Where shells will land, and how far a ready pulse reaches.
     for (const s of this.shots) if (s.lob && s.wait <= 0) { const f = s.d / s.lob, r = s.D.blast * (1.5 - f * .6); x.fillStyle = s.side ? '#ff5a3c' : '#f0c876'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + f * 2; x.fillRect(s.tx + Math.cos(a) * r - ox | 0, s.ty + Math.sin(a) * r * .72 - oy | 0, 2, 2); } }
     if (!this.me.dead) for (const w of this.me.w) if (w.d.kind === 'pulse' && (!w.d.siege || this.me.dep === 1) && w.cd <= 0 && this.me.str[w.comp] > 0) { x.fillStyle = w.d.c; x.globalAlpha = .55; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU; x.fillRect(this.me.x + Math.cos(a) * w.d.rng - ox | 0, this.me.y + Math.sin(a) * w.d.rng - oy | 0, 2, 1); } x.globalAlpha = 1; }
@@ -679,7 +684,7 @@ class Battle {
     }
   }
   weather(x, ox, oy) {
-    const b = this.cfg.biome, { lw, lh, t } = this, F = this.wx.fx, n = lw * lh / 2600 * (F ? F[5] : 1) | 0; if (F) { x.fillStyle = F[6]; x.fillRect(0, 0, lw, lh); if (this.wx === WEATHER.fog) for (let i = 0; i < 16; i++) { const r = 70 + hash(i, 4) * 50 | 0, W = lw + r * 2, H = lh + r * 2, X = ((hash(i, 1) * 3000 + t * (6 + i % 5 * 3) - ox) % W + W) % W - r, Y = ((hash(i, 2) * 3000 - oy) % H + H) % H - r; x.globalAlpha = .1; x.drawImage(puff('#b8bac8', r), X - r | 0, Y - r | 0, r * 2, r * 2); } x.globalAlpha = 1; } if (!this.ui.shake()) return; if (this.bolt > .05) { x.globalAlpha = this.bolt * .28; x.fillStyle = '#dce8ff'; x.fillRect(0, 0, lw, lh); x.globalAlpha = 1; } const C = { city: ['#8a7a70', 5, 9], forest: ['#8fa8a8', 14, 150], arctic: ['#ffffff', -26, 34], beach: ['#e8dcc0', 44, 3], waste: ['#e8a878', 120, 5], mire: ['#a8c080', 7, -5], necro: ['#b8b4c4', -9, 15], caldera: ['#ff9a40', 12, -26] }[b], sx = Math.cos(this.wa) < 0 ? -1 : 1; if (F) { C[0] = F[0]; C[1] = F[1] * sx; C[2] = F[2]; } x.fillStyle = C[0]; x.globalAlpha = F ? .6 : b === 'arctic' ? .9 : .45;
+    const b = this.cfg.biome, { lw, lh, t } = this, F = this.wx.fx, n = lw * lh / 2600 * (F ? F[5] : 1) | 0; if (F) { x.fillStyle = F[6]; x.fillRect(0, 0, lw, lh); if (this.wx === WEATHER.fog) for (let i = 0; i < 16; i++) { const r = 70 + hash(i, 4) * 50 | 0, W = lw + r * 2, H = lh + r * 2, X = ((hash(i, 1) * 3000 + t * (6 + i % 5 * 3) - ox) % W + W) % W - r, Y = ((hash(i, 2) * 3000 - oy) % H + H) % H - r; x.globalAlpha = .1; x.drawImage(puff('#b8bac8', r), X - r | 0, Y - r | 0, r * 2, r * 2); } x.globalAlpha = 1; } if (!this.ui.shake()) return; if (this.bolt > .05) { x.globalAlpha = this.bolt * .28; x.fillStyle = '#dce8ff'; x.fillRect(0, 0, lw, lh); x.globalAlpha = 1; } const C = { city: ['#8a7a70', 5, 9], forest: ['#8fa8a8', 14, 150], arctic: ['#ffffff', -26, 34], beach: ['#e8dcc0', 44, 3], waste: ['#e8a878', 120, 5], mire: ['#a8c080', 7, -5], necro: ['#b8b4c4', -9, 15], caldera: ['#ff9a40', 12, -26], foundry: ['#ff9a40', 8, -20], hive: ['#c8d070', 6, -7] }[b], sx = Math.cos(this.wa) < 0 ? -1 : 1; if (F) { C[0] = F[0]; C[1] = F[1] * sx; C[2] = F[2]; } x.fillStyle = C[0]; x.globalAlpha = F ? .6 : b === 'arctic' ? .9 : .45;
     for (let i = 0; i < n; i++) { const h = hash(i, 1), g = hash(i, 2), s = .6 + g * .8, X = ((h * 2000 + t * C[1] * s - ox * s + Math.sin(t + i) * 5) % (lw + 20) + lw + 20) % (lw + 20) - 10, Y = ((g * 3000 + t * C[2] * s - oy * s) % (lh + 20) + lh + 20) % (lh + 20) - 10; if (F) x.fillRect(X | 0, Y | 0, F[3], F[4]); else if (b === 'forest') x.fillRect(X | 0, Y | 0, 1, 5); else if (b === 'beach' || b === 'waste') x.fillRect(X | 0, Y | 0, b === 'waste' ? 6 : 3, 1); else x.fillRect(X | 0, Y | 0, g > .8 ? 2 : 1, g > .8 ? 2 : 1); } x.globalAlpha = 1;
   }
   doll(x, X, Y, m, s = 1) {

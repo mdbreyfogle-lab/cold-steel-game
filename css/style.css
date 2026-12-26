@@ -100,8 +100,8 @@ header nav{display:flex;gap:6px;flex-wrap:wrap}header .home{font:400 32px/1 var(
 .organs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}.organs button{text-align:left;min-height:76px}.organs b{font-weight:400;display:block}.organs small{display:block;font:18px/1.15 var(--body);color:var(--dim);margin-top:4px}
 @media(max-width:760px){.placs{grid-template-columns:minmax(0,1fr)}.plac{grid-template-columns:96px minmax(0,1fr);min-height:0;padding:10px}.plac b{font-size:32px}}
 /* skirmish */
-.maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 14px}
-.maps button{padding:6px;text-align:left}
+.maps+h3{margin-top:0}.maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+.maps button{padding:6px;text-align:left;display:grid;align-content:start;justify-items:start}
 .maps canvas{width:100%;display:block;margin-bottom:6px;aspect-ratio:16/10}
 .maps small{display:block;font:18px/1.1 var(--body);margin-top:4px;color:var(--dim)}
 .maps .on small{color:#2c1a08}

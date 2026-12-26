@@ -66,7 +66,7 @@ precision highp float;out vec4 o;uniform vec4 uV,uR,uW;uniform vec3 uA,uH;unifor
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 void main(){ivec2 q=ivec2(gl_FragCoord.xy/uPx);vec2 s=(gl_FragCoord.xy/uS-.5)*uV.zw/uW.x;vec3 d=normalize(vec3(s.x*uR.x+(uR.z+s.y*uR.w)*uR.y,s.x*uR.y-(uR.z+s.y*uR.w)*uR.x,s.y*uR.z-uR.w));float di=((q.x+q.y)&1)==1?.5:-.5;
 if(d.z<0.){o=vec4(mix(uH,vec3(.051,.027,.031),clamp(-d.z*3.,0.,.75)),1);return;}vec2 c=d.xy/(d.z+.12)*1.6+uT*.012;float v=ns(c)*.6+ns(c*2.3)*.4,t=clamp(1.-pow(1.-d.z,3.)+(v-.5)*.55*min(1.,d.z*5.),0.,1.);t=floor(t*12.+.5+di*.7)/12.;o=vec4(mix(uH,uA,t),1);}`;
-  const SKY = { city: ['#140d18', '#5a3226'], forest: ['#10161a', '#4a5248'], arctic: ['#1a2634', '#8a9aa6'], beach: ['#141c28', '#7a6a5a'], waste: ['#1e0c0e', '#8a3a20'], mire: ['#10140e', '#4a5030'], necro: ['#100c14', '#4a3c48'], caldera: ['#140606', '#9a3410'] };
+  const SKY = { city: ['#140d18', '#5a3226'], forest: ['#10161a', '#4a5248'], arctic: ['#1a2634', '#8a9aa6'], beach: ['#141c28', '#7a6a5a'], waste: ['#1e0c0e', '#8a3a20'], mire: ['#10140e', '#4a5030'], necro: ['#100c14', '#4a3c48'], caldera: ['#140606', '#9a3410'], foundry: ['#120c0c', '#7a3a1c'], hive: ['#14060a', '#5c2a24'] };
   // Effects: one quad each, from A to B (a ball when they are the same). Kinds: 0 rod of light, 1 fireball, 2 smoke, 3 glow (adds), 4 square spark, 5 orb, 6 metal rod.
   const XF = 14, XV = `#version 300 es
 layout(location=0)in vec4 aA;layout(location=1)in vec4 aB;layout(location=2)in vec4 aC;layout(location=3)in vec2 aK;uniform float uPx;${CAM_}out vec2 vU;out float vI;flat out vec4 vC;flat out vec4 vK;
@@ -107,10 +107,10 @@ float t=z+(v-.5)*1.1;if(t<.22+di*.12)discard;vec3 N=vec3(vU,z);float l=dot(N,vec
   }
   // ----- ground: footprints, craters and rubble are painted on B.ground; only the tiles they touch are sent again -----
   // Height of the ground, looks only: hills by biome, level sites under buildings, water, ice and lava sunk below their banks. Made once per battle from its seed, so both players of an online battle see the same land.
-  const HILL = { city: 10, forest: 48, arctic: 46, beach: 32, waste: 56, mire: 18, necro: 32, caldera: 44 }, PITS = { waste: 9, necro: 6, caldera: 5, arctic: 4 };
+  const HILL = { city: 10, forest: 48, arctic: 46, beach: 32, waste: 56, mire: 18, necro: 32, caldera: 44, foundry: 8, hive: 36 }, PITS = { waste: 9, necro: 6, caldera: 5, arctic: 4 };
   function hills(B) {
     const b = B.cfg.biome, N = GW * GH, A = HILL[b] ?? 20, sd = (B.seed || 0) + 31; let w = new Float32Array(N), t = new Float32Array(N); const h = new Float32Array(N), d = new Float32Array(N), sm = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
-    for (let j = 0, k = 0; j < GH; j++) for (let i = 0; i < GW; i++, k++) { const q = B.terr(i * CELL, j * CELL); w[k] = q === 'water' || q === 'ice' || q === 'lava' ? 1 : 0; d[k] = w[k] ? 0 : 1e4; h[k] = A * sm((vnoise(i / 27, j / 27, sd) * .78 + vnoise(i / 11, j / 11, sd + 5) * .22 - .12) * 1.25); }
+    for (let j = 0, k = 0; j < GH; j++) for (let i = 0; i < GW; i++, k++) { const q = B.terr(i * CELL, j * CELL); w[k] = q === 'water' || q === 'ice' || q === 'lava' || q === 'deep' ? 1 : 0; d[k] = w[k] ? 0 : 1e4; h[k] = A * sm((vnoise(i / 27, j / 27, sd) * .78 + vnoise(i / 11, j / 11, sd + 5) * .22 - .12) * 1.25); }
     for (let i = 0; i < (PITS[b] || 0); i++) dig(h, null, 140 + hash(i, 1, sd | 0) * (MAPW - 280), 140 + hash(i, 2, sd | 0) * (MAPH - 280), 46 + hash(i, 3, sd | 0) * 38, 7 + hash(i, 4, sd | 0) * 3);
     // Level sites: near a building its own height counts most.
     const S = new Float32Array(N), T = new Float32Array(N); for (const o of B.props) if (!o.p.tree && o.w > 22) { const a = o.w / 2 + 6, c = o.d / 2 + 6, F = 40, z = h[clamp(Math.round(o.y / CELL), 0, GH - 1) * GW + clamp(Math.round(o.x / CELL), 0, GW - 1)]; for (let j = Math.max(0, Math.ceil((o.y - c - F) / CELL)); j < GH && j * CELL < o.y + c + F; j++) for (let i = Math.max(0, Math.ceil((o.x - a - F) / CELL)); i < GW && i * CELL < o.x + a + F; i++) { const e = Math.hypot(Math.max(0, Math.abs(i * CELL - o.x) - a), Math.max(0, Math.abs(j * CELL - o.y) - c)) / F; if (e >= 1) continue; const u = e ? (1 - e) ** 2 / e : 1e3; S[j * GW + i] += u; T[j * GW + i] += u * z; } }
