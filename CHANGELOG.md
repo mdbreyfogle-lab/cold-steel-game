@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.9.0, Your Own Controls (2026-12-26)
+
+- Tab targets the visible enemy nearest your aim, again the next one. Your guns stay on it while you walk, and in first person the view turns to it; move the mouse clearly away to let go
+- Controls, in Options (key K): every action with its key, mouse button or controller button, what is unassigned, and a way to change it
+- New actions to assign: fire everything, let go of the target, zoom, tilt and straighten the camera, full screen; on a controller also the views, squads and sound
+- Touch: up to four buttons of your choice on the screen
+
 ## 1.8.1, Wildfire (2026-12-26)
 
 - Fixed: fire spreads. Trees and huts next to a burning one now burn as well, instead of going out at once

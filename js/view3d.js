@@ -260,18 +260,18 @@ Object.assign(Battle.prototype, {
   // The first person camera: true while it is on. Mouse, stick, keys and a picked target turn it; the torso follows at its own speed.
   first(dt) {
     const m = this.me, on = !!(this.v3 && this.one && !this.spec && !m.dead); if (on !== this.fp) { this.fp = on; this.spin = this.nod = 0; this.mag = this.magT = this.wheel = 1; if (on) { this.yaw = m.aimA + Math.PI / 2; this.pit = .04; this.level = false; } else { this.pit = this.tail ? .6 : Battle.prototype.pit; this.level = !this.tail && !this.spec; } } if (!on) return false;
-    const k = this.keys, J = this.pad, T = J || this.touch, P = T && this.pickT, h = Math.min(dt, .1), r = T?.r && Math.hypot(T.r.dx, T.r.dy) > .15 ? T.r : null, q = 1 - Math.exp(-h * 12), M = this.mouse, edge = (v, d) => Math.sign(v) * Math.max(0, Math.min(1, Math.abs(v)) - d) / (1 - d), free = !T && !this.lock && !this.hover && M;
-    this.spin += (((k.KeyC ? 1 : 0) - (k.KeyZ ? 1 : 0) + (J?.ox || 0)) * 1.9 - this.spin) * q; this.nod += (-(J?.oy || 0) * 1.1 - this.nod) * q;
+    const k = this.keys, J = this.pad, T = J || this.touch || this.held(), P = T && this.pickT, h = Math.min(dt, .1), r = T?.r && Math.hypot(T.r.dx, T.r.dy) > .15 ? T.r : null, q = 1 - Math.exp(-h * 12), M = this.mouse, edge = (v, d) => Math.sign(v) * Math.max(0, Math.min(1, Math.abs(v)) - d) / (1 - d), free = !T && !this.lock && !this.hover && M;
+    this.spin += (((k.KeyC ? 1 : 0) - (k.KeyZ ? 1 : 0) + (J?.ox || 0)) * 1.9 - this.spin) * q; this.nod += (-((J?.oy || 0) + (k.CamU ? 1 : 0) - (k.CamD ? 1 : 0)) * 1.1 - this.nod) * q;
     const a = this.spin + (r ? r.dx * (.5 + .5 * Math.abs(r.dx)) * 2.6 : free ? edge(M.x / this.lw * 2 - 1, .3) * 2.4 : 0), b = this.nod + (r ? r.dy * Math.abs(r.dy) * 1.3 : free ? edge(M.y / this.lh * 2 - 1, .45) * 1.2 : 0); this.turn(a * h / this.mag, b * h / this.mag);
     if (P?.vis && !P.dead && !r) { const d = Math.hypot(P.x - m.x, P.y - m.y), f = 1 - Math.exp(-h * 7); this.turn(angDiff(Math.atan2(P.y - m.y, P.x - m.x) + Math.PI / 2, this.yaw) * f, (Math.atan2(this.eyeZ - this.land(P.x, P.y) - P.hgt * .5 / .72, Math.max(20, d)) - this.pit) * f); }
     this.cam.x = m.x; this.cam.y = m.y; this.vx = m.x - this.lw / 2; this.vy = m.y - this.lh / 2; const z = Math.max(8, (m.hgt / .72 - m.crouch) * .88 - (m.dep || 0) * 4) + this.land(m.x, m.y) - (m.ch.fly ? 0 : 6 * V3.at(this.hw, m.x, m.y)) + (this.ui.shake() && m.stride > .08 ? Math.abs(Math.sin(m.phase)) * 1.3 : 0); this.eyeZ += dt > .1 || Math.abs(z - this.eyeZ) > 40 ? z - this.eyeZ : (z - this.eyeZ) * q; return true;
   },
   // Where the crosshair is on the canvas, and the direction seen through it.
-  cross() { return this.pad || this.touch || this.lock ? [this.lw / 2, this.lh / 2] : [this.mouse.x, this.mouse.y]; },
+  cross() { return this.pad || this.touch || this.lock || this.held() ? [this.lw / 2, this.lh / 2] : [this.mouse.x, this.mouse.y]; },
   gaze(X, Y) { const [F] = this.lens(), [c, s, C, S] = this.eye(), a = (X - this.lw / 2) / F, b = (this.lh / 2 - Y) / F, f = C + b * S; return [a * c + f * s, a * s - f * c, b * C - S]; },
   // Aim in first person: an enemy at the crosshair, or the ground it lies on. Sticks are less exact and get more leeway.
   look1(foes) {
-    const m = this.me, T = this.pad || this.touch, [X, Y] = this.cross(), [F] = this.lens(), ease = T ? F * .07 : 0; if (this.pickT && (this.pickT.dead || this.pickT.side === m.side || (!this.mechs.includes(this.pickT) && !this.pickT.buried))) this.pickT = null; let t = null, s = 1e9;
+    const m = this.me, T = this.pad || this.touch || this.held(), [X, Y] = this.cross(), [F] = this.lens(), ease = T ? F * .07 : 0; if (this.pickT && (this.pickT.dead || this.pickT.side === m.side || (!this.mechs.includes(this.pickT) && !this.pickT.buried))) this.pickT = null; let t = null, s = 1e9;
     for (const e of foes) { const [x, y, k] = this.scr(e.x, e.y), u = this.scr(e.x, e.y, e.hgt / .72)[1], d = Math.abs(X - x) * (T && e === this.pickT ? .5 : 1); if (d < (e.r + 5) * k + ease && Y > u - 10 - ease && Y < y + 10 + ease && d < s) { s = d; t = e; const o = T ? 0 : (X - x) / k, l = T ? Math.min(.6, Math.hypot(e.x - m.x, e.y - m.y) / 420) * .7 : 0, [c, n] = this.eye(); this.aim = { x: e.x + c * o + e.vx * l, y: e.y + n * o + e.vy * l }; } }
     if (!t) { const [x, y, z] = this.gaze(X, Y); let d = 30; while (d < 600 && this.eyeZ + z * d > this.land(m.x + x * d, m.y + y * d) + LIFT / .72) d += 6; this.aim = { x: m.x + x * d, y: m.y + y * d }; } return t;
   },
@@ -295,7 +295,7 @@ Object.assign(Battle.prototype, {
     this.pit += (.6 - this.pit) * (1 - Math.exp(-dt * 4));
   },
   orbit(dt) {
-    if (!this.v3) return; this.trail(dt); const k = this.keys, J = this.pad, q = 1 - Math.exp(-dt * 12); if (k.KeyZ && k.KeyC) this.level = this.both = true; else if (!k.KeyZ && !k.KeyC) this.both = false; const a = this.both ? 0 : (k.KeyC ? 1 : 0) - (k.KeyZ ? 1 : 0) + (J?.ox || 0), b = J?.oy || 0; this.spin += (a * 1.9 - this.spin) * q; this.nod += (b * 1.1 - this.nod) * q;
+    if (!this.v3) return; this.trail(dt); const k = this.keys, J = this.pad, q = 1 - Math.exp(-dt * 12); if (k.KeyZ && k.KeyC) this.level = this.both = true; else if (!k.KeyZ && !k.KeyC) this.both = false; const a = this.both ? 0 : (k.KeyC ? 1 : 0) - (k.KeyZ ? 1 : 0) + (J?.ox || 0), b = (J?.oy || 0) + (k.CamU ? 1 : 0) - (k.CamD ? 1 : 0); this.spin += (a * 1.9 - this.spin) * q; this.nod += (b * 1.1 - this.nod) * q;
     if (a || b || Math.abs(this.spin) + Math.abs(this.nod) > .01) { const l = this.level; this.turn(this.spin * dt, this.nod * dt); this.level = l && !a && !b; } if (this.level) { const f = 1 - Math.exp(-dt * 9), g = Math.round(this.yaw / TAU) * TAU; this.yaw += (g - this.yaw) * f; this.pit += (Battle.prototype.pit - this.pit) * f; if (Math.abs(g - this.yaw) < .002) { this.yaw = 0; this.pit = Battle.prototype.pit; this.level = false; } }
   },
   // Where a point of the battlefield is on the game canvas, and its scale there. Heights are model heights, .72 of a pixel in the flat view.

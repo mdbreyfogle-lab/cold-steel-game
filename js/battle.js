@@ -202,7 +202,8 @@ class Battle {
     const k = this.keys, D_ = this.pad, T = D_ || this.touch; let ix = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), iy = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
     if (T?.l) { ix = T.l.dx; iy = T.l.dy; if (Math.hypot(ix, iy) < .2) ix = iy = 0; }
     [ix, iy] = this.face(ix, iy); m.ix = ix; m.iy = iy; const foes = this.mechs.filter(e => e.side && !e.dead && e.vis); let tgt = null;
-    if (this.fp) tgt = this.look1(foes); else if (T) {
+    this.slip = Math.max(0, (this.slip || 0) - dt * 60); if (this.pickT && !T && (this.pickT.dead || this.pickT.side === m.side || !this.mechs.includes(this.pickT) && !this.pickT.buried)) this.pickT = null;
+    if (this.fp) tgt = this.look1(foes); else if (this.held()) { const P = tgt = this.pickT, ld = Math.min(.6, Math.hypot(P.x - m.x, P.y - m.y) / 420) * .7; this.aim = { x: P.x + P.vx * ld, y: P.y + P.vy * ld }; } else if (T) {
       // Only a tapped enemy (pickT) is tracked. Pushing the right stick clearly away from it aims freely while held.
       if (this.pickT && (this.pickT.dead || this.pickT.side === m.side || !this.mechs.includes(this.pickT) && !this.pickT.buried)) this.pickT = null;
       const push = T.r && Math.hypot(T.r.dx, T.r.dy) > .22; if (push) { const [u, v] = this.face(T.r.dx, T.r.dy); T.ang = Math.atan2(v, u); T.hold = D_ ? 1e9 : this.t + 1.5; } else if (T.f && this.t < T.hold) T.hold = this.t + 1.5; // keep the bearing while the thumb moves from stick to mech
@@ -218,14 +219,17 @@ class Battle {
     // Lock: both the torso and arm guns have come onto the target.
     const on = tgt && (m.dep === 1 || !this.los(m.x, m.y, tgt.x, tgt.y, true)) && Math.abs(angDiff(m.torso + m.arm, Math.atan2(tgt.y - m.y, tgt.x - m.x))) < Math.atan2(tgt.r * .9, Math.hypot(tgt.x - m.x, tgt.y - m.y)) + .03;
     const was = this.lockT; this.lockT = on ? Math.min(1, this.lockT + dt * 5) : Math.max(0, this.lockT - dt * 6); if (was < 1 && this.lockT >= 1) Snd.play('lock');
-    m.trig = this.btn | (k.Space ? 4 : 0) | (D_ ? D_.trig : 0); if ((this.touch && !D_ || this.ui.auto()) && this.lockT >= 1) this.auto(m, tgt, .82, 1);
+    m.trig = this.btn | (k.Fire1 ? 1 : 0) | (k.Fire2 ? 2 : 0) | (k.Space ? 4 : 0) | (D_ ? D_.trig : 0); if ((this.touch && !D_ || this.ui.auto()) && this.lockT >= 1) this.auto(m, tgt, .82, 1);
     // Touch: tapping or holding your own mech fires everything ready, stopping short of a shutdown.
-    if (T && (T.f && !(m.ch.menu && this.t - T.fT < .3) || T.tap)) { T.tap = false; for (const w of m.w) if (m.heat + w.d.heat < m.st.cap * .97) this.fire(m, w); }
+    if (k.FireAll || T && (T.f && !(m.ch.menu && this.t - T.fT < .3) || T.tap)) { if (T) T.tap = false; for (const w of m.w) if (m.heat + w.d.heat < m.st.cap * .97) this.fire(m, w); }
   }
-  // Controller: the next visible enemy, starting with the one nearest the aim.
+  // Mouse and keyboard: Tab picks a target and the guns stay on it while it is in sight; a clear push of the mouse (slide, in pixels) takes the aim back.
+  held() { const P = this.pickT; return !this.pad && !this.touch && !!P && P.vis && !P.dead; }
+  slide(d) { if ((this.slip = (this.slip || 0) + d) > 90) { const e = this.pickT; this.pickT = null; this.slip = 0; if (e.vis) this.float(e.x, e.y - e.hgt - 6, 'Released', '#a09888'); } }
+  // Controller and Tab: the next visible enemy, starting with the one nearest the aim.
   nextTgt() {
     const m = this.me, L = this.mechs.filter(e => e.side !== m.side && !e.dead && e.vis), q = e => Math.abs(angDiff(m.aimA, Math.atan2(e.y - m.y, e.x - m.x))); if (!L.length) return this.toast('No target in sight');
-    L.sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)); const i = L.indexOf(this.pickT), e = this.pickT = i < 0 ? L.reduce((a, b) => q(b) < q(a) ? b : a) : L[(i + 1) % L.length]; if (this.pad) this.pad.hold = 0; Snd.play('ok'); this.float(e.x, e.y - e.hgt - 6, 'Target', '#ff8a68');
+    L.sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)); const i = L.indexOf(this.pickT), e = this.pickT = i < 0 ? L.reduce((a, b) => q(b) < q(a) ? b : a) : L[(i + 1) % L.length]; this.slip = 0; if (this.pad) this.pad.hold = 0; Snd.play('ok'); this.float(e.x, e.y - e.hgt - 6, 'Target', '#ff8a68');
   }
   auto(m, tgt, lim, chance) {
     const d = Math.hypot(tgt.x - m.x, tgt.y - m.y); let room = m.st.cap * lim - m.heat;
@@ -702,7 +706,7 @@ class Battle {
       if (T) { let y = by - 8 - (hf > .8 ? 8 : 0) - (m.ch.menu ? 26 : 0) - (m.rig ? 8 : 0); for (const t of ['B', 'M']) if (m.ammoX[t]) { text(x, (LOADS[m.st['load' + t]] ? LOADS[m.st['load' + t]] + ' ' : '') + (t === 'B' ? 'Shell ' : 'Miss ') + Math.round(m.ammo[t] / m.ammoX[t] * 100) + '%', 5, y, m.ammo[t] < m.ammoX[t] * .2 ? '#e8553a' : '#a09888'); y -= 8; } }
       // reticle and trailing gun pips
       if (this.aim && !this.over || this.aim && this.over === 'win') {
-        const s = (X, Y) => { const p = this.scr(X, Y, LIFT / .72); return [p[0] * r, p[1] * r]; }, lock = this.lockT; let [ax, ay] = this.fp ? this.cross().map(v => v * r) : T || this.pad ? s(this.aim.x, this.aim.y) : [this.mouse.x * r, this.mouse.y * r]; ax |= 0; ay |= 0; const col = m.tgt ? '#ff5a3c' : '#e8dcc0', q = 7 - Math.round(lock * 2);
+        const s = (X, Y) => { const p = this.scr(X, Y, LIFT / .72); return [p[0] * r, p[1] * r]; }, lock = this.lockT; let [ax, ay] = this.fp ? this.cross().map(v => v * r) : T || this.pad || this.held() ? s(this.aim.x, this.aim.y) : [this.mouse.x * r, this.mouse.y * r]; ax |= 0; ay |= 0; const col = m.tgt ? '#ff5a3c' : '#e8dcc0', q = 7 - Math.round(lock * 2);
         for (const [c, o] of [['#0d0708', 1], [col, 0]]) { x.fillStyle = c; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { x.fillRect(ax + i * q - (i > 0 ? 3 : 0) + o, ay + j * q + o, 4, 1); x.fillRect(ax + i * q + o, ay + j * q - (j > 0 ? 3 : 0) + o, 1, 4); } if (!T) x.fillRect(ax + o, ay + o, 1, 1); }
         for (const [a, k] of [[m.torso, 0], [m.torso + m.arm, 1]]) { if (!m.w.some(w => (w.comp[1] === 'A') == k && m.str[w.comp] > 0)) continue; const [px, py] = s(m.x + Math.cos(a) * m.aimD, m.y + Math.sin(a) * m.aimD), X = px | 0, Y = py | 0, c = m.down ? '#54403c' : lock >= 1 ? '#ffe9b8' : '#e8a040'; for (const [cc, o] of [['#0d0708', 1], [c, 0]]) { x.fillStyle = cc; if (k) { x.fillRect(X - 3 + o, Y + o, 7, 1); x.fillRect(X + o, Y - 3 + o, 1, 7); } else for (const [i, j] of [[-1, -3], [0, -3], [1, -3], [-1, 3], [0, 3], [1, 3], [-3, -1], [-3, 0], [-3, 1], [3, -1], [3, 0], [3, 1], [2, 2], [-2, -2], [2, -2], [-2, 2]]) x.fillRect(X + i + o, Y + j + o, 1, 1); } }
         const zm = this.fp ? this.mag : this.zoom; if (zm > Math.max(1, this.lo || 1) + .03) { x.fillStyle = '#e8dcc0'; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { x.fillRect(ax + i * 12 - (i < 0 ? 12 : 0), ay + j * 12 - (j < 0 ? 12 : 0), i ? 12 : 1, j ? 12 : 1); x.fillRect(ax + i * 18 - (j ? 2 : 0), ay + j * 18 - (i ? 2 : 0), j ? 5 : 1, i ? 5 : 1); } text(x, 'x' + zm.toFixed(1) + ' ' + Math.round(Math.hypot(this.aim.x - m.x, this.aim.y - m.y)) + ' m', ax, ay + (ay < 116 ? 30 : -34), '#8fb86a', .5); }
