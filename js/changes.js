@@ -1,6 +1,7 @@
 // Cold Steel: versions, newest first: [number, date, title, changes]. The first entry is the version of the game.
 // A new feature raises the middle number, fixes and small changes the last one. tools/pack.mjs stamp writes CHANGELOG.md from this list.
 const CHANGES = [
+  ['1.8.1', '2026-12-26', 'Wildfire', ['Fixed: fire spreads. Trees and huts next to a burning one now burn as well, instead of going out at once']],
   ['1.8.0', '2026-12-26', 'A Tidier Menu', ['The main menu has six entries: Continue, Campaign, Battle, Garage, Archive and Options. Everything else is one level down', 'Continue opens the campaign you played last', 'Pages show only the pages of their own group at the top', 'Back, Esc and the controller go one step up instead of to the start', 'Version numbers and this change log', 'The guide and other long windows open at the top']],
   ['1.7.1', '2026-12-26', 'No More Invisible Walls', ['Fixed: something that burned while it was cleared away could make another object invisible but still solid', 'Fixed: in an online duel the two sides could disagree about which objects still stood', 'The Windows version gets its updates from GitHub']],
   ['1.7.0', '2026-12-26', 'Twenty, Complete', ['Missions 4 to 12 of Twenty, with organs, instincts and three endings', 'Fifteen new scenes', 'Both campaigns have a placard under Campaign']],

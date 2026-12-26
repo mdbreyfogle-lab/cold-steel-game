@@ -2,6 +2,10 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.8.1, Wildfire (2026-12-26)
+
+- Fixed: fire spreads. Trees and huts next to a burning one now burn as well, instead of going out at once
+
 ## 1.8.0, A Tidier Menu (2026-12-26)
 
 - The main menu has six entries: Continue, Campaign, Battle, Garage, Archive and Options. Everything else is one level down

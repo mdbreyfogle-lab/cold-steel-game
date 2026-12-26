@@ -547,7 +547,7 @@ class Battle {
   }
   lockLegs(e, t) { if (e.grace > 0 || e.fix) return; e.stun = t; e.grace = t + 2.5; Snd.play('arc', this.vol(e)); this.float(e.x, e.y - e.hgt - 6, 'Immobilised', '#58b6e8'); if (e.player) this.toast('Legs locked', '#58b6e8'); }
   ignite(o) { if (!o.fire && this.burning.length < 40) { o.fire = 1; this.burning.push(o); } }
-  fires(dt) { this.burning = this.burning.filter(o => { if (o.hp <= 0) return false; this.hurt(o, dt * (o.p.tree ? 3 : 11), null); if (Math.random() < dt * 14) this.part(o.x + $rand(-o.w, o.w) * .4, o.y + 3, $rand(4, o.p.h * .7), .5, 'fire', $rand(3, 6), '', 0, 0, 34); if (Math.random() < dt * 3) this.smoke(o.x, o.y, o.p.h * .8, 7, '#38332f'); if (Math.random() < dt * .22) for (const q of this.near(o.x, o.y, 40)) if (q.p.fl && !q.fire && Math.random() < .4) this.ignite(q); return o.hp > 0; }); }
+  fires(dt) { const L = this.burning, n = L.length, left = L.filter(o => { if (o.hp <= 0) return false; this.hurt(o, dt * (o.p.tree ? 3 : 11), null); if (Math.random() < dt * 14) this.part(o.x + $rand(-o.w, o.w) * .4, o.y + 3, $rand(4, o.p.h * .7), .5, 'fire', $rand(3, 6), '', 0, 0, 34); if (Math.random() < dt * 3) this.smoke(o.x, o.y, o.p.h * .8, 7, '#38332f'); if (Math.random() < dt * .22) for (const q of this.near(o.x, o.y, 40)) if (q.p.fl && !q.fire && Math.random() < .4) this.ignite(q); return o.hp > 0; }); this.burning = left.concat(L.slice(n)); } // what caught fire meanwhile stands at the end of L
   // ----- effects -----
   vol(p) { return clamp(1 - Math.hypot(p.x - this.cam.x, p.y - this.cam.y) / 620, 0, 1); }
   part(x, y, z, l, k, s, c, vx = 0, vy = 0, vz = 0) { this.parts.push({ x, y, z, vx, vy, vz, t: 0, l, k, s, c }); }
