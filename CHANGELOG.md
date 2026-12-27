@@ -2,6 +2,12 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.20.0, The Long Road (2026-12-27)
+
+- The Campaign page is a galaxy now. Choose a campaign to zoom in on its planets, and follow the road from mission to mission
+- The Long Echo and The Walking Cathedral each take place on a single planet. The one in The Long Echo ages with the story
+- Worlds you have not reached yet stay dark
+
 ## 1.19.0, One Pilot, Many Machines (2026-12-27)
 
 - Profiles: carry your progress to all your devices with a private code. Options, Profile. No name and no password
