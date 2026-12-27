@@ -83,7 +83,7 @@ class Battle {
       if (t === 'forest' && vnoise(x / 90, y / 70, this.seed + 4) > .7) return ['mud', .3];
       return [t, 0];
     }, this.seed % 999);
-    this.gx = this.ground.getContext('2d'); this.props = []; this.bk = new Map(); this.layWalls();
+    this.gx = this.ground.getContext('2d'); this.mirror(); this.props = []; this.bk = new Map(); this.layWalls();
     const P = (k, x, y, chance = 1) => { if (Math.random() < chance) this.place(k, x, y); };
     const SC = this.cfg.mission?.scenery; if (b === 'city' && !SC) {
       for (let by = 0; by < 7; by++) for (let bx = 0; bx < 8; bx++) {
@@ -109,6 +109,9 @@ class Battle {
       }
     } this.layCheck();
   }
+  // What the flat view shows of the ground is a copy of the screen and 48 px around it: after every footprint the browser would copy the whole map again. Paint on gx (fillRect and drawImage only) goes to both; g.mark tells the 3D view.
+  mirror() { const g = this.gx, C = CanvasRenderingContext2D.prototype, F = Object.getOwnPropertyDescriptor(C, 'fillStyle'); let raw = '#000'; Object.defineProperty(g, 'fillStyle', { get: () => raw, set(v) { raw = v; F.set.call(g, v); } }); /* read back, a colour with alpha comes rounded */ for (const f of ['fillRect', 'drawImage']) g[f] = (...a) => { C[f].apply(g, a); const V = this.turf, i = f === 'drawImage' ? a.length > 5 ? 5 : 1 : 0; g.mark?.(a[i], a[i + 1], a[i + 2] ?? a[0].width, a[i + 3] ?? a[0].height); if (!V) return; if (this.v3) { this.turf = null; return; } if (a.length > 4 && f === 'drawImage') { const [X, Y, w, h] = a.slice(i, i + 4).map(Math.floor); V.x.globalAlpha = 1; V.x.drawImage(this.ground, X - 1, Y - 1, w + 3, h + 3, X - 1 - V.X, Y - 1 - V.Y, w + 3, h + 3); return; } /* a stretched picture comes out a shade different on another canvas, so the result is copied */ V.x.fillStyle = g.fillStyle; V.x.globalAlpha = g.globalAlpha; a[i] -= V.X; a[i + 1] -= V.Y; V.x[f](...a); }; }
+  drawGround(x, ox, oy) { const { lw, lh } = this, G = 48; let V = this.turf; if (!V || V.w !== lw || V.h !== lh || Math.abs(V.X + G - ox) > G || Math.abs(V.Y + G - oy) > G) { const c = V?.c || mkCanvas(1, 1); c.width = lw + G * 2; c.height = lh + G * 2; V = this.turf = { c, x: c.getContext('2d'), X: ox - G, Y: oy - G, w: lw, h: lh }; V.x.drawImage(this.ground, -V.X, -V.Y); } x.drawImage(V.c, V.X - ox, V.Y - oy); }
   place(k, x, y) {
     const p = PROPS[k]; x |= 0; y |= 0; if (x < p.w / 2 + 6 || y < p.d / 2 + 20 || x > MAPW - p.w / 2 - 6 || y > MAPH - p.d / 2 - 6) return false;
     if ((x < 215 || x > MAPW - 215) && !p.tree && p.hard > 0) return false; if ((x < 190 || x > MAPW - 190) && Math.random() < .6) return false; if (!this.layFree(p, x, y)) return false;
@@ -155,12 +158,15 @@ class Battle {
   }
   sense() {
     this.senT = .1; for (const m of this.mechs) { m.vis = !m.dead && (this.t < m.ping || this.mechs.some(e => e.side !== m.side && !e.dead && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 < ((this.vents && this.steam(m.x, m.y) ? Math.min(70, e.st.sens) : e.st.sens) + m.r) ** 2) || (m.side && this.spot && Math.hypot(this.spot.x - m.x, this.spot.y - m.y) < 130 + m.r)); if (m.vis && m.side && !m.met) { m.met = true; this.toast('Contact: ' + m.name, '#ff8a68'); Snd.play('lock'); } }
-    if (this.cfg.mission?.eat) this.look(); if (this.psg) this.mask(); const f = this.fogM.getContext('2d'); f.globalCompositeOperation = 'destination-out'; for (const e of this.eyes()) { f.beginPath(); f.arc(e.x / 24.9, e.y / 24.9, e.st.sens / 24.9, 0, TAU); f.fill(); } f.globalCompositeOperation = 'source-over';
+    if (this.cfg.mission?.eat) this.look(); if (this.psg) this.mask(); const f = this.fogM.getContext('2d'); this.fogV = (this.fogV || 0) + 1; f.globalCompositeOperation = 'destination-out'; for (const e of this.eyes()) { f.beginPath(); f.arc(e.x / 24.9, e.y / 24.9, e.st.sens / 24.9, 0, TAU); f.fill(); } f.globalCompositeOperation = 'source-over';
   }
   // Computer pilots with no contact search around the nearest enemy, never exactly at it.
   hunt(m) { const A = m.ai; if (A.passive || (!m.side && this.cfg.mission)) return null; if (!A.hunt || this.t > A.huntT || Math.hypot(A.hunt[0] - m.x, A.hunt[1] - m.y) < 50) { let b = null, s = 1e9; for (const e of this.mechs) if (e.side !== m.side && !e.dead) { const d = Math.hypot(e.x - m.x, e.y - m.y); if (d < s) { s = d; b = e; } } if (!b) return null; const n = Math.min(240, s * .4); A.hunt = [clamp(b.x + $rand(-n, n), 40, MAPW - 40), clamp(b.y + $rand(-n, n), 60, MAPH - 40)]; A.huntT = this.t + 7; } return A.hunt; }
   drawFog(x, ox, oy) {
-    const { lw, lh } = this; if (!this.fogC || this.fogC.width !== lw || this.fogC.height !== lh) this.fogC = mkCanvas(lw, lh); const f = this.fogC.getContext('2d'); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, lw, lh); f.fillStyle = '#0d0708'; f.globalAlpha = .5; f.fillRect(0, 0, lw, lh); f.globalAlpha = .68; f.drawImage(this.fogM, -ox, -oy, 72 * 24.9, 54 * 24.9); f.globalAlpha = 1; f.globalCompositeOperation = 'destination-out';
+    const { lw, lh } = this; if (!this.fogC || this.fogC.width !== lw || this.fogC.height !== lh) this.fogC = mkCanvas(lw, lh); const f = this.fogC.getContext('2d');
+    // The veil, stretched from the small map of what was seen, is kept for the screen and 48 px around it until that map changes or the view leaves it.
+    const G = 48, V = this.veil ||= { c: mkCanvas(1, 1) }, c = V.c; if (V.v !== this.fogV || c.width !== lw + G * 2 || c.height !== lh + G * 2 || Math.abs(V.x - ox) > G || Math.abs(V.y - oy) > G) { V.v = this.fogV; V.x = ox; V.y = oy; c.width = lw + G * 2; c.height = lh + G * 2; const v = c.getContext('2d'); v.fillStyle = '#0d0708'; v.globalAlpha = .5; v.fillRect(0, 0, c.width, c.height); v.globalAlpha = .68; v.drawImage(this.fogM, G - ox, G - oy, 72 * 24.9, 54 * 24.9); }
+    f.globalCompositeOperation = 'copy'; f.drawImage(c, V.x - G - ox, V.y - G - oy); f.globalCompositeOperation = 'destination-out';
     for (const e of this.eyes()) { const r = Math.round(e.st.sens); f.drawImage(fogHole(r), Math.round(e.x) - r - ox, Math.round(e.y) - r - oy); } x.drawImage(this.fogC, 0, 0);
   }
   // ----- navigation -----
@@ -637,7 +643,7 @@ class Battle {
   draw(x) {
     if (this.v3) return this.draw3(x);
     const { lw, lh } = this, sh = this.ui.shake() ? this.shake : 0, ox = this.vx + Math.round($rand(-sh, sh)), oy = this.vy + Math.round($rand(-sh, sh)); this.ox = ox; this.oy = oy;
-    x.fillStyle = '#0d0708'; x.fillRect(0, 0, lw, lh); x.drawImage(this.ground, -ox, -oy);
+    x.fillStyle = '#0d0708'; x.fillRect(0, 0, lw, lh); this.drawGround(x, ox, oy);
     const wet = { forest: '#7fa7b0', beach: '#7fa7b0', mire: '#7f9a5a', caldera: '#ffe08a', foundry: '#ffe08a', hive: '#b8d060', salt: '#cfe8e4', fungal: this.plan && '#8ae8c8', yard: '#7a74a8', arctic: this.plan?.deep && '#7fa7b0' }[this.cfg.biome] || this.plan?.dry && '#7fa7b0', liq = this.plan?.dry ? 'water' : this.cfg.biome === 'salt' ? 'brine' : this.bio.molten ? 'lava' : this.cfg.biome === 'hive' ? 'slime' : this.cfg.biome === 'yard' ? 'oil' : 'water', L_ = this.plan?.deep, is = (X, Y) => { const q = this.terr(X, Y); return q === liq || L_ && q === 'deep'; }; if (wet) { x.fillStyle = wet; for (let j = oy >> 4; j < (oy + lh >> 4) + 1; j++) for (let i = ox >> 5; i < (ox + lw >> 5) + 1; i++) { const h = hash(i, j, 5), p = (this.t * .5 + h * 7) % 3; if (p < 1) { const X = i * 32 + h * 24, Y = j * 16 + p * 5; if (is(X, Y) && is(X + 9, Y)) x.fillRect(X - ox | 0, Y - oy | 0, 9 - Math.abs(p - .5) * 12 | 0, 1); } } }
     // Where shells will land, and how far a ready pulse reaches.
     for (const s of this.shots) if (s.lob && s.wait <= 0) { const f = s.d / s.lob, r = s.D.blast * (1.5 - f * .6); x.fillStyle = s.side ? '#ff5a3c' : '#f0c876'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + f * 2; x.fillRect(s.tx + Math.cos(a) * r - ox | 0, s.ty + Math.sin(a) * r * .72 - oy | 0, 2, 2); } }

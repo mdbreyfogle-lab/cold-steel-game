@@ -2,6 +2,10 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.15.1, Lighter Work (2026-12-27)
+
+- Battles in the flat view take about a fifth to a third less work to draw, which should help most on phones, older computers and the Raspberry Pi. Nothing looks or plays differently
+
 ## 1.15.0, Scrap and Glass (2026-12-27)
 
 - New battlefield Breakers' Yard: magnet cranes pull homing missiles off course, and oil slicks have no grip and make flames burn hotter

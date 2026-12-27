@@ -32,10 +32,12 @@ const ALLY_PAL = [['#46607a', '#b09a5c', 'gBlue'], ['#54707a', '#c4bca4', 'gBlue
 
 const G = (() => {
   const M = 420, zb = new Float32Array(M * M), cb = new Uint32Array(M * M);
-  let REC = null, WW = 0, HH = 0, OX = 0, OY = 0, Q = 1, K = .72, S = 1, T = { c: 1, s: 0, x: 0, y: 0, z: 0 }, DMG = 0, SEED = 0;
+  let REC = null, WW = 0, HH = 0, OX = 0, OY = 0, Q = 1, K = .72, S = 1, T = { c: 1, s: 0, x: 0, y: 0, z: 0 }, DMG = 0, SEED = 0, BX0 = 1e9, BX1 = -1, BY0 = 1e9, BY1 = -1;
+  // Work arrays of face: corners on the picture and edge equations.
+  const px = new Float64Array(64), py = new Float64Array(64), ea = new Float64Array(64), eb = new Float64Array(64), ec = new Float64Array(64), ef = new Float64Array(64), ims = {};
   const Lx = -.5, Ly = .18, Lz = .85;
   function begin(w, h, ox, oy, o = {}) {
-    WW = Math.min(M, w | 0); HH = Math.min(M, h | 0); OX = ox; OY = oy; Q = o.q ?? 1; K = o.k ?? .72; S = o.s ?? 1; DMG = 0; SEED = 0;
+    WW = Math.min(M, w | 0); HH = Math.min(M, h | 0); OX = ox; OY = oy; Q = o.q ?? 1; K = o.k ?? .72; S = o.s ?? 1; DMG = 0; SEED = 0; BX0 = BY0 = 1e9; BX1 = BY1 = -1;
     zb.fill(-1e9, 0, WW * HH); cb.fill(0, 0, WW * HH); at(0, 0, 0, 0);
   }
   function at(a, x, y, z) { T = { c: Math.cos(a), s: Math.sin(a), x, y, z }; }
@@ -52,20 +54,21 @@ const G = (() => {
     const den = ny * K / Q + nz; if (den < 1e-3) return;
     const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
     const vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
-    const n = vs.length, px = [], py = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const p of vs) { const X = OX + p[0] * S, Y = OY + (p[1] * Q - p[2] * K) * S; px.push(X); py.push(Y); if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    const n = vs.length; let q = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of vs) { const X = OX + p[0] * S, Y = OY + (p[1] * Q - p[2] * K) * S; px[q] = X; py[q++] = Y; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
     let ar = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; ar += px[i] * py[j] - px[j] * py[i]; }
     if (Math.abs(ar) < .05) return;
-    const sg = ar > 0 ? 1 : -1, ea = [], eb = [], ec = [];
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = px[j] - px[i], dy = py[j] - py[i], l = Math.hypot(dx, dy) || 1; ea.push(-dy / l * sg); eb.push(dx / l * sg); ec.push((dy * px[i] - dx * py[i]) / l * sg); }
-    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(WW - 1, Math.ceil(x1)); y1 = Math.min(HH - 1, Math.ceil(y1));
+    const sg = ar > 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = px[j] - px[i], dy = py[j] - py[i], l = Math.hypot(dx, dy) || 1; ea[i] = -dy / l * sg; eb[i] = dx / l * sg; ec[i] = (dy * px[i] - dx * py[i]) / l * sg; }
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(WW - 1, Math.ceil(x1)); y1 = Math.min(HH - 1, Math.ceil(y1)); if (x0 < BX0) BX0 = x0; if (x1 > BX1) BX1 = x1; if (y0 < BY0) BY0 = y0; if (y1 > BY1) BY1 = y1;
     const d = nx * a[0] + ny * a[1] + nz * a[2], l = nx * Lx + ny * Ly + nz * Lz, base = 1.6 + l * 3.7, top = nz > .5;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const fx = x + .5, fy = y + .5; let e = 1e9;
-      for (let i = 0; i < n; i++) { const v = ea[i] * fx + eb[i] * fy + ec[i]; if (v < e) { e = v; if (e < -.12) break; } }
-      if (e < -.12) continue;
-      const X = (fx - OX) / S, Y0 = (fy - OY) / S / Q, t = (d - nx * X - ny * Y0) / den, i = y * WW + x;
-      if (t <= zb[i]) continue; zb[i] = t;
+    for (let y = y0; y <= y1; y++) {
+      // Only the part of the row between the edges, a pixel wider than needed; what is hidden goes before the exact test.
+      const fy = y + .5, Y0 = (fy - OY) / S / Q, nY = ny * Y0; let lo = x0, hi = x1; for (let i = 0; i < n; i++) { ef[i] = eb[i] * fy; const k = -.12 - ef[i] - ec[i], a = ea[i]; if (a > 1e-9) { const v = Math.floor(k / a - .5) - 1; if (v > lo) lo = v; } else if (a < -1e-9) { const v = Math.ceil(k / a - .5) + 1; if (v < hi) hi = v; } else if (k > 1e-3) { hi = -1; break; } }
+    for (let x = lo; x <= hi; x++) {
+      const fx = x + .5, X = (fx - OX) / S, t = (d - nx * X - nY) / den, i = y * WW + x; if (t <= zb[i]) continue; let e = 1e9;
+      for (let i = 0; i < n; i++) { const v = ea[i] * fx + ef[i] + ec[i]; if (v < e) { e = v; if (e < -.12) break; } }
+      if (e < -.12) continue; zb[i] = t;
       const Y = Y0 + t * K / Q, rx = X - a[0], ry = Y - a[1], rz = t - a[2];
       const A = Math.abs(rx * ux + ry * uy + rz * uz), B = Math.abs(rx * vx + ry * vy + rz * vz);
       let s = base + ((x + y & 1) ? .22 : -.22) + (e < 1 ? (top ? 1 : -.7) : 0) - (t < 5 ? .5 : 0), m = mat;
@@ -82,7 +85,7 @@ const G = (() => {
       }
       if (DMG) { const h = hash(A / 3, B / 3, SEED + n * 7); if (h < DMG * .55) { s -= 2.6; if (h < DMG * .05) { m = MAT.gAmber; s = 3; } } }
       cb[i] = m[s < 0 ? 0 : s > 6 ? 6 : s + .5 | 0];
-    }
+    } }
   }
   // Oriented box: centre c, half-axis vectors u, v, w; the +w end is scaled by tu, tv.
   function obox(c, u, v, w, tu, tv, mat, tex) {
@@ -109,8 +112,8 @@ const G = (() => {
     if (r1 > .3) face(b, C, cap || mat, 0); if (r0 > .3) face(a, C, mat, 0);
   }
   function end(cv, outline = true) {
-    const c = cv && cv.width === WW && cv.height === HH ? cv : mkCanvas(WW, HH), x = c.getContext('2d'), im = x.createImageData(WW, HH), o = new Uint32Array(im.data.buffer), ink = 0xff0d0708;
-    for (let y = 0; y < HH; y++) for (let X = 0; X < WW; X++) {
+    const c = cv && cv.width === WW && cv.height === HH ? cv : mkCanvas(WW, HH), x = c.getContext('2d'), k = WW + ',' + HH; if (!ims[k]) { const m = x.createImageData(WW, HH); ims[k] = [m, new Uint32Array(m.data.buffer)]; } const [im, o] = ims[k], ink = 0xff0d0708; o.fill(0);
+    for (let y = Math.max(0, BY0 - 1), y1 = Math.min(HH - 1, BY1 + 1), x0 = Math.max(0, BX0 - 1), x1 = Math.min(WW - 1, BX1 + 1); y <= y1; y++) for (let X = x0; X <= x1; X++) {
       const i = y * WW + X, v = cb[i];
       if (v) {
         const z = zb[i];

@@ -134,7 +134,7 @@ float t=z+(v-.5)*1.1;if(t<.22+di*.12)discard;vec3 N=vec3(vU,z);float l=dot(N,vec
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gT);
     if (gB !== B) {
       gB = B; dirty = new Set(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, B.ground); const g = B.gx, W = Math.ceil(MAPW / TL), mark = (x, y, w, h) => { if (gB !== B) return; for (let j = Math.max(0, y / TL | 0); j <= (y + h) / TL && j * TL < MAPH; j++) for (let i = Math.max(0, x / TL | 0); i <= (x + w) / TL && i < W; i++) dirty.add(j * W + i); };
-      delete g.fillRect; delete g.drawImage; const f = g.fillRect, d = g.drawImage; g.fillRect = function (x, y, w, h) { f.call(g, x, y, w, h); mark(x, y, w, h); }; g.drawImage = function (c, ...a) { d.call(g, c, ...a); const o = a.length > 4 ? a.slice(4) : a; mark(o[0], o[1], o[2] ?? c.width, o[3] ?? c.height); };
+      g.mark = mark; // Battle.mirror calls it after every stroke
     }
     let k = 6; const W = Math.ceil(MAPW / TL), t = tile.getContext('2d', { willReadFrequently: true }); for (const i of dirty) { if (!k--) break; dirty.delete(i); const x = i % W * TL, y = (i / W | 0) * TL; t.drawImage(B.ground, -x, -y); const w = Math.min(TL, MAPW - x), h = Math.min(TL, MAPH - y); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, t.getImageData(0, 0, w, h)); }
   }
