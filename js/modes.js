@@ -22,26 +22,33 @@ Object.assign(Battle.prototype, {
     const F = Z.flag, end = s => { Z.ends = s ? 'loss' : 'win'; return s; };
     if (Z.k === 'hill') {
       const n = [0, 1].map(s => this.modeMen(s).filter(m => !m.dead && Math.hypot(m.x - Z.x, m.y - Z.y) < MODE_.R).length), h = n[0] && n[1] ? 2 : n[0] ? 0 : n[1] ? 1 : -1;
-      if (h !== Z.hold) { Z.hold = h; if (h === 0 || h === 1) if (Z.last !== h) { Z.last = h; this.toast(MODE_.who[h] + (h ? ' holds the hill' : ' has the hill'), MODE_.col[h]); Snd.play(h ? 'warn' : 'ok'); } }
+      if (h !== Z.hold) { Z.hold = h; if (h === 0 || h === 1) if (Z.last !== h) { Z.last = h; this.modeSay('hill', h); } }
       if (h === 0 || h === 1) if ((Z.score[h] += dt) >= MODES.hill.n) end(h);
     } else if (F) {
-      const c = F.by; if (c) { F.x = c.x; F.y = c.y; const s = this.modeSide(c); if (c.dead || s !== F.side) this.modeDrop(); else { c.ping = this.t + .3; const [x, y] = Z.base[s]; if (Math.hypot(c.x - x, c.y - y) < 62) { this.modeDrop(); this.modeHome(4); this.toast(`${MODE_.who[s]} brought a flag home`, MODE_.col[s]); Snd.play(s ? 'warn' : 'win', .7); this.burst(x, y, 24, MODE_.col[s], 90, 90, 14); if (++Z.score[s] >= MODES.flag.n) end(s); } } }
-      else if (F.wait > 0) F.wait -= dt; else { if (!F.home && (F.t -= dt) < 0) { this.modeHome(0); this.toast('The flag is back in the middle', '#f0c876'); }
-        let b = null, d = 1e9; for (const m of this.mechs) if (!m.dead && !m.owner && !m.ctrl && !m.down) { const D = Math.hypot(m.x - F.x, m.y - F.y); if (D < m.r + 16 && D < d) { d = D; b = m; } } if (b) { F.by = b; F.side = b.side; F.home = false; b.st.speed *= MODE_.slow; this.toast(b.player ? 'You have the flag. Take it home' : b.side ? 'The enemy has the flag' : `${b.name} has the flag`, MODE_.col[b.side]); Snd.play(b.side ? 'warn' : 'ok'); } }
-    } else for (const s of [0, 1]) { const m = Z.core[s], h = m.dead ? 0 : health(m); Z.score[s] = h; if (!s && h < .5 && !Z.half) { Z.half = 1; this.toast('Your reactor is failing', '#e8553a'); Snd.play('warn'); } if (m.dead) end(1 - s); }
-    if (!Z.ends) { const live = s => this.modeMen(s).some(m => !m.dead || m.left > 0); if (!live(1)) end(0); else if (!live(0)) end(1); else if (this.t > MODE_.limit && Z.score[0] !== Z.score[1]) end(Z.score[0] > Z.score[1] ? 0 : 1); else if (this.t > MODE_.limit && !Z.late) { Z.late = 1; this.toast('Time is up. The next lead wins', '#f0c876'); } }
+      const c = F.by; if (c) { F.x = c.x; F.y = c.y; const s = this.modeSide(c); if (c.dead || s !== F.side) this.modeDrop(); else { c.ping = this.t + .3; const [x, y] = Z.base[s]; if (Math.hypot(c.x - x, c.y - y) < 62) { this.modeDrop(); this.modeHome(4); this.modeSay('home', s); this.burst(x, y, 24, MODE_.col[s], 90, 90, 14); if (++Z.score[s] >= MODES.flag.n) end(s); } } }
+      else if (F.wait > 0) F.wait -= dt; else { if (!F.home && (F.t -= dt) < 0) { this.modeHome(0); this.modeSay('back', 0); }
+        let b = null, d = 1e9; for (const m of this.mechs) if (!m.dead && !m.owner && !m.ctrl && !m.down) { const D = Math.hypot(m.x - F.x, m.y - F.y); if (D < m.r + 16 && D < d) { d = D; b = m; } } if (b) { F.by = b; F.side = b.side; F.home = false; b.st.speed *= MODE_.slow; this.modeSay('got', b.side, b); } }
+    } else for (const s of [0, 1]) { const m = Z.core[s], h = m.dead ? 0 : health(m); Z.score[s] = h; if (h < .5 && !(Z.half & 1 << s)) { Z.half |= 1 << s; this.modeSay('half', s); } if (m.dead) end(1 - s); }
+    if (!Z.ends) { const live = s => this.modeMen(s).some(m => !m.dead || m.left > 0); if (!live(1)) end(0); else if (!live(0)) end(1); else if (this.t > MODE_.limit && Z.score[0] !== Z.score[1]) end(Z.score[0] > Z.score[1] ? 0 : 1); else if (this.t > MODE_.limit && !Z.late) { Z.late = 1; this.modeSay('late', 0); } }
     if ((Z.t = (Z.t || 0) - dt) < 0) { Z.t = .4; this.modeGoals(); }
     if (Z.ends) { this.over = Z.ends; const w = Z.ends === 'win'; Snd.play(w ? 'win' : 'lose'); this.toast(w ? 'The round is yours' : 'The round is lost', w ? '#e8c36a' : '#e8553a'); if (w && this.wrecks.some(v => !v.done) && !this.me.dead) this.toast('Strip the wrecks, then extract'); this.ui.phase(Z.ends); }
   },
-  modeDrop() { const F = this.mode.flag; if (!F.by) return; F.by.st.speed /= MODE_.slow; F.by = null; F.t = MODE_.lost; if (['deep', 'lava'].includes(this.terr(F.x, F.y))) this.modeHome(1); else this.toast('The flag is down', '#f0c876'); },
+  modeDrop() { const F = this.mode.flag; if (!F.by) return; F.by.st.speed /= MODE_.slow; F.by = null; F.t = MODE_.lost; if (['deep', 'lava'].includes(this.terr(F.x, F.y))) this.modeHome(1); else this.modeSay('down', 0); },
+  // What is announced, as this device's side sees it. Online the host passes it on.
+  modeSay(k, s, m) {
+    const [t, c, snd, v] = { hill: [MODE_.who[s] + (s ? ' holds the hill' : ' has the hill'), MODE_.col[s], s ? 'warn' : 'ok'], home: [MODE_.who[s] + ' brought a flag home', MODE_.col[s], s ? 'warn' : 'win', .7], back: ['The flag is back in the middle'], down: ['The flag is down'], late: ['Time is up. The next lead wins'], got: [m === this.me ? 'You have the flag. Take it home' : s ? 'The enemy has the flag' : `${m?.name} has the flag`, MODE_.col[s], s ? 'warn' : 'ok'], half: [s ? 'Their reactor is failing' : 'Your reactor is failing', s ? '#8fb86a' : '#e8553a', s ? 'ok' : 'warn'] }[k] || []; if (!t) return;
+    this.toast(t, c || '#f0c876'); if (snd) Snd.play(snd, v);
+  },
   modeHome(t) { const Z = this.mode; Object.assign(Z.flag, { x: Z.x, y: Z.y, home: true, wait: t, t: 0 }); },
   // The next mech of the same pilot, on its own side; nothing hurts it for the first seconds.
   modeBorn(o) {
-    const you = o.player; let [x, y] = o.born; for (let i = 0; i < 12 && this.mechs.some(m => !m.dead && Math.hypot(m.x - x, m.y - y) < m.r + o.r + 8); i++) y = o.born[1] + (i % 2 ? 1 : -1) * (i + 1) * 26; y = clamp(y, 80, MAPH - 60); this.clearAt(x, y, 26);
-    const m = new Mech(o.ch, o.lo, o.side, x, y, o.pal, you ? null : o.side ? this.diff : DIFF.medium); Object.assign(m, { name: o.name, left: o.left - 1, born: o.born, no: o.no, met: true, safe: this.t + MODE_.safe }); this.mechs = this.mechs.filter(e => e !== o); this.mechs.push(m);
-    if (you) { m.player = true; m.leg = m.torso = m.aimA = 0; this.tune(m); this.me = m; this.mark = null; this.pickT = null; this.lockT = 0; this.sal = 0; this.toast(m.left ? `${m.left} ${m.left > 1 ? 'lives' : 'life'} left after this one` : 'This is your last mech', m.left ? '#f0c876' : '#e8553a'); } else this.brain(m, o.side ? this.diff : DIFF.medium);
-    this.burst(x, y, 20, '#c8e0ff', 80, 80, 14); Snd.play('step', this.vol(m), .8);
+    const you = o.player, far = o.human; let [x, y] = o.born; for (let i = 0; i < 12 && this.mechs.some(m => !m.dead && Math.hypot(m.x - x, m.y - y) < m.r + o.r + 8); i++) y = o.born[1] + (i % 2 ? 1 : -1) * (i + 1) * 26; y = clamp(y, 80, MAPH - 60); this.clearAt(x, y, 26);
+    const m = new Mech(o.ch, o.lo, o.side, x, y, o.pal, you || far ? null : o.side ? this.diff : DIFF.medium); Object.assign(m, { name: o.name, left: o.left - 1, born: o.born, no: o.no, met: true, safe: this.t + MODE_.safe, tag: o.tag }); if (o === this.guest) this.guest = m; this.mechs = this.mechs.filter(e => e !== o); this.mechs.push(m);
+    if (you) this.modeSeat(m); else if (far) { m.human = true; m.stat = o.stat; m.inN = o.inN; this.tune(m); } else this.brain(m, o.side ? this.diff : DIFF.medium);
+    this.burst(x, y, 20, '#c8e0ff', 80, 80, 14); Snd.play('step', this.vol(m), .8); return m;
   },
+  // The player of this device climbs into the next mech.
+  modeSeat(m) { m.player = true; m.leg = m.torso = m.aimA = 0; this.tune(m); this.me = m; this.mark = null; this.pickT = null; this.lockT = 0; this.sal = 0; this.toast(m.left ? `${m.left} ${m.left > 1 ? 'lives' : 'life'} left after this one` : 'This is your last mech', m.left ? '#f0c876' : '#e8553a'); },
   // What each computer pilot is after. A.run: how near the goal it must be before it may dance around an enemy.
   modeGoals() {
     const Z = this.mode, F = Z.flag; for (const s of [0, 1]) {

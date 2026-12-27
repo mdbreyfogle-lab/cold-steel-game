@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.17.0, Hills and Flags for Two (2026-12-27)
+
+- King of the Hill, Capture the Flag and Meltdown can be played online, together against the computer or head to head. The host picks the mode and 1, 3 or 5 lives in the room
+- Meltdown also tells you when the enemy reactor is failing
+- The guide gave the wrong time for King of the Hill: it is 30 seconds
+- Online play needs this version on both sides
+
 ## 1.16.0, Hills, Flags and Reactors (2026-12-27)
 
 - Three new Skirmish modes beside Last Side Standing, chosen at the top of the Skirmish page
