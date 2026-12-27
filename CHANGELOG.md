@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.24.0, Eight Planets (2026-12-27)
+
+- Galactic Conquest, a new mode under Battle: take a sector week by week. Eight planets, thirty places, and two rivals who march, buy and fight each other
+- You start with an old Stray, a Jackal and two pilots, apart from your free play mechs. Send pilots to guard, to attack on their own, or take them with you
+- Fight one battle a week: open battles, fortresses, flags, hills, reactor raids and xenoid nests. The odds are shown before you go
+- Lose a mech and whoever holds the field repaints it and uses it against you, with your loadout. Win the place to get it back
+- Pilots learn, get hurt and can die
+
 ## 1.23.0, Three of a Kind (2026-12-27)
 
 - Variants: every mech and xenoid keeps up to three loadouts, A, B and C. Switch in the hangar, the mech lab or right before a battle

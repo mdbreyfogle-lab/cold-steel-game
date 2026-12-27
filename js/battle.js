@@ -126,10 +126,10 @@ class Battle {
     const { cfg } = this, foes = cfg.slots.filter(s => !s.ally), pals = cfg.slots.filter(s => s.ally); this.mechs = [];
     const add = (id, lo, side, i, n, pal, d) => { const m = new Mech(CHASSIS[id], lo, side, side ? MAPW - 110 - (i % 2) * 60 : 110 + (i % 2) * 60, MAPH / 2 + (i - (n - 1) / 2) * Math.min(130, 1000 / n), pal, d); if (cfg.biome === 'beach') m.y -= 110; this.mechs.push(m); return m; };
     const mid = pals.length >> 1; this.me = add(cfg.me, cfg.lo, 0, mid, pals.length + 1, paintPal(cfg.lo.paint || 0), null); this.me.player = true; if (cfg.name) this.me.name = cfg.name; const G = cfg.guest; if (G) { const g = this.guest = add(G.id, G.lo, cfg.duel ? 1 : 0, cfg.duel ? 0 : pals.length + 1, cfg.duel ? 1 : pals.length + 2, paintPal(G.lo.paint || 0), null); g.human = true; g.stat = { ...this.stat }; if (G.name) g.name = G.name; this.tune(g); }
-    pals.forEach((s, i) => { const m = add(s.id, stock(s.id), 0, i < mid ? i : i + 1, pals.length + 1, ALLY_PAL[i % 2], DIFF.medium); this.brain(m, DIFF.medium); });
-    foes.forEach((s, i) => { const m = add(s.id, stock(s.id), 1, i, foes.length, ENEMY_PAL[i % 3], this.diff); this.brain(m, this.diff); });
+    pals.forEach((s, i) => { const m = add(s.id, s.lo || stock(s.id), 0, i < mid ? i : i + 1, pals.length + 1, s.lo ? paintPal(s.lo.paint || 0) : ALLY_PAL[i % 2], DIFF.medium); this.brain(m, DIFF.medium); });
+    foes.forEach((s, i) => { const m = add(s.id, s.lo || stock(s.id), 1, i, foes.length, s.pal || ENEMY_PAL[i % 3], this.diff); this.brain(m, this.diff); });
     this.mechs.forEach(m => { for (const o of this.near(m.x, m.y, 60)) if (Math.hypot(o.x - m.x, o.y - m.y) < 60) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } });
-    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup(); if (cfg.mode) this.modeSetup();
+    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup(); if (cfg.mode) this.modeSetup();
   }
   brain(m, d) { this.tune(m);
     let s = 0, r = 0; for (const w of m.w) { const a = w.d.dmg * w.d.n / w.d.cd; s += a; r += a * w.d.rng; }
@@ -458,7 +458,7 @@ class Battle {
   }
   leaveWreck(e) {
     const st = e.dmgState(); for (const c of COMPS) if (st[c] < 1.5) st[c] = .85; st.HD = 2; const pal = e.ch.flesh ? palOf('#4a2826', '#5e3a34', 'gAmber') : palOf('#3a3230', '#4a3a2c', 'gAmber'), look = { tk: e.lo.tk, leg: e.leg, torso: e.torso + .35, armL: .3, armR: -.3, phase: 0, stride: .2, crouch: e.ch.look.hip * .72, dmg: st }, cv = mechSprite(null, e.ch, e.mts, pal, look);
-    const w = { x: e.x, y: e.y, r: e.r, cv, pal, st: look, sk: e.sk, m: e, done: true }; if (e.side && !this.cfg.box && !this.cfg.duel) { const more = this.mode && e.left > 0; w.loot = more || e.fix ? [] : this.strip(e); /* a mech that comes back leaves ammunition, no parts */ w.done = !w.loot.length && !more; } this.wrecks.push(w); this.scorch(e.x, e.y, e.r * 1.7); return w;
+    const w = { x: e.x, y: e.y, r: e.r, cv, pal, st: look, sk: e.sk, m: e, done: true }; if (e.side && !this.cfg.box && !this.cfg.duel) { const more = this.mode && e.left > 0; w.loot = more || e.fix || e.kept ? [] : this.strip(e); /* a mech that comes back leaves ammunition, no parts */ w.done = !w.loot.length && !more; } this.wrecks.push(w); this.scorch(e.x, e.y, e.r * 1.7); return w;
   }
   strip(e) { const o = [], all = []; for (const c of COMPS) if (c !== 'HD' || e.str.HD > 0) for (const i of e.lo.items[c]) if (e.str[c] > 0 || Math.random() < .25) { const d = ITEMS[i.id]; if (d.ammo) continue; (d.weapon ? o : all).push(i.id); } const w = o.filter(id => Math.random() < (ITEMS[id].type === 'Z' ? .2 : .55)); if (!w.length && o.length && ITEMS[o[0]].type !== 'Z') w.push(pick(o)); if (all.length) w.push(pick(all)); if (Math.random() < .3) w.push(e.lo.eng); const rare = Math.random(); if (rare < .1 * this.diff.pay) w.push(pick([{ L: 'amr', M: 'amr2', H: 'amr2', S: 'amr3' }[WC(e.ch)], 'dhs', 'scry', 'actu', 'relic', 'case', 'eng' + WC(e.ch) + 2])); return w; }
   salvage(dt, m = this.me, K = this) {

@@ -92,5 +92,5 @@ const Gal = (() => {
     px(-4, -4, 9, 5, '#07070e'); px(-3, -5, 7, 7, '#07070e'); px(-3, -3, 7, 3, '#c8ccd8'); px(-2, -4, 5, 1, '#eef2ff'); px(-1, -3, 3, 1, '#ffb040'); px(-3, 0, 2, 1, '#7c8494'); px(2, 0, 2, 1, '#7c8494'); px(-1, 1, 3, 1 + (T * 12 & 1), '#ff8030');
   }
   function tick(dt) { const g = fit(); if (!g) return; T += dt; const goal = open ? 1 : 0; if (z !== goal) z = goal ? Math.min(1, z + dt / 1.1) : Math.max(0, z - dt / .8); if (ship && ship.t < 1 && z === 1) ship.t += dt / 1.2; const f = z !== goal || ship?.t < 1 && open ? 0 : 1 / 15; if (last >= 0 && T - last < f || calm && last === 0) return; last = calm ? 0 : T; draw(g.el.querySelector('canvas')); }
-  return { html, fit, tick, worlds, get open() { return open; }, get z() { return z; }, get geo() { return geo; } };
+  return { globe, html, fit, tick, worlds, get open() { return open; }, get z() { return z; }, get geo() { return geo; } };
 })();
