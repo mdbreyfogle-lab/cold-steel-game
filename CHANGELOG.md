@@ -2,6 +2,11 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.22.0, Everything from the Bunk (2026-12-27)
+
+- Quarters leads everywhere now. The star map opens the campaigns, the battle board every kind of fight, the bookshelf the guide and the library, the pinboard your contracts and the radio online play
+- Options, Open the game in Quarters: start in your room in place of the menu. The menu stays one step back
+
 ## 1.21.0, The Inquest and a Room of Your Own (2026-12-27)
 
 - A seventh campaign, The Inquest: a court asks what happened to a convoy, and you play it from the last day to the first. The first three missions are here
