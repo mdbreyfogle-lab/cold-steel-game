@@ -35,7 +35,7 @@ const dbOffers = c => c.loan ? [...PAY.slice(0, 5), EXTRA, ...PAY.slice(5)] : PA
 const dbOffer = (c, n) => { const had = c.gave.slice(0, n), guns = had.filter(k => TAKE[k].w).length, L = dbOffers(c)[n] || [], o = []; for (const k of L) { if (!had.includes(k) && !(TAKE[k].w && guns > 2)) o.push(k); else { const q = SPARE.find(z => !had.includes(z) && !L.includes(z) && !o.includes(z)); if (q) o.push(q); } } return o; };
 const dbGone = (c, i) => c.gave.slice(0, dbOwe(c, i)).filter(k => !(i === 4 && k === c.loan)), dbDue = c => c.gave.length < dbOwe(c, c.st) ? dbOffer(c, c.gave.length) : null;
 const dbLo = gone => { const lo = stock('godeater'); for (const k of gone) TAKE[k].lose?.(lo); return lo; };
-const BILL = .23; // share of the whole machine that may be damaged in First Payment
+const BILL = .276; // share of the whole machine that may be damaged in First Payment
 const wear = m => 1 - COMPS.reduce((n, c) => n + m.arn[c] + m.str[c], 0) / COMPS.reduce((n, c) => n + m.arx[c] + m.stx[c], 0);
 const DEBT = [
   {
@@ -100,7 +100,7 @@ const DEBT = [
     goal: B => `Stay at the desk ${Math.max(0, Math.ceil(B.left))}s` + (B.away > 1 ? ', go back!' : ''), marks: B => Math.hypot(B.me.x - B.desk.x, B.me.y - B.desk.y) > 240 ? [B.desk] : B.mechs.filter(m => m.side && !m.dead),
   },
   {
-    title: 'Repossession', biome: 'forest', weather: 'clear', seed: 90906, foe: { ...DIFF.medium, dmg: .11, arm: .5 },
+    title: 'Repossession', biome: 'forest', weather: 'clear', seed: 90906, foe: { ...DIFF.medium, dmg: .1, arm: .5 },
     brief: 'They have stopped sending letters. Tow crews are out in the pines with power cables. If one hooks you, it drags you east, and at the edge of the map the God-Eater is theirs. Destroy the crew that has you, and the cable drops.',
     after: 'Five tow trucks and nothing to tow. The Assessor sent a bill for the trucks, and a card. The card had a picture of a boat on it.',
     setup(B) { B.tows = []; B.sent = 0; B.next = 6; B.me.x += 300; B.clearAt(B.me.x, B.me.y, 60); B.cam.x = B.me.x; B.post('harrow', 900, 420, { pal: ENEMY_PAL[0] }); B.post('jackal', 960, 900, { pal: ENEMY_PAL[0] }); B.say('Quill', 'They have your colour, your weight and your habits, {n}. Listen for engines.'); },

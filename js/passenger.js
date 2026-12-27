@@ -151,7 +151,7 @@ const PASS = [
     goal: B => `${B.me.will === 'plead' ? B.wait_ ? 'Hold still' : 'Ansel wants out by the road' : 'Reach the radio mast'}. ${holds(B)}`, marks: B => B.me.will === 'plead' ? [B.roadP, B.mastR] : [B.mastR],
   },
   {
-    title: 'Nobody Home', ride: true, pace: 1.7, biome: 'fungal', map: 'open', weather: 'clear', seed: 51005, still: true, memory: 2.2, foe: { ...DIFF.medium, dmg: .8, arm: 1 }, won: 'Up and out',
+    title: 'Nobody Home', ride: true, pace: 1.48, biome: 'fungal', map: 'open', weather: 'clear', seed: 51005, still: true, memory: 2.2, foe: { ...DIFF.medium, dmg: .8, arm: 1 }, won: 'Up and out',
     brief: 'Xenoids carry no radio. For the first time there is nothing here to be. Three wrecks have a little charge left in them, and the hunters ignore a wreck as long as it lies still. The charge drains when you move, and hardly at all when you do not. Creep from one to the next, and freeze when they look.',
     after: 'You lay in a dead machine and something with too many legs walked over you. It was the longest you had been anyone.',
     setup(B) {

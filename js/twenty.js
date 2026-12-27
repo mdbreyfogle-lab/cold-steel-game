@@ -116,7 +116,7 @@ Object.assign(Battle.prototype, {
 const TWENTY_PREMISE = 'After the last contract, something past the ice counted to twenty and started again. This is the twentieth. It is the size of a truck, nobody knows it exists, and it is hungry.';
 const TWENTY = [
   {
-    title: 'The Shell', eat: true, foe: crew(.4, .5), biome: 'waste', weather: 'clear', night: '#080a2468',
+    title: 'The Shell', eat: true, foe: crew(.34, .43), biome: 'waste', weather: 'clear', night: '#080a2468',
     brief: 'You hatch late and alone, behind the ridge, under everything that did not notice you. Three wrecks lie between you and the old ribs. Patrols walk between them with lamps. Stay out of the light, keep rocks between you and it, and eat. If a lamp finds you, break away behind a rock until they lose you.',
     after: 'Under the ribs it was dark and there was room for one. Far away something old said a number, and waited, as if you were supposed to answer.',
     setup(B) {

@@ -128,7 +128,7 @@ const ECHO = [
     goal: B => 'Beat your two best runs: ' + B.gh.filter(g => !g.dead).map(g => g.tape ? 'one repeating' : 'one awake').join(', '), marks: B => B.gh.filter(g => !g.dead),
   },
   {
-    title: 'In the Order You Made Them', biome: 'salt', weather: 'clear', ...HALM, need: [0, 1, 2, 3], foe: { ...DIFF.hard, dmg: .3, arm: .53 },
+    title: 'In the Order You Made Them', biome: 'salt', weather: 'clear', ...HALM, need: [0, 1, 2, 3], foe: { ...DIFF.hard, dmg: .27, arm: .53 },
     brief: 'Three hundred years on, the river is gone and the ford is salt. The echoes hunt you one at a time, oldest first. Each has watched the ones before it fail. They wear the machines you wore. There is nobody left to repair yours, but there is ammunition.',
     after: 'The fourth one knew everything the other three had tried. It stood for a moment before it fell, and lifted one hand off the controls, the way you do when you have understood something.',
     setup(B) { B.mechs = B.mechs.filter(m => !B.gh.includes(m)); B.gh = []; B.no4 = 0; B.next = 4; B.dist = 0; B.me.x = 460; B.me.y = MAPH / 2 + 40; B.clearAt(B.me.x, B.me.y, 50); B.cam.x = B.me.x; B.cam.y = B.me.y; B.say('Quill', 'They are standing in a line, {n}. They are being polite about it.'); },
