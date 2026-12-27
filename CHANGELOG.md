@@ -2,6 +2,11 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.18.0, First Steps (2026-12-27)
+
+- Training: a short lesson in a borrowed Templar. Walking, shooting, targeting, heat, wrecks and one real fight, with the names of the controls you are using
+- New players find Training as the first button. After that it is under Archive
+
 ## 1.17.0, Hills and Flags for Two (2026-12-27)
 
 - King of the Hill, Capture the Flag and Meltdown can be played online, together against the computer or head to head. The host picks the mode and 1, 3 or 5 lives in the room
