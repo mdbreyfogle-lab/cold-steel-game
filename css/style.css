@@ -50,6 +50,7 @@ header nav{display:flex;gap:6px;flex-wrap:wrap}header .home{font:400 32px/1 var(
 .libs{flex-wrap:wrap;margin-bottom:10px}.libp{display:grid;place-items:center;background:#170c0e}.libp canvas{width:min(100%,260px);image-rendering:pixelated}.libs2{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-top:12px}.libs2 dt{color:var(--dim)}.libs2 dd{margin:0}@media(min-width:760px){.cols.lib{grid-template-columns:minmax(0,340px) minmax(0,1fr)}#libD{position:sticky;top:10px}}
 .hangar{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.vars{display:flex;gap:6px;align-items:center;margin:8px 0}.vars span{margin-right:4px}.vars button{min-width:48px;padding:6px 0;text-align:center}.vars .new{opacity:.55;border-style:dashed}
 .sp{justify-content:space-between}
 .bay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 16px}
 .card{display:block;padding:6px 6px 8px;text-align:center;background:#24171a;position:relative;font-size:20px}

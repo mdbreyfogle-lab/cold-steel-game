@@ -2,6 +2,11 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.23.0, Three of a Kind (2026-12-27)
+
+- Variants: every mech and xenoid keeps up to three loadouts, A, B and C. Switch in the hangar, the mech lab or right before a battle
+- An empty letter starts as a copy of the loadout fitted now. All three share your store of parts, so you buy a part once. If one is missing, the game asks before you switch
+
 ## 1.22.0, Everything from the Bunk (2026-12-27)
 
 - Quarters leads everywhere now. The star map opens the campaigns, the battle board every kind of fight, the bookshelf the guide and the library, the pinboard your contracts and the radio online play
