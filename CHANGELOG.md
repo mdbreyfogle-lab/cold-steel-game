@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.13.0, Passenger (2026-12-27)
+
+- A fifth campaign: Passenger. Ten missions and three endings. You have no body: you jump into other machines, and every one you wear burns out
+- R jumps to the machine you aim at (the Jump button on a phone, Minus on a controller). Each machine in reach shows how many seconds it would last you
+- The enemy takes you for one of its own until you shoot, smoke or stand where that machine has no business. Jump away in time and they shoot the body you left
+- Pilots who fight you for the controls, a mission in two bodies at once, collars that kill whatever climbs in, and your own mech from the first campaign, standing in the road
+- Ten new scenes
+
 ## 1.12.0, Debt and The Long Echo (2026-12-26)
 
 - A third campaign: Debt, on the Campaign page. You start in the strongest mech in the game, and it is not paid for. Ten missions and three endings
