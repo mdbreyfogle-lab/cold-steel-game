@@ -2,6 +2,16 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.21.0, The Inquest and a Room of Your Own (2026-12-27)
+
+- A seventh campaign, The Inquest: a court asks what happened to a convoy, and you play it from the last day to the first. The first three missions are here
+- Winning is not enough. Each mission shows the record, and every line of it must be true when you leave. One wrong line is let through as a contradiction, and you can play the day again to put it right
+- You start with one arm, no map and eleven rounds
+- Quarters, a new page under Garage: your own room, with the mech you fight in most in the bay, your achievements as trophies on the wall and a memento from each campaign after its third mission
+- A TV that makes up its own programs, a radio with new stations, a bed for lights out, and notes from Quill after each battle
+- The workbench mixes your own paint: any two colours and a glow. Keep six schemes and wear them on any mech
+- Fight ten battles and somebody moves in
+
 ## 1.20.0, The Long Road (2026-12-27)
 
 - The Campaign page is a galaxy now. Choose a campaign to zoom in on its planets, and follow the road from mission to mission

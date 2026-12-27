@@ -11,7 +11,7 @@ const Gal = (() => {
     hive: { c: '#30121e #562038 #84344c #b45a68', glow: ['#e08cff', .1], air: '#d05878' }, salt: { c: '#a89c88 #c8bca4 #e4dac4 #fff8e8', air: '#f0e0c0' },
     fungal: { c: '#1a2c38 #28505a #4c7c74 #a86c9c', glow: ['#70ffd8', .12], air: '#60d8c0' }, glass: { c: '#20303c #3a6470 #70b0b0 #d0fff4', air: '#a0fff0' }, coral: { c: '#c06858 #e09878 #f0c890 #a0d0b0', sea: [.62, '#1c5878'], air: '#80d8f0' }
   }, ONE = { echo: 'Halm', vesper: 'The Vesper\'s Road' }, NEAR = 716;
-  const SPOT = { camp: [.18, .24], twenty: [.5, .2], debt: [.82, .25], echo: [.18, .72], passenger: [.5, .77], vesper: [.82, .73] }, HUE = { camp: '#e8b050', twenty: '#90d060', debt: '#e6c25c', echo: '#a9d4ee', passenger: '#a6dc8c', vesper: '#f0a070' };
+  const SPOT = { camp: [.13, .24], twenty: [.38, .19], debt: [.63, .22], echo: [.87, .25], passenger: [.24, .71], vesper: [.5, .67], inquest: [.76, .7] }, HUE = { camp: '#e8b050', twenty: '#90d060', debt: '#e6c25c', echo: '#a9d4ee', passenger: '#a6dc8c', vesper: '#f0a070', inquest: '#d9d2c0' };
   const n3 = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = v => v * v * (3 - 2 * v), u = f(x - X), v = f(y - Y), w = f(z - Z), h = (a, b, c) => hash((X + a) * 7 + (Z + c) * 131, (Y + b) * 13 + (Z + c) * 57); return lerp(lerp(lerp(h(0, 0, 0), h(1, 0, 0), u), lerp(h(0, 1, 0), h(1, 1, 0), u), v), lerp(lerp(h(0, 0, 1), h(1, 0, 1), u), lerp(h(0, 1, 1), h(1, 1, 1), u), v), w); };
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TW = 256, TH = 128, tex = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The surface of a world, wrapped round the ball: colour and what glows.
@@ -53,7 +53,7 @@ const Gal = (() => {
   // Worlds of a campaign in the order of the first visit, and where everything goes, in page pixels.
   const worlds = c => { if (ONE[c.v]) return [{ b: c.v, name: ONE[c.v], m: c.M.map((_, i) => i) }]; const W = []; c.M.forEach((m, i) => { let w = W.find(q => q.b === m.biome); if (!w) W.push(w = { b: m.biome, name: BIOMES[m.biome].name, m: [] }); w.m.push(i); }); return W; };
   function layout(W) {
-    const near = W < NEAR; if (!open) { const H = clamp(innerHeight - (near ? 120 : 130), near ? 480 : 460, near ? 600 : 640); return { W, H, near, spots: L.map((c, i) => near ? [c.v, (i % 2 + .5) / 2 * W, H * (.12 + (i >> 1) * .32)] : [c.v, SPOT[c.v][0] * W, SPOT[c.v][1] * H - 22]) }; }
+    const near = W < NEAR; if (!open) { const rows = L.length + 1 >> 1, H = near ? rows * 184 : clamp(innerHeight - 130, 480, 640); return { W, H, near, spots: L.map((c, i) => near ? [c.v, i === L.length - 1 && !(i % 2) ? W / 2 : (i % 2 + .5) / 2 * W, 58 + (i >> 1) * (H - 8) / rows] : [c.v, SPOT[c.v][0] * W, SPOT[c.v][1] * H - 22]) }; }
     const c = cam(), ws = worlds(c), pins = [], n = c.M.length;
     if (ONE[open]) { const H = 340, R = W * (near ? 1 : .8), cy = H * .13 + R, at = near ? [3, 4, 3] : [n]; let i = 0; at.forEach((k, r) => { for (let j = 0; j < k; j++, i++) { const X = W * (k === n ? .06 + .88 * (j + .5) / k : (r % 2 ? k - 1 - j : j) * .235 + .5 - (k - 1) * .1175), dx = (X - W / 2); pins.push([X, k === n ? Math.min(H - 58, cy - Math.sqrt(R * R - dx * dx) + 56 + j % 2 * 66) : H * .34 + r * 66 + dx * dx / W * .3]); } }); return { W, H, near, ws, pins, one: [W / 2, cy, R] }; }
     const k = near ? 3 : Math.min(5, Math.ceil(ws.length / 2)), rows = Math.ceil(ws.length / k), ch = near ? 126 : 172, cw = W / k, r = near ? 25 : 40;
@@ -76,7 +76,7 @@ const Gal = (() => {
   }
   function draw(c) {
     const g = geo, x = c.getContext('2d'), W = c.width, H = c.height, u = clamp(z, 0, 1), e = u * u * (3 - 2 * u); x.imageSmoothingEnabled = false; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = '#07070e'; x.fillRect(0, 0, W, H);
-    const to = open || html.from, sp = SPOT[to] || [.5, .5], fx = g.near ? (L.findIndex(q => q.v === to) % 2 + .5) / 2 : sp[0], fy = g.near ? .15 + (L.findIndex(q => q.v === to) >> 1) * .32 : sp[1];
+    const to = open || html.from, si = L.findIndex(q => q.v === to), sp = SPOT[to] || [.5, .5], fx = !g.near ? sp[0] : si === L.length - 1 && !(si % 2) ? .5 : (si % 2 + .5) / 2, fy = g.near ? ((si >> 1) + .35) / (L.length + 1 >> 1) : sp[1];
     if (e < 1) { const s = Math.exp(e * 2.3); x.setTransform(s, 0, 0, s, W * lerp(fx, .5, e) - fx * W * s, H * lerp(fy, .5, e) - fy * H * s); x.globalAlpha = Math.max(0, 1 - e * 1.3); galaxy(x, W, H); if (!open) g.spots.forEach(([v, X, Y]) => { const q = L.find(o => o.v === v); X = X / 2 | 0; Y = Y / 2 | 0; x.fillStyle = '#07070ea0'; x.beginPath(); x.ellipse(X, Y, 34, 20, 0, 0, TAU); x.fill(); x.strokeStyle = HUE[v]; x.globalAlpha *= .55; x.beginPath(); x.ellipse(X, Y, 34, 20, 0, 0, TAU); x.stroke(); x.globalAlpha /= .55; for (const [b, dx, dy, r] of few(q)) { const o = globe(b, r, T * .02, false); x.drawImage(o, X + dx - r - 3 | 0, Y + dy - r - 3 | 0); } }); x.setTransform(1, 0, 0, 1, 0, 0); }
     if (open && e > 0) { const s = .25 + .75 * e; x.setTransform(s, 0, 0, s, W * (1 - s) / 2, H * (1 - s) / 2); x.globalAlpha = e; system(x, W, H, g); x.setTransform(1, 0, 0, 1, 0, 0); } x.globalAlpha = 1;
   }

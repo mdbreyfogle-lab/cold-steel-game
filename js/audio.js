@@ -83,9 +83,15 @@ const Snd = (() => {
   // Dirge in D minor: organ pad and bell on menus, driving bass and war drum in battle.
   const hz = n => 440 * 2 ** ((n - 69) / 12), CH = [[38, 53, 57, 62], [34, 53, 58, 62], [36, 52, 55, 60], [33, 52, 57, 61]];
   const LEAD = [74, 0, 0, 72, 0, 0, 69, 0, 70, 0, 69, 0, 65, 0, 0, 0, 67, 0, 0, 70, 0, 0, 72, 0, 69, 0, 67, 0, 64, 0, 61, 0];
+  // The radio in Quarters: made up as it goes. Each plays one step at time t and says how long it lasts.
+  const PENT = [57, 60, 62, 64, 67, 69, 72, 74]; let walk = 3; const RADIO = {
+    'r-night': (t, s) => { const c = CH[(s >> 4) % 4], b = s % 16; if (!b) c.forEach((n, i) => tone(t + i * .09, .06, 5.4, hz(n), hz(n), 'triangle', mus, .5)); if (b === 8) tone(t, .22, 1.4, hz(c[0]), hz(c[0]), 'sine', mus, .02); if (b % 4 === 2) noise(t, .035, .09, 7000, 5000, 'highpass', mus); if (Math.random() < (b % 2 ? .16 : .42)) { walk = clamp(walk + (Math.random() * 5 | 0) - 2, 0, 7); tone(t, .1, 1.3, hz(PENT[walk]), hz(PENT[walk]), 'sine', mus, .02); tone(t + .28, .035, 1, hz(PENT[walk]), hz(PENT[walk]), 'sine', mus, .02); } return .36; },
+    'r-march': (t, s) => { const b = s % 8, bar = (s >> 3) % 8, r = [50, 50, 55, 50, 57, 55, 50, 57][bar]; if (b % 4 === 0) { tone(t, .28, .2, hz(r - 12 + (b ? 7 : 0)), hz(r - 12 + (b ? 7 : 0)), 'square', mus, .01); tone(t, .5, .12, 110, 45, 'sine', mus); } if (b % 4 === 2) for (const n of [r + 4, r + 7]) tone(t, .07, .12, hz(n), hz(n), 'square', mus, .01); if (b % 2 === 0 || b === 7) noise(t, b % 4 === 2 ? .16 : .06, .07, 3000, 1800, 'bandpass', mus); if (b === 0) walk = [0, 4, 7, 12][Math.random() * 4 | 0]; if (b < 6 && Math.random() < .75) { const n = r + 12 + [walk, walk, 4, 7, 9, 12][Math.random() * 6 | 0]; tone(t, .12, .22, hz(n), hz(n), 'sawtooth', mus, .02); } return .17; },
+    'r-num': (t, s) => { noise(t, .05, .34, 1400 + Math.random() * 900, 900, 'bandpass', mus); if (s % 40 < 4) tone(t, .1, .28, hz([72, 76, 79, 72][s % 40]), hz([72, 76, 79, 72][s % 40]), 'sine', mus, .02); else if (s % 5 < 4 && s % 40 > 7) { const f = 120 + (s * 7 % 5) * 9; for (const k of [1, 2.2, 5.1]) tone(t + .03, .07 / k, .17, f * k * 2, f * k * 1.7, 'sawtooth', mus, .03); } return .3; },
+  };
   function tick() {
     under();
-    if (track() || !mode || !vol.mus) { next = 0; return; } const fight = mode === 'fight', dt = fight ? .135 : .25; if (next < ac.currentTime) next = ac.currentTime + .05;
+    if (track() || !mode || !vol.mus) { next = 0; return; } if (RADIO[mode]) { if (next < ac.currentTime) next = ac.currentTime + .05; while (next < ac.currentTime + .2) next += RADIO[mode](next, step++); return; } const fight = mode === 'fight', dt = fight ? .135 : .25; if (next < ac.currentTime) next = ac.currentTime + .05;
     while (next < ac.currentTime + .2) {
       const t = next, b = step % 16, c = CH[(step >> 4) % 4], sec = (step >> 6) % 3;
       if (b === 0) c.slice(1).forEach(n => tone(t, fight ? .05 : .08, dt * 16, hz(n - (fight ? 0 : 12)), hz(n - (fight ? 0 : 12)), 'sawtooth', mus, .3));

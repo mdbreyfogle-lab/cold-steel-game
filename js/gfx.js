@@ -26,7 +26,8 @@ const MAT = {
 };
 const PAL = {};
 const palOf = (a, b, g) => PAL[a + b + g] || (PAL[a + b + g] = { a: ramp(a), b: ramp(b), g: MAT[g] });
-const paintPal = i => palOf(PAINTS[i][1], PAINTS[i][2], PAINTS[i][3] || 'gAmber');
+// A paint is a place in PAINTS or a scheme of the player's own, [main, trim, glow] (quarters.js).
+const paintPal = i => Array.isArray(i) ? palOf(...i) : palOf(PAINTS[i][1], PAINTS[i][2], PAINTS[i][3] || 'gAmber');
 const ENEMY_PAL = [['#54292b', '#8f8465', 'gRed'], ['#3b3540', '#9a3226', 'gRed'], ['#5e4432', '#77716a', 'gRed']].map(p => palOf(...p));
 const ALLY_PAL = [['#46607a', '#b09a5c', 'gBlue'], ['#54707a', '#c4bca4', 'gBlue']].map(p => palOf(...p));
 
