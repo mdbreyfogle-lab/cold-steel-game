@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.15.0, Scrap and Glass (2026-12-27)
+
+- New battlefield Breakers' Yard: magnet cranes pull homing missiles off course, and oil slicks have no grip and make flames burn hotter
+- New battlefield Glasslands: a desert melted into a mirror. Energy weapons hit 20% harder, cooling is a little worse, and crystals burst into shards
+- New map type Sinkhole: a great pit in the middle with one bridge. New map type Ringwork: a round ruin with four ways in
+- Skirmish: pick the battlefield and the map type is a surprise, never the same twice in a row. Online and Sandbox still let you choose
+
 ## 1.14.0, The Walking Cathedral and Four New Xenoids (2026-12-27)
 
 - Four new xenoids to fly, fight and meet in Last Stand. Tun: a tardigrade with a cannon on its back, which curls up hard when badly hurt. Lantern: a drifting jellyfish that stings with electricity. Squatter: a crab living in a dead mech, guns and all. Stilt: long legs, long reach, and low walls do not stop it

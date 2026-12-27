@@ -162,6 +162,8 @@ const LIB = {
   "biome.hive": {"lore":"There was a village here. If you know where to look you can still make out the doors, although they close by themselves now."},
   "biome.salt": {"lore":"The sea was sold by the litre. The ships were not worth moving, so they are still at their moorings, with the ropes tied."},
   "biome.orbit": {"lore":"It fell slowly enough for everyone aboard to write a letter. The mail deck landed intact and has never been opened."},
+  "biome.yard": {"lore":"Every war ends here, cut into cubes and sorted by colour. The cranes were never told that this one is still going on."},
+  "biome.glass": {"lore":"One shot was fired here, once, and nobody wrote down by whom. The desert has been a mirror since, and it is not a flattering one."},
   "biome.fungal": {"lore":"The mine closed when the lamps were no longer needed. The night shift said the light was kinder down there, and stayed."},
   "weather.clear": {"lore":"You can see everything, and everything can see you. Old soldiers pray for rain."},
   "weather.snow": {"lore":"It covers tracks, wrecks and the last patrol. The reactors have never been happier."},

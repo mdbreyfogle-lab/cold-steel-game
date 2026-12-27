@@ -1,7 +1,7 @@
 // Online play for two. Net is the connection (WebRTC, introduced by /api/room); netHost and netGuest turn a Battle into the two ends of a match.
 // The host's device runs the battle. The guest sends sticks, aim and triggers, and shows what the host reports.
 // ev (reliable): things that happen. st (fast, may be lost): where everything is, 20 times a second.
-const NET_V = LIB_SIG ? '4 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 4;
+const NET_V = LIB_SIG ? '5 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 5;
 const Net = {
   pc: null, ch: null, fast: null, role: '', state: 'off', code: '', peer: null, on: () => { }, change: () => { }, note: '', heard: 0, run: 0,
   async api(body, q = '') { let r; try { r = await fetch('/api/room' + q, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); } catch (e) { throw Error('site'); } let j = null; try { j = await r.json(); } catch (e) { throw Error('site'); } if (!r.ok) throw Error(j.error || 'site'); return j; },

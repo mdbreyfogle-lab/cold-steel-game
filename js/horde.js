@@ -25,7 +25,7 @@ const HORDE = {
   marks: B => { const e = B.mechs.filter(m => m.side && !m.dead); return e.length && e.length < 6 && !B.horde.queue.length ? [B.horde.core, ...e] : [B.horde.core]; },
   setup(B) {
     // Firm ground as close to the middle as possible.
-    let x = MAPW / 2, y = MAPH / 2 - (B.cfg.biome === 'beach' ? 110 : 0); const ok = (X, Y) => { for (let i = 0; i < 12; i++) for (const r of [0, 55, 95]) if (['water', 'lava', 'ice', 'crust', 'wet', 'slime', 'deep', 'thin'].includes(B.terr(X + Math.cos(i / 12 * TAU) * r, Y + Math.sin(i / 12 * TAU) * r))) return false; return true; };
+    let x = MAPW / 2, y = MAPH / 2 - (B.cfg.biome === 'beach' ? 110 : 0); const ok = (X, Y) => { for (let i = 0; i < 12; i++) for (const r of [0, 55, 95]) if (['water', 'lava', 'ice', 'crust', 'wet', 'slime', 'deep', 'thin', 'oil'].includes(B.terr(X + Math.cos(i / 12 * TAU) * r, Y + Math.sin(i / 12 * TAU) * r))) return false; return true; };
     look: for (let r = 0; r < 420; r += 30) for (let i = 0; i < 16; i++) { const X = x + Math.cos(i / 16 * TAU) * r, Y = y + Math.sin(i / 16 * TAU) * r; if (Y > 260 && Y < MAPH - 260 && ok(X, Y)) { x = X; y = Y; break look; } }
     B.clearAt(x, y, 120); const core = B.fort('hearth', x, y), m = B.me; m.x = x + 75; m.y = y + 20; m.leg = m.torso = m.aimA = 0; B.cam.x = m.x; B.cam.y = m.y;
     B.horde = { w: 0, rest: HZ.rest, queue: [], scrap: 130, kills: 0, core, next: 0, last: 0, dirs: [0] }; B.onStrip = b => { b.loot = []; B.gain(6); };

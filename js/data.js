@@ -306,6 +306,8 @@ const BIOMES = {
   hive: { wx: 'clear acid fog ember', name: 'Hive', cool: 1, d: 'Slime slows machines, not xenoids. Blisters burst into acid.' },
   salt: { wx: 'clear gale sand ember', amb: 'amb-wind', name: 'Salt Flats', cool: 1, sens: 1.15, rng: 1.2, d: 'Range +20%, sensors +15%. Thin crust breaks under heavy mechs.' },
   orbit: { wx: 'clear meteor', amb: 'amb-factory', name: 'Orbital Wreck', cool: .6, push: 1, d: 'Cooling -40%. Blasts throw mechs. Legs stop at the breaches.' },
+  yard: { wx: 'clear acid fog gale', amb: 'amb-factory', name: 'Breakers\' Yard', cool: 1, pull: .45, d: 'Magnet cranes pull missiles off course. Oil has no grip and burns hotter.' },
+  glass: { wx: 'clear storm sand meteor', amb: 'amb-wind', name: 'Glasslands', cool: .9, lens: 1.2, d: 'Energy weapons hit 20% harder, cooling -10%. Crystals burst into shards.' },
   fungal: { wx: 'clear fog acid', name: 'Fungal Deep', cool: 1, sens: .6, d: 'Sensors -40%. Puffballs burst into spores that blind them.' },
 };
 const SELL = .4; // resale fraction of list price
