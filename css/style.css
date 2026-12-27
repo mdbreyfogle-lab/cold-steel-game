@@ -173,3 +173,8 @@ body.pad :focus{outline:3px solid #f0c060;outline-offset:2px}body.pad .edit{outl
 @media(max-height:480px) and (min-width:560px){.title nav{grid-template-columns:1fr 1fr;gap:6px;width:min(540px,100%)}.title nav h2{grid-column:1/-1;font-size:28px}.title nav button{min-height:44px;padding:4px 12px;font-size:20px}.title nav small{font-size:16px;line-height:1;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:760px){header .sub{gap:3px}header .sub button{font-size:16px;padding:5px 7px;min-height:38px}header .cash{font-size:20px}}
 .log{margin:6px 0 0;padding-left:22px}.log li{margin:4px 0}
+#pfCode { margin-top: 14px; padding: 10px; text-align: center; font-size: 20px; letter-spacing: 1px; background: #0d0708; border: 1px solid #5a4a44; user-select: all; -webkit-user-select: all; }
+#pfSay { margin-top: 10px; min-height: 1.4em; }
+#pfTwo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 14px; }
+#pfTwo button { text-align: left; display: block; padding: 12px; height: auto; }
+#pfTwo small { display: block; margin-top: 8px; line-height: 1.6; white-space: normal; }

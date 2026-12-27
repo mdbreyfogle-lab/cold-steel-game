@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.19.0, One Pilot, Many Machines (2026-12-27)
+
+- Profiles: carry your progress to all your devices with a private code. Options, Profile. No name and no password
+- If two devices have both moved on, you choose which save to go on with, and the other is kept
+- Online play has a new address, so both players need this version. It should also work from the itch.io page
+- Where a web page blocks full screen, the game can open in its own tab
+
 ## 1.18.0, First Steps (2026-12-27)
 
 - Training: a short lesson in a borrowed Templar. Walking, shooting, targeting, heat, wrecks and one real fight, with the names of the controls you are using
