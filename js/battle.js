@@ -81,14 +81,14 @@ class Battle {
     }, this.seed % 999);
     this.gx = this.ground.getContext('2d'); this.props = []; this.bk = new Map(); this.layWalls();
     const P = (k, x, y, chance = 1) => { if (Math.random() < chance) this.place(k, x, y); };
-    if (b === 'city') {
+    const SC = this.cfg.mission?.scenery; if (b === 'city' && !SC) {
       for (let by = 0; by < 7; by++) for (let bx = 0; bx < 8; bx++) {
         const x = bx * 256 - 90 + 78, y = by * 224 - 60 + 70, w = 178, h = 154, r = Math.random();
         if (r < .16) P('chapel', x + w / 2, y + h / 2 + 10); else if (r < .32) { P('works', x + 52, y + 50); P('fuel', x + 125, y + 40); P('fuel', x + 152, y + 40); P('wall', x + 60, y + 128); } else if (r < .42) { P('statue', x + w / 2, y + h / 2); P('wall', x + 40, y + 30); P('wall', x + 140, y + 30); P('wall', x + 40, y + 130); }
         else for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) P(Math.random() < .85 ? 'hab' : 'fuel', x + 45 + i * 88, y + 44 + j * 78, .84);
       }
       for (let i = 0; i < 46; i++) { const v = Math.random() < .5, x = v ? ((Math.random() * 7 | 0) * 256 - 90 + 256 + $rand(14, 64)) : $rand(60, MAPW - 60), y = v ? $rand(60, MAPH - 60) : ((Math.random() * 6 | 0) * 224 - 60 + 224 + $rand(14, 56)); P(Math.random() < .82 ? 'car' : 'wall', x, y); }
-    } else if (b === 'necro') {
+    } else if (b === 'necro' && !SC) {
       for (let by = 0; by < 5; by++) for (let bx = 0; bx < 5; bx++) {
         const x = bx * 448 - 56, y = by * 384 - 100, r = Math.random(), X = x + 192, Y = y + 162; let top = 34;
         if (r < .3) { P('crypt', X - 100, Y - 90); P('crypt', X + 100, Y - 90); P('statue', X, Y - 90); top = 130; } else if (r < .5) { P('chapel', X, Y - 70); top = 170; } else if (r < .7) { P('obelisk', X, Y - 100); P('shrine', X - 110, Y - 96); P('shrine', X + 110, Y - 96); top = 130; }
@@ -96,7 +96,7 @@ class Battle {
         for (const i of [90, 294]) P('wall', x + i, y + 316, .7); P('dead', x + 12, y + 14, .7); P('dead', x + 372, y + 14, .7);
       }
     } else {
-      const S = { salt: [['bow', 6], ['stack', 26], ['drift', 34], ['ribs', 6], ['anchor', 10], ['srk', 8], ['crate', 9], ['fuel', 8], ['derrick', 5]], orbit: [['module', 13], ['capsule', 11], ['truss', 20], ['panel', 16], ['oxy', 20], ['pipes', 14], ['crate', 12], ['dish', 5]], fungal: [['glowcap', 150], ['puffball', 34], ['toad', 40], ['shelf', 13], ['rock', 12], ['root', 8]], foundry: [['coil', 22], ['pipes', 30], ['crate', 12], ['fuel', 11], ['crucible', 15], ['gantry', 9], ['works', 4], ['furnace', 9]], hive: [['stalk', 130], ['blister', 48], ['ribs', 7], ['tusk', 22], ['root', 12], ['gullet', 9]], waste: [['thorn', 46], ['mesa', 15], ['srk', 14], ['ribs', 8], ['derrick', 8], ['fuel', 8], ['crate', 9], ['tower', 4], ['bunker', 4]], mire: [['gnarl', 170], ['spore', 34], ['dead', 36], ['rock', 14], ['cabin', 7], ['shrine', 6], ['logs', 12]], caldera: [['basalt', 44], ['vent', 18], ['cinder', 60], ['bunker', 6], ['fuel', 7], ['crate', 7], ['dish', 3]], forest: [['pine', 230], ['dead', 26], ['rock', 16], ['cabin', 9], ['shrine', 4], ['logs', 10], ['fuel', 4]], arctic: [['spine', 80], ['ice', 26], ['srock', 22], ['bunker', 11], ['dish', 7], ['fuel', 12], ['crate', 9]], beach: [['palm', 80], ['srk', 20], ['bunker', 11], ['trap', 30], ['crate', 20], ['tower', 7], ['hulk', 3], ['fuel', 10], ['wall', 10]] }[b];
+      const S = this.cfg.mission?.scenery || { salt: [['bow', 6], ['stack', 26], ['drift', 34], ['ribs', 6], ['anchor', 10], ['srk', 8], ['crate', 9], ['fuel', 8], ['derrick', 5]], orbit: [['module', 13], ['capsule', 11], ['truss', 20], ['panel', 16], ['oxy', 20], ['pipes', 14], ['crate', 12], ['dish', 5]], fungal: [['glowcap', 150], ['puffball', 34], ['toad', 40], ['shelf', 13], ['rock', 12], ['root', 8]], foundry: [['coil', 22], ['pipes', 30], ['crate', 12], ['fuel', 11], ['crucible', 15], ['gantry', 9], ['works', 4], ['furnace', 9]], hive: [['stalk', 130], ['blister', 48], ['ribs', 7], ['tusk', 22], ['root', 12], ['gullet', 9]], waste: [['thorn', 46], ['mesa', 15], ['srk', 14], ['ribs', 8], ['derrick', 8], ['fuel', 8], ['crate', 9], ['tower', 4], ['bunker', 4]], mire: [['gnarl', 170], ['spore', 34], ['dead', 36], ['rock', 14], ['cabin', 7], ['shrine', 6], ['logs', 12]], caldera: [['basalt', 44], ['vent', 18], ['cinder', 60], ['bunker', 6], ['fuel', 7], ['crate', 7], ['dish', 3]], forest: [['pine', 230], ['dead', 26], ['rock', 16], ['cabin', 9], ['shrine', 4], ['logs', 10], ['fuel', 4]], arctic: [['spine', 80], ['ice', 26], ['srock', 22], ['bunker', 11], ['dish', 7], ['fuel', 12], ['crate', 9]], beach: [['palm', 80], ['srk', 20], ['bunker', 11], ['trap', 30], ['crate', 20], ['tower', 7], ['hulk', 3], ['fuel', 10], ['wall', 10]] }[b];
       for (const [k, n] of [...S].reverse()) for (let i = 0; i < n; i++) for (let tr = 0; tr < 14; tr++) {
         const x = $rand(40, MAPW - 40), y = $rand(50, MAPH - 30), t = this.terr(x, y);
         if (PROPS[k].tree && b !== 'arctic' && b !== 'waste' && b !== 'caldera' && vnoise(x / 150, y / 130, this.seed + 7) < (tr < 9 ? .5 : .3)) continue;
@@ -318,12 +318,12 @@ class Battle {
       const a = Math.atan2(iy, ix), d = m.r + 16; for (const k of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6]) if (this.terr(m.x + Math.cos(a + k) * d, m.y + Math.sin(a + k) * d) !== 'lava') { ix = Math.cos(a + k); iy = Math.sin(a + k); break; }
     } const l = Math.hypot(ix, iy); let want = 0;
     if (m.ch.siege) this.outrig(m, dt);
-    if (l > .01 && !m.down && !m.stun && !m.dep && !m.depWant) { const df = angDiff(Math.atan2(iy, ix), m.leg), tr = cl.turn * st.legs * dt * (q < 1 ? .7 : 1); m.leg += clamp(df, -tr, tr); want = Math.max(0, Math.cos(df)) ** 1.5 * Math.min(1, m.player ? l : 1); }
+    if (l > .01 && !m.down && !m.stun && !(m.curl > 0) && !m.dep && !m.depWant) { const df = angDiff(Math.atan2(iy, ix), m.leg), tr = cl.turn * st.legs * dt * (q < 1 ? .7 : 1); m.leg += clamp(df, -tr, tr); want = Math.max(0, Math.cos(df)) ** 1.5 * Math.min(1, m.player ? l : 1); }
     const vm = st.speed * q * (this.wx.speed || 1) * (m.link ? .55 : 1) * (t === 'water' || t === 'brine' ? .62 : t === 'lava' ? .7 : t === 'soil' ? .9 : t === 'slime' ? m.ch.flesh ? 1 : .6 : t === 'road' ? 1.06 : 1), ac = cl.acc * st.legs * dt * (t === 'ice' ? .45 : 1), dv = want * vm - m.v; m.v += clamp(dv, -ac * 1.7, ac); if (m.stun > 0 || m.dep) m.v = m.vx = m.vy = 0;
     const gx = Math.cos(m.leg) * m.v, gy = Math.sin(m.leg) * m.v, gr = t === 'ice' ? Math.min(1, dt * 1.6) : m.ch.unit === 'skim' ? Math.min(1, dt * 2.6) : 1; m.vx += (gx - m.vx) * gr; m.vy += (gy - m.vy) * gr;
     const gu = (hov || m.ch.unit === 'skim') && !m.dep ? this.gust() * .16 : 0; m.x = clamp(m.x + (m.vx + Math.cos(this.wa) * gu) * dt, m.r, MAPW - m.r); m.y = clamp(m.y + (m.vy + Math.sin(this.wa) * gu) * dt, m.r + 14, MAPH - m.r);
     for (const o of this.near(m.x, m.y, m.r + 4)) {
-      if (m.ch.unit === 'men' && (o.p.tree || o.p.hard < 1)) continue; if (m.ch.fly && o.p.h < 48) continue;
+      if (m.ch.unit === 'men' && (o.p.tree || o.p.hard < 1)) continue; if ((m.ch.fly || m.ch.tall) && o.p.h < 48) continue;
       const cx = clamp(m.x, o.x - o.w / 2, o.x + o.w / 2), cy = clamp(m.y, o.y - o.d / 2, o.y + o.d / 2), dx = m.x - cx, dy = m.y - cy, D = Math.hypot(dx, dy), rr = m.r * .85; if (D >= rr) continue;
       if (o.p.hard <= cl.i && m.v > 6) { m.v *= .8; this.hurt(o, 999, m); continue; }
       if (D > .01) { m.x += dx / D * (rr - D); m.y += dy / D * (rr - D); } else { const px = o.w / 2 - Math.abs(m.x - o.x), py = o.d / 2 - Math.abs(m.y - o.y); if (px < py) m.x += (m.x > o.x ? 1 : -1) * (px + rr); else m.y += (m.y > o.y ? 1 : -1) * (py + rr); }
@@ -350,8 +350,8 @@ class Battle {
   }
   dm(m, d) { return d.dmg * (d.type === 'E' && this.wx.beam || 1) * (m.st.dmg + (m.ch.q['d' + d.type] || 0)) * m.dm * (m.ch.unit === 'men' ? m.n / m.size : 1); }
   fire(m, w) {
-    const D = w.d; if (m.link || m.jam > 0) return false; if (w.cd > 0 || w.beam > 0 || m.down || m.str[w.comp] <= 0) return false; if (D.siege && m.dep !== 1) { if (m.player && !m.depWant && this.t > (this.sgT || 0)) { this.sgT = this.t + 5; this.toast('Deploy outriggers to fire ' + D.name, '#f0c876'); } return false; } if (D.au) { if (m.ammo[D.type] < D.au) return false; m.ammo[D.type] -= D.au; }
-    const p = this.muzzle(m, w), v = this.vol(m), rng = D.rng * m.st.rng; w.cd = D.cd; m.ping = this.t + 1.2; if (this.rec && m === this.me) Tape.shot(this.rec, this.t, m.w.indexOf(w)); m.heat += D.heat; w.kick = Math.min(5, D.g + 1);
+    const D = w.d; if (m.link || m.jam > 0 || m.curl > 0) return false; if (w.cd > 0 || w.beam > 0 || m.down || m.str[w.comp] <= 0) return false; if (D.siege && m.dep !== 1) { if (m.player && !m.depWant && this.t > (this.sgT || 0)) { this.sgT = this.t + 5; this.toast('Deploy outriggers to fire ' + D.name, '#f0c876'); } return false; } if (D.au) { if (m.ammo[D.type] < D.au) return false; m.ammo[D.type] -= D.au; }
+    const p = this.muzzle(m, w), v = this.vol(m), rng = D.rng * m.st.rng; w.cd = D.cd; m.ping = this.t + 1.2; if (this.rec && m === this.me) Tape.shot(this.rec, this.t, m.w.indexOf(w)); m.heat += D.heat; w.kick = Math.min(5, D.g + 1); this.cfg.mission?.fired?.(this, m, D);
     if (m.ch.flesh && this.t > (m.roarT || 0)) { m.roarT = this.t + $rand(4, 9); Snd.play('roar', v, clamp(m.ch.tons / 45, .5, 3)); }
     if (m.heat >= m.st.cap && !m.down) { m.down = 1; Snd.play('down', v); if (m.player) this.toast(m.ch.flesh ? 'Exhausted' : 'Overheat - shutdown', '#e8553a'); }
     if (D.kind === 'shell') return this.shell(m, w, p); if (D.kind === 'pulse') return this.pulse(m, w);
@@ -413,7 +413,7 @@ class Battle {
   tally(m) { return m?.player ? this.stat : m?.human ? m.stat : null; }
   // Hit location follows the shot line through the target, so aiming at an arm hits that arm.
   wound(e, dmg, ux, uy, px, py, src, quiet, at) {
-    const luck = this.luck || 'hit', carry = this.carry, ap = this.ap || 0; this.luck = ''; this.ap = 0; this.carry = false; if (e.dead || dmg <= 0 || (e.player && this.cfg.box?.tough)) return; if (e.paint > this.t && src) dmg *= 1.2;
+    const luck = this.luck || 'hit', carry = this.carry, ap = this.ap || 0; this.luck = ''; this.ap = 0; this.carry = false; if (e.dead || dmg <= 0 || (e.player && this.cfg.box?.tough)) return; if (e.paint > this.t && src) dmg *= 1.2; if (e.curl > 0) dmg *= .15;
     if (e.ch.drones && src) { const g = this.mechs.find(q => q.owner === e && !q.dead && q.ch.id === 'dshield' && Math.hypot(q.x - e.x, q.y - e.y) < 95); if (g) { dmg *= .5; g.flash = 1; g.guard = this.t + .25; this.wound(g, dmg, ux, uy, g.x, g.y, src, true, 'CT'); } }
     if (e.ch.flesh) { e.cutT = this.t; if (e.ch.amorph) at = pick(COMPS.filter(c => e.str[c] > 0)); if (!quiet || Math.random() < .25) { this.burst(px, py, 4, '#9a1f1c', 70, 60, 12); this.gore(px, py + 4, 3); } } const w = e.ch.look.w, c = Math.cos(e.torso), s = Math.sin(e.torso), L = { HD: [2, 0, 9], CT: [0, 0, 0], LT: [0, -.33, 0], RT: [0, .33, 0], LA: [0, -.62, 1], RA: [0, .62, 1] }; let bc = 'CT', bs = 1e9; const U = e.ch.unit, men0 = U === 'men' ? e.n : 0;
     // One slug drops one man, so shells waste themselves on squads; blasts do not. Tanks are thick in front and thin behind.
@@ -457,7 +457,7 @@ class Battle {
   // ----- structures -----
   hurt(o, d, src) { if (o.hp <= 0 || o.p.solid) return; o.hp -= d; if (o.hp <= 0) this.raze(o, src); }
   raze(o, src) {
-    const at = this.props.indexOf(o); if (at < 0) return; this.props.splice(at, 1); this.idx(o, false); this.navDirty = true; o.hp = Math.min(o.hp, 0); const s = rubbleSprite(o.k); this.gx.drawImage(s.cv, o.x - s.ox | 0, o.y - s.oy | 0); const q = this.tally(src); if (q && !o.p.tree && o.p.hp > 20) q.razed++;
+    const at = this.props.indexOf(o); if (at < 0) return; this.props.splice(at, 1); this.idx(o, false); this.navDirty = true; o.hp = Math.min(o.hp, 0); this.cfg.mission?.razed?.(this, o, src); const s = rubbleSprite(o.k); this.gx.drawImage(s.cv, o.x - s.ox | 0, o.y - s.oy | 0); const q = this.tally(src); if (q && !o.p.tree && o.p.hp > 20) q.razed++;
     const big = o.w * o.d / 500, v = this.vol(o); if (o.p.ex) { this.boom(o.x, o.y, o.p.ex); this.splash(o.x, o.y, o.p.ex, o.k === 'fuel' ? 34 : 12, -1, src); for (const q of this.near(o.x, o.y, o.p.ex + 20)) if (q.p.fl) this.ignite(q); } else if (o.p.jam) { Snd.play('acid', v * .7); this.burst(o.x, o.y, 12, '#b89ac8', 60, 50, 8); this.haze.push({ x: o.x, y: o.y, r: 72, t: 13 }); if (this.haze.length > 12) this.haze.shift(); } else if (o.p.acid) { Snd.play('acid', v); this.burst(o.x, o.y, 12, '#9ad83a', 80, 60, 8); this.pools.push({ x: o.x, y: o.y + 3, r: 27, t: 6, n: 0, d: o.p.acid, side: -1, src }); if (this.pools.length > 24) this.pools.shift(); } else if (!o.p.tree) Snd.play('crash', v);
     const col = { stone: '#75706b', rust: '#7c4a2c', wood: '#5e442f', conc: '#87817a', ice: '#9fcfe0', rock: '#66625f', bone: '#b9ab8a', redrock: '#8f4e35', basalt: '#474047', flesh: '#96423c', salt: '#c4bfae', hull: '#7d8794', cap: '#6a7f8c' }[o.p.rub] || ({ palm: '#5b7a35', stalk: '#96423c', blister: '#9ad83a', glowcap: '#58d8b8' }[o.k] || '#33513a');
     for (let i = 0; i < Math.min(26, 5 + big * 2); i++) this.chunk(o.x + $rand(-o.w, o.w) / 2, o.y + $rand(-o.d, o.d) / 2, $rand(4, o.p.h * .7), col); if (o.p.hp > 60) { for (let i = 0; i < Math.min(22, big * 3); i++) this.part(o.x + $rand(-o.w, o.w) * .6, o.y + $rand(-o.d, o.d) * .6, $rand(0, o.p.h * .5), $rand(.7, 1.7), 'smoke', $rand(6, 14), '#6a625c', $rand(-14, 14), $rand(-8, 8), 10); this.shake = Math.max(this.shake, 3 * v); }
@@ -531,9 +531,11 @@ class Battle {
       else if (s.k === 'bolt') { let a = X + 14, b = Y - 210; for (let i = 1; i < 9; i++) { const c = i === 8 ? X : X + (hash(i, s.x | 0) - .5) * 44, d = Y - 210 + i * 26.25; this.line(x, a, b, c, d, '#8ab8ff', 4); this.line(x, a, b, c, d, '#ffffff', 2); a = c; b = d; } } }
   }
   // ----- xenoids -----
+  // A Tun that is badly hurt curls up, once: hard, helpless, and healing.
+  tun(m, dt) { if (!m.curled && m.str.CT < m.stx.CT * .55) { m.curled = true; m.curl = 7; m.v = 0; this.float(m.x, m.y - m.hgt - 8, 'Curls up', '#e8c878'); if (m.player) this.toast('You curl up. Seven seconds', '#e8c878'); Snd.play('melee', this.vol(m), .5); for (let i = 0; i < 8; i++) this.dust(m.x + $rand(-m.r, m.r), m.y + $rand(-8, 8)); } if (m.curl > 0) { m.curl -= dt; this.heal(m, sum(COMPS.map(c => m.stx[c])) * .05 * dt); if (m.curl <= 0) { m.curl = 0; this.toast(m.name + ' uncurls', '#e8c878'); } } }
   // Four quiet seconds and flesh starts to close. Lost sections stay lost.
   flesh(dt) {
-    for (const m of this.mechs) if (m.ch.flesh && !m.dead) { if (this.t - (m.cutT ?? -9) > 4) this.heal(m, m.healX * dt); if (m.str.CT < m.stx.CT * .6 && Math.random() < dt * 5) this.gore(m.x + $rand(-m.r, m.r) * .6, m.y + $rand(-4, 6), $rand(2, 4)); }
+    for (const m of this.mechs) if (m.ch.flesh && !m.dead) { if (m.ch.curl) this.tun(m, dt); if (this.t - (m.cutT ?? -9) > 4) this.heal(m, m.healX * dt); if (m.str.CT < m.stx.CT * .6 && Math.random() < dt * 5) this.gore(m.x + $rand(-m.r, m.r) * .6, m.y + $rand(-4, 6), $rand(2, 4)); }
   }
   heal(m, q) { for (const c of COMPS) if (m.str[c] > 0) { const a = Math.min(q, m.stx[c] - m.str[c]); m.str[c] += a; q -= a; const b = Math.min(q, m.arx[c] - m.arn[c]); m.arn[c] += b; q -= b; if (q <= 0) return; } }
   gore(x, y, r) { this.gx.globalAlpha = .6; this.gx.drawImage(puff('#4a0f12', Math.max(2, r | 0)), x - r | 0, y - r * .6 | 0, r * 2 | 0, Math.max(2, r * 1.2 | 0)); this.gx.globalAlpha = 1; }
@@ -626,7 +628,7 @@ class Battle {
   // ----- drawing -----
   sprite(m) {
     const Qz = 64, q = a => Math.round(a / TAU * Qz) & Qz - 1, f = m.stride < .08 ? 0 : (Math.floor(m.phase / TAU * 8) & 7) + 1, dk = COMPS.map(c => m.str[c] <= 0 ? 'x' : Math.round((1 - m.arn[c] / (m.arx[c] || 1)) * 2 + (1 - m.str[c] / m.stx[c]) * 3)).join(''), kk = m.w.map(w => Math.round(w.kick / 2)).join('');
-    const wind = m.ch.flesh || m.ch.fly || m.ch.drones ? Math.floor(this.t * (m.ch.drones ? 4 : 7)) % 6 + (m.hatch ? 6 : 0) : m.lo.tk && Object.keys(m.lo.tk).length ? Math.floor(this.t * 5) % 6 : 0, key = [q(m.leg), q(m.torso), Math.round(m.arm * 8), f, dk, kk, m.crouch + (m.dep || 0) * 4 | 0, Math.round((m.dep || 0) * 8), wind, m.ch.unit === 'men' ? m.n : ''].join(); if (key !== m.key) { m.key = key; const a = Math.round(m.arm * 8) / 8; m.cv = mechSprite(m.cv, m.ch, m.mts, m.pal, { n: m.n, tk: m.lo.tk, wind: wind / 6 * TAU, open: wind > 5, leg: q(m.leg) / Qz * TAU, torso: q(m.torso) / Qz * TAU, armL: a, armR: a, phase: f ? (f - 1) / 8 * TAU : 0, stride: f ? 1 : 0, dep: Math.round((m.dep || 0) * 8) / 8, crouch: m.crouch + (m.dep || 0) * 4 | 0, dmg: m.dmgState(), kick: m.w.map(w => Math.round(w.kick / 2) * 2) }); } return m.cv;
+    const wind = m.ch.flesh || m.ch.fly || m.ch.drones ? Math.floor(this.t * (m.ch.drones ? 4 : 7)) % 6 + (m.hatch ? 6 : 0) : m.lo.tk && Object.keys(m.lo.tk).length ? Math.floor(this.t * 5) % 6 : 0, key = [q(m.leg), q(m.torso), Math.round(m.arm * 8), f, dk, kk, m.crouch + (m.dep || 0) * 4 | 0, Math.round((m.dep || 0) * 8), wind, m.curl > 0 ? 'c' : m.ch.unit === 'men' ? m.n : ''].join(); if (key !== m.key) { m.key = key; const a = Math.round(m.arm * 8) / 8; m.cv = mechSprite(m.cv, m.ch, m.mts, m.pal, { n: m.n, tk: m.lo.tk, wind: wind / 6 * TAU, open: wind > 5, leg: q(m.leg) / Qz * TAU, torso: q(m.torso) / Qz * TAU, armL: a, armR: a, phase: f ? (f - 1) / 8 * TAU : 0, stride: f ? 1 : 0, dep: Math.round((m.dep || 0) * 8) / 8, crouch: m.crouch + (m.dep || 0) * 4 | 0, dmg: m.dmgState(), curl: m.curl > 0, kick: m.w.map(w => Math.round(w.kick / 2) * 2) }); } return m.cv;
   }
   draw(x) {
     if (this.v3) return this.draw3(x);
@@ -639,12 +641,12 @@ class Battle {
     for (const p of this.pools) { const r = p.r * Math.min(1, p.t) | 0; if (r > 1) { x.drawImage(puff('#4f7a1c', r), p.x - r - ox | 0, p.y - r * .65 - oy | 0, r * 2, r * 1.3 | 0); const i = r * .7 | 0; if (i > 1) x.drawImage(puff('#9ad83a', i), p.x - i - ox | 0, p.y - i * .6 - oy + Math.sin(this.t * 6 + p.x) | 0, i * 2, i * 1.2 | 0); } }
     const L = [], see = (X, Y, r) => X > ox - r && X < ox + lw + r && Y > oy - r * .6 && Y < oy + lh + r * 1.2;
     for (const w of this.wrecks) if (see(w.x, w.y, 90)) x.drawImage(w.cv, w.x - w.sk / 2 - ox | 0, w.y - w.sk * .62 - oy | 0);
-    for (const o of this.props) if (see(o.x, o.y, 120)) L.push([o.y + o.d / 2, 0, o]); for (const m of this.mechs) if (!m.dead && (m.vis || this.spec || !m.side) && see(m.x, m.y, 90)) L.push([m.y + m.r * .5, 1, m]); L.sort((a, b) => a[0] - b[0]);
-    x.fillStyle = '#0d070855'; for (const [, k, o] of L) if (k) x.drawImage(puff('#0d070866', o.r), o.x - o.r - ox + 3 | 0, o.y - o.r * .6 - oy + 3 | 0, o.r * 2 + 6, o.r * 1.3 | 0); else if (o.p.tree) x.fillRect(o.x - 9 - ox | 0, o.y - 3 - oy | 0, 26, 8); else x.fillRect(o.x - o.w / 2 - ox + 5 | 0, o.y - o.d / 2 - oy + 4 | 0, o.w, o.d);
+    for (const o of this.props) if (see(o.x, o.y, 120 + (o.p.far || 0))) L.push([o.y + o.d / 2, 0, o]); for (const m of this.mechs) if (!m.dead && (m.vis || this.spec || !m.side) && see(m.x, m.y, 90)) L.push([m.y + m.r * .5, 1, m]); L.sort((a, b) => a[0] - b[0]);
+    x.fillStyle = '#0d070855'; for (const [, k, o] of L) if (k) x.drawImage(puff('#0d070866', o.r), o.x - o.r - ox + 3 | 0, o.y - o.r * .6 - oy + 3 | 0, o.r * 2 + 6, o.r * 1.3 | 0); else if (o.up) continue; else if (o.p.tree) x.fillRect(o.x - 9 - ox | 0, o.y - 3 - oy | 0, 26, 8); else x.fillRect(o.x - o.w / 2 - ox + 5 | 0, o.y - o.d / 2 - oy + 4 | 0, o.w, o.d);
     const me = this.me;
     for (const [, k, o] of L) {
       if (k) { x.drawImage(this.sprite(o), o.x - o.sk / 2 - ox | 0, o.y - o.sk * .62 - oy | 0); if (o.flash > .5) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = .35; x.drawImage(o.cv, o.x - o.sk / 2 - ox | 0, o.y - o.sk * .62 - oy | 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; } if (o.tr === 'water') { x.fillStyle = this.cfg.biome === 'mire' ? '#3f5533' : '#38606c'; x.fillRect(o.x - o.r - ox | 0, o.y + 2 - oy | 0, o.r * 2, 1); } }
-      else { const s = propSprite(o.k, o.v, o.hp < o.p.hp * .5 && !o.p.tree), X = o.x - s.ox - ox | 0, Y = o.y - s.oy - oy | 0, hide = o.p.h > 30 && this.mechs.some(m => !m.dead && (m.vis || this.spec || !m.side) && m.y < o.y && m.y > o.y - o.p.h * .72 - o.d / 2 - 6 && Math.abs(m.x - o.x) < o.w / 2 + m.r); x.globalAlpha = hide ? .42 : 1; x.drawImage(s.cv, X, Y); x.globalAlpha = 1; }
+      else { const s = propSprite(o.k, o.v, o.hp < o.p.hp * .5 && !o.p.tree), X = o.x - s.ox - ox | 0, Y = o.y - s.oy - oy - (o.up || 0) * .72 | 0, hide = o.p.h > 30 && this.mechs.some(m => !m.dead && (m.vis || this.spec || !m.side) && m.y < o.y && m.y > o.y - o.p.h * .72 - o.d / 2 - 6 && Math.abs(m.x - o.x) < o.w / 2 + m.r); x.globalAlpha = hide ? .42 : 1; x.drawImage(s.cv, X, Y); x.globalAlpha = 1; }
     }
     if (!this.spec) this.drawFog(x, ox, oy);
     for (const m of this.mechs) if (m.ch.drone && !m.dead && (m.vis || !m.side || this.spec)) {

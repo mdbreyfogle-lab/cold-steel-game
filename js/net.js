@@ -1,7 +1,7 @@
 // Online play for two. Net is the connection (WebRTC, introduced by /api/room); netHost and netGuest turn a Battle into the two ends of a match.
 // The host's device runs the battle. The guest sends sticks, aim and triggers, and shows what the host reports.
 // ev (reliable): things that happen. st (fast, may be lost): where everything is, 20 times a second.
-const NET_V = LIB_SIG ? '3 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 3;
+const NET_V = LIB_SIG ? '4 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 4;
 const Net = {
   pc: null, ch: null, fast: null, role: '', state: 'off', code: '', peer: null, on: () => { }, change: () => { }, note: '', heard: 0, run: 0,
   async api(body, q = '') { let r; try { r = await fetch('/api/room' + q, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); } catch (e) { throw Error('site'); } let j = null; try { j = await r.json(); } catch (e) { throw Error('site'); } if (!r.ok) throw Error(j.error || 'site'); return j; },
@@ -62,7 +62,7 @@ function netHost(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quick
   const flush = () => { while (ev.length) send('ev', ev.splice(0, 250)); };
   const state = () => {
     const M = B.mechs.filter(m => !m.dead).map(m => {
-      const x = {}; if (m.dep) x.d = n2(m.dep); if (m.jam > 0) x.j = n1(m.jam); if (m.stun > 0) x.st = n1(m.stun); if (m.ctrl) x.c = [n1(m.ctrl.t), nid(m.ctrl.by), m.ctrl.side]; if (m.link) x.l = [m.link.id, nid(m.link.e), n2(m.link.t), n1(m.link.bad)]; if (m.hatch) x.h = [m.hatch.id, n1(m.hatch.t)]; if (m.weldT && B.t - m.weldT.t < .1) x.w = nid(m.weldT.e); if (m.ice > 0) x.i = n1(m.ice);
+      const x = {}; if (m.dep) x.d = n2(m.dep); if (m.jam > 0) x.j = n1(m.jam); if (m.stun > 0) x.st = n1(m.stun); if (m.ctrl) x.c = [n1(m.ctrl.t), nid(m.ctrl.by), m.ctrl.side]; if (m.link) x.l = [m.link.id, nid(m.link.e), n2(m.link.t), n1(m.link.bad)]; if (m.hatch) x.h = [m.hatch.id, n1(m.hatch.t)]; if (m.weldT && B.t - m.weldT.t < .1) x.w = nid(m.weldT.e); if (m.ice > 0) x.i = n1(m.ice); if (m.curl > 0) x.cu = n1(m.curl);
       const b = m.w.map((w, i) => w.beam > 0 && w.vis ? [i, n1(w.vis.x), n1(w.vis.y), n1(w.vis.z), n1(w.vis.X), n1(w.vis.Y)] : 0).filter(Boolean); if (b.length) x.b = b;
       if (m === g) x.me = [n1(m.ammo.B), n1(m.ammo.M), n1(m.alloy || 0), m.bcd || 0, n1(m.trace || 0), m.rig ? n1(m.rig.t) : -1, n2(m.sal || 0)];
       const fl = (m.down ? 1 : 0) | (m.flash > .5 ? 2 : 0) | (B.t < m.ping ? 4 : 0) | (m.guard > B.t ? 8 : 0) | (m.paint > B.t ? 16 : 0) | (m.depWant ? 32 : 0) | (m.side ? 64 : 0);
@@ -115,7 +115,7 @@ function netGuest(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quic
     if (!(n > seq)) return; const gap = clamp((n - seq) * .05, .05, .4); seq = n; last = B.t;
     for (const [i, x, y, leg, torso, arm, phase, stride, v, crouch, heat, fl, arn, str, cds, X] of M) {
       const m = by.get(i); if (!m || m.dead) continue; const o = m.to; m.to = { x, y, leg, torso, arm, vx: o ? clamp((x - o.x) / gap, -160, 160) : 0, vy: o ? clamp((y - o.y) / gap, -160, 160) : 0 }; if (!o || Math.hypot(x - m.x, y - m.y) > 70) Object.assign(m, { x, y, leg, torso, arm });
-      Object.assign(m, { phaseT: phase, stride, v, crouch, heat, down: fl & 1, side: F(fl & 64 ? 1 : 0), depWant: !!(fl & 32), dep: X.d || 0, jam: X.j || 0, stun: X.st || 0, ice: X.i || 0 }); if (fl & 2) m.flash = 1; if (fl & 4) m.ping = B.t + .3; if (fl & 8) m.guard = B.t + .15; if (fl & 16) m.paint = B.t + .2; m.tr = m.ch.look.legs === 'hover' ? 'air' : B.terr(m.x, m.y);
+      Object.assign(m, { phaseT: phase, stride, v, crouch, heat, down: fl & 1, side: F(fl & 64 ? 1 : 0), depWant: !!(fl & 32), dep: X.d || 0, jam: X.j || 0, stun: X.st || 0, ice: X.i || 0, curl: X.cu || 0 }); if (fl & 2) m.flash = 1; if (fl & 4) m.ping = B.t + .3; if (fl & 8) m.guard = B.t + .15; if (fl & 16) m.paint = B.t + .2; m.tr = m.ch.look.legs === 'hover' ? 'air' : B.terr(m.x, m.y);
       let hurt = 0; COMPS.forEach((c, k) => { hurt += Math.max(0, m.arn[c] - arn[k]) + Math.max(0, m.str[c] - str[k]); m.arn[c] = arn[k]; m.str[c] = str[k]; }); if (m === g && hurt > 1.5) { B.hurtT = B.t; B.shake = Math.max(B.shake, Math.min(6, hurt * .3)); }
       m.w.forEach((w, k) => { const c = (cds[k] || 0) / 10; if (c > w.cd + .25) w.kick = Math.min(5, w.d.g + 1); w.cd = c; }); for (const [k, a, b, z, U, V] of X.b || []) { const w = m.w[k]; if (w) { w.beam = .12; w.vis = { x: a, y: b, z, X: U, Y: V }; } }
       m.ctrl = X.c ? { t: X.c[0], by: by.get(X.c[1]), side: F(X.c[2]) } : null; m.link = X.l && by.get(X.l[1]) && HACKS[X.l[0]] ? { id: X.l[0], e: by.get(X.l[1]), t: X.l[2], bad: X.l[3] } : null; m.hatch = X.h ? { id: X.h[0], t: X.h[1] } : null; if (X.w !== undefined && by.get(X.w)) m.weldT = { e: by.get(X.w), t: B.t };

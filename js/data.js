@@ -67,6 +67,11 @@ const ITEMS = {};
   W('quills', 'Bone quills', 'N', 'shot', { t: 3, s: 2, dmg: 5, n: 5, cd: 1.4, heat: 1.4, rng: 270, v: 520, spread: .13, bone: true, cls: 'N', g: 2, cost: 190, d: 'A fan of barbs. They grow back.' }),
   W('shriek', 'Shriek', 'N', 'pulse', { t: 3, s: 2, dmg: 26, cd: 10, heat: 5, rng: 120, cls: 'N', g: 3, cost: 320, stun: 1.2, c: '#e8dcc0', d: 'Everything near it stops walking and remembers something.' }),
   W('bile', 'Bile mortar', 'N', 'shell', { t: 10, s: 5, dmg: 46, cd: 5.5, heat: 5, rng: 390, min: 100, v: 260, cls: 'N', g: 4, cost: 480, blast: 34, orb: '#b8d83a', acid: 5, loft: true, d: 'Heaves digestive fluid over whatever is in the way.' }),
+  W('dorsal', 'Dorsal cannon', 'N', 'shot', { t: 10, s: 5, dmg: 46, cd: 3.4, heat: 6, rng: 340, v: 400, cls: 'N', g: 5, cost: 520, blast: 26, orb: '#e8c878', top: true, d: 'Grew out of the back, breech first. It loads itself with whatever was eaten last.' }),
+  W('sting', 'Stinging veil', 'N', 'arc', { t: 3, s: 3, dmg: 11, cd: 1.9, heat: 3, rng: 175, cls: 'N', g: 3, cost: 300, ion: 7, d: 'A thread too thin to see, and then a very bright one. Dumps heat into the target.' }),
+  W('pincer', 'Siege pincer', 'N', 'melee', { t: 7, s: 4, dmg: 46, cd: 2, heat: 2, rng: 36, cls: 'N', g: 5, cost: 360, d: 'Made for opening shells. Yours will do.' }),
+  W('relic', 'Borrowed gun', 'N', 'shot', { t: 5, s: 3, dmg: 13, cd: 1.1, heat: 1.6, rng: 300, v: 560, cls: 'N', g: 3, cost: 260, d: 'It came with the hull. Nobody knows what it is fed with now.' }),
+  W('probe', 'Proboscis', 'N', 'shot', { t: 4, s: 3, dmg: 27, cd: 3.4, heat: 3.6, rng: 430, v: 900, cls: 'N', g: 3, cost: 380, bone: true, d: 'Throws its own tip a very long way, then grows another.' }),
   // Arms of the Matriarch's squads.
   W('spit', 'Spitters', 'B', 'shot', { t: 0, s: 0, dmg: 2.3, cd: .25, heat: 0, rng: 110, v: 400, spread: .12, cls: '-', g: 1, cost: 0, d: '' }),
   W('dgunw', 'Drone autogun', 'B', 'shot', { t: 0, s: 0, dmg: 3.2, cd: .3, heat: 0, rng: 190, v: 520, spread: .06, cls: '-', g: 1, cost: 0, d: '' }),
@@ -199,11 +204,19 @@ CHASSIS.matriarch.brood = true;
     { CT: 'N', LT: 'N', RT: 'N', LA: 'N', RA: 'N' }, { RA: ['lash'], LA: ['lash'], LT: ['gland'], RT: ['gland'] }, { legs: 'ooze', body: 'blob', w: 50, l: 48, h: 32, hip: 8, x: [] }),
   C('pede', 'Thousandfold', 'N', 60, 86, 2500, { spd: .05 }, 'Each segment was somebody\'s idea of a separate animal.',
     { CT: 'N', LT: 'N', RT: 'N' }, { CT: ['jaws'], LT: ['quills'], RT: ['quills'] }, { legs: 'many', body: 'pede', w: 36, l: 54, h: 15, hip: 12, x: [] }),
+  C('tun', 'Tun', 'N', 75, 50, 3300, { arm: .22 }, 'Eight fat legs, a small round mouth and a cannon that grew out of its back. Hurt it badly and it curls up hard, once, and heals.',
+    { CT: 'N', RA: 'N', LA: 'N' }, { CT: ['dorsal'], RA: ['claws'], LA: ['claws'] }, { legs: 'many', body: 'tun', w: 46, l: 60, h: 30, hip: 12, x: [] }),
+  C('lantern', 'Lantern', 'N', 35, 78, 1900, { cool: .1 }, 'It drifts over water, lava and low walls with its lights on. People follow it. That is what the lights are for.',
+    { CT: 'N', RA: 'N', LA: 'N' }, { CT: ['sting'], RA: ['lash'], LA: ['sting'] }, { legs: 'hover', body: 'bell', w: 40, l: 38, h: 22, hip: 38, x: [] }),
+  C('squatter', 'Squatter', 'N', 65, 56, 2900, { arm: .2 }, 'Something soft that found a dead mech and moved in. It has kept the gun, and most of the paint.',
+    { RA: 'N', LA: 'N', LT: 'N', RT: 'N' }, { RA: ['pincer'], LA: ['claws'], LT: ['relic'], RT: ['relic'] }, { legs: 'many', body: 'crab', w: 48, l: 44, h: 32, hip: 12, x: [] }),
+  C('stilt', 'Stilt', 'N', 28, 112, 1500, { rng: .05 }, 'Mostly legs. It steps over low walls, stands a long way off, and thinks about you.',
+    { CT: 'N', HD: 'N' }, { CT: ['probe'], HD: ['quills'] }, { legs: 'many', body: 'stilt', w: 27, l: 26, h: 14, hip: 44, x: [] }),
   C('urmaw', 'Ur-Maw', 'N', 130, 34, 4900, { arm: .08 }, 'The hunger came first. The rest grew around it.',
     { CT: 'N', LT: 'N', RT: 'N', LA: 'N', RA: 'N' }, { CT: ['jaws'], LT: ['bile'], RT: ['bile'], LA: ['lash'], RA: ['lash'] }, { legs: 'quad', body: 'maw', w: 64, l: 50, h: 42, hip: 20, x: [] }),
 ].forEach(c => CHASSIS[c.id] = c);
 for (const c of Object.values(CHASSIS)) if (c.cls === 'N') c.flesh = true;
-CHASSIS.roc.fly = CHASSIS.glut.amorph = CHASSIS.cantor.hack = CHASSIS.cantor.menu = CHASSIS.apiary.brood = CHASSIS.apiary.drones = CHASSIS.apiary.menu = CHASSIS.matriarch.menu = true;
+CHASSIS.roc.fly = CHASSIS.lantern.fly = CHASSIS.tun.curl = CHASSIS.stilt.tall = CHASSIS.glut.amorph = CHASSIS.cantor.hack = CHASSIS.cantor.menu = CHASSIS.apiary.brood = CHASSIS.apiary.drones = CHASSIS.apiary.menu = CHASSIS.matriarch.menu = true;
 // Cantor programs. t: seconds to upload, hold: how long it lasts, trace: how far the enemy gets toward finding you. At 100 it bites back.
 const HACK = { rng: 290, max: 100, decay: 5, lesser: 45, ice: 10 };
 const HACKS = {
@@ -231,7 +244,7 @@ const BROOD = {
   burrs: { name: 'Burrs', cost: 30, build: 1.5, cd: 9.6, d: 'Run in, explode' },
   menders: { name: 'Menders', cost: 45, build: 2.5, cd: 14.4, d: 'Repair you' },
 };
-Object.entries({ apiary: 'M', cantor: 'M', skulk: 'L', flenser: 'M', roc: 'M', glut: 'H', pede: 'H', urmaw: 'S', orrery: 'H', matriarch: 'H', mote: 'L', watcher: 'M', brood: 'H', monolith: 'S' }).forEach(([k, w]) => CHASSIS[k].wc = w);
+Object.entries({ apiary: 'M', cantor: 'M', skulk: 'L', flenser: 'M', roc: 'M', glut: 'H', pede: 'H', tun: 'H', lantern: 'M', squatter: 'H', stilt: 'L', urmaw: 'S', orrery: 'H', matriarch: 'H', mote: 'L', watcher: 'M', brood: 'H', monolith: 'S' }).forEach(([k, w]) => CHASSIS[k].wc = w);
 const QTXT = { spd: 'speed', torso: 'gun tracking', arm: 'armour', cool: 'cooling', rng: 'weapon range', dmg: 'all damage', dB: 'ballistic damage', dE: 'energy damage', dM: 'missile damage', dX: 'melee damage', dZ: 'xeno damage' };
 
 const PAINTS = [

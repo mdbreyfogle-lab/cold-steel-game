@@ -7,7 +7,7 @@ U('nestflame', 'Flame turret', 'L', 40, .01, 'fort', { CT: 190, RT: 110 }, { RT:
 U('nestlas', 'Las turret', 'L', 40, .01, 'fort', { CT: 130, RT: 80 }, { RT: ['hlas'] }, { w: 26, l: 28, h: 9, hip: 14, r: 13, fort: 'gun' });
 U('nestrack', 'Rocket turret', 'L', 40, .01, 'fort', { CT: 130, RT: 80 }, { RT: ['srm', 'srm'] }, { w: 26, l: 28, h: 9, hip: 14, r: 13, fort: 'gun' });
 // cost in the wave's budget, first wave, scrap for a kill.
-const HIVE = { hatch: [8, 1, 3], skulk: [20, 2, 7], flenser: [55, 4, 17], roc: [50, 5, 17], pede: [70, 7, 22], glut: [75, 8, 24], urmaw: [170, 10, 65] }, HIVE_PAL = [['#5a4a4e', '#b9a88a', 'gRed'], ['#4a3f38', '#a89878', 'gAmber'], ['#54443f', '#a8948a', 'gGreen']].map(p => palOf(...p));
+const HIVE = { hatch: [8, 1, 3], skulk: [20, 2, 7], flenser: [55, 4, 17], roc: [50, 5, 17], pede: [70, 7, 22], glut: [75, 8, 24], stilt: [30, 3, 10], lantern: [45, 5, 15], squatter: [72, 7, 23], tun: [90, 9, 28], urmaw: [170, 10, 65] }, HIVE_PAL = [['#5a4a4e', '#b9a88a', 'gRed'], ['#4a3f38', '#a89878', 'gAmber'], ['#54443f', '#a8948a', 'gGreen']].map(p => palOf(...p));
 const SUPPLY = {
   nestgun: { n: 'Autogun turret', c: 50, d: 'Long reach', put: 1 }, nestflame: { n: 'Flame turret', c: 60, d: 'Tough, short reach', put: 1 }, nestrack: { n: 'Rocket turret', c: 80, d: 'Good against groups', put: 1 }, nestlas: { n: 'Las turret', c: 110, d: 'Good against big ones', put: 1 },
   traps: { n: 'Barricade', c: 20, d: 'Three tank traps in front of you', put: 1 }, ally: { n: 'Hire a Jackal', c: 140, d: 'Fights near the hearth, two at most' },

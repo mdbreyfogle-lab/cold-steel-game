@@ -53,10 +53,11 @@ Object.assign(Battle.prototype, {
   wade(x, y) { const D = this.plan?.dry; return !!D && !D[(clamp(y, 0, MAPH - 1) >> 1) * 896 + (clamp(x, 0, MAPW - 1) >> 1)]; },
   // Breaches in the hull of the Orbital Wreck: legs stop there as at a trench. Not in the lanes of canyon and maze.
   breachAt() {
+    if (this.cfg.mission?.rim) return this.holes = [];
     if (this.cfg.biome !== 'orbit' || ['canyon', 'maze'].includes(this.plan?.id)) return; const H = this.holes = []; for (let i = 0; i < 300 && H.length < 8; i++) { const h = { x: $rand(320, MAPW - 320) | 0, y: $rand(110, MAPH - 90) | 0, a: $rand(36, 72), b: $rand(28, 50) }, m = h.a + 60;
       if (H.some(q => Math.hypot(q.x - h.x, q.y - h.y) < 250) || this.plan?.solid.some(q => Math.abs(q[0] - h.x) < m + 50 && Math.abs(q[1] - h.y) < m + 50) || (this.plan?.deep && Math.abs(h.x - MAPW / 2) < 320) || this.plan?.gate?.some(y => Math.abs(y - h.y) < 120 && Math.abs(h.x - this.plan.wx) < 260)) continue; H.push(h); }
   },
-  hole(x, y, g = 0) { for (const h of this.holes) { const dx = x - h.x, dy = y - h.y; if (Math.abs(dx) > 96 || Math.abs(dy) > 72) continue; if ((dx / (h.a + g)) ** 2 + (dy / (h.b + g)) ** 2 < .8 + vnoise(x / 13, y / 11, h.a) * .4) return true; } return false; },
+  hole(x, y, g = 0) { if (this.cfg.mission?.rim) return this.cfg.mission.rim(x, y, g); for (const h of this.holes) { const dx = x - h.x, dy = y - h.y; if (Math.abs(dx) > 96 || Math.abs(dy) > 72) continue; if ((dx / (h.a + g)) ** 2 + (dy / (h.b + g)) ** 2 < .8 + vnoise(x / 13, y / 11, h.a) * .4) return true; } return false; },
   // Thin crust of the Salt Flats: whatever weighs as much as a heavy mech opens it to the brine below. Runs on both devices of an online battle.
   crack(x, y, r) {
     if (!this.broke) return; let n = 0; const c = GROUND.brine; for (let j = Math.max(0, (y - r) >> 3); j <= Math.min(167, (y + r) >> 3); j++) for (let i = Math.max(0, (x - r) >> 3); i <= Math.min(223, (x + r) >> 3); i++) { const X = i * 8 + 4, Y = j * 8 + 4; if (this.broke[j * 224 + i] || Math.hypot(X - x, Y - y) > r + hash(i, j, 2) * 6 - 3 || this.terr(X, Y) !== 'thin') continue; this.broke[j * 224 + i] = 1; n++; for (let q = 0; q < 4; q++) { this.gx.fillStyle = c[1 + (hash(i * 2 + q % 2, j * 2 + (q >> 1), 6) * 2.3 | 0)]; this.gx.fillRect(i * 8 + q % 2 * 4, j * 8 + (q >> 1) * 4, 4, 4); } if (j && !this.broke[(j - 1) * 224 + i]) { this.gx.fillStyle = c[4]; this.gx.fillRect(i * 8, j * 8, 8, 2); } }
@@ -78,7 +79,7 @@ Object.assign(Battle.prototype, {
     const q = this.trench(x, y); if (!q || q === 'head') return null; if (q === 'bridge') { const e = this.plan.bridge.some(b => Math.abs(y - b) > 58 && Math.abs(y - b) < 64); return ['plank', e ? 3 : x % 16 < 2 ? -2.4 : 0]; }
     const k = DEEP[this.cfg.biome] || 'pit', up = this.trench(x, y - 5) !== 'deep'; if (k === 'void') return this.starry(x, y, this.trench(x, y - 7) !== 'deep'); const side = this.trench(x - 4, y) !== 'deep' || this.trench(x + 4, y) !== 'deep'; return [k, up ? k === 'pit' ? 4 : 2.6 : side ? 1.4 : k === 'lava' ? n > .6 ? 1 : 0 : -1.4];
   },
-  starry(x, y, rim) { if (rim) return ['orbit', -1.6]; const h = hash(x, y, 8); return ['void', h > .9985 ? 4 : h > .994 ? 2 : -1]; },
+  starry(x, y, rim) { const u = this.cfg.mission?.below; if (u) return rim ? ['orbit', -2.4] : [u, -3.4 + (vnoise(x / 90, y / 70, 5) - .5) * 1.6 + (vnoise(x / 14, y / 12, 6) > .74 ? .7 : 0)]; if (rim) return ['orbit', -1.6]; const h = hash(x, y, 8); return ['void', h > .9985 ? 4 : h > .994 ? 2 : -1]; },
   // After painting, before the biome's own props.
   layWalls() { if (!this.plan) return; const b = Object.keys(ROCKS).indexOf(this.cfg.biome) * 3; for (const [x, y, k = this.plan.id === 'maze' ? 'ruin' : 'cliff'] of this.plan.solid) { const p = PROPS[k], o = { k, p, x, y, w: p.w, d: p.d, hp: p.hp, v: b + (hash(x, y, 3) * 3 | 0), fire: 0, id: this.props.length }; this.props.push(o); this.idx(o, true); } },
   // Whether a biome prop may stand here. Lanes keep room for the heaviest mechs: big things go elsewhere, middling ones hug a wall.

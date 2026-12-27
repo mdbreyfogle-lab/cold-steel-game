@@ -2,6 +2,15 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.14.0, The Walking Cathedral and Four New Xenoids (2026-12-27)
+
+- Four new xenoids to fly, fight and meet in Last Stand. Tun: a tardigrade with a cannon on its back, which curls up hard when badly hurt. Lantern: a drifting jellyfish that stings with electricity. Squatter: a crab living in a dead mech, guns and all. Stilt: long legs, long reach, and low walls do not stop it
+- A sixth campaign: The Walking Cathedral. One enemy, the size of ten maps, and you climb it. Ten missions, three endings, a scene before each
+- One mech from start to finish: no garage, and damage goes with you from mission to mission. Spare parts are hidden along the way
+- Feet and a hand that come out of the sky, and a deck that leans so that you, the crates and the enemy all slide toward an edge with no rail
+- Shut valves in heat no mech can bear for long. Fight through a town without breaking it. Ring a bell to send the sleepers the wrong way. Cross a maze that moves behind your back. Hold one room for six minutes, then decide whom to believe
+- It keeps walking: a slow climb costs a boat town, and the boats that are left come to help at the end
+
 ## 1.13.0, Passenger (2026-12-27)
 
 - A fifth campaign: Passenger. Ten missions and three endings. You have no body: you jump into other machines, and every one you wear burns out
