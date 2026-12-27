@@ -308,9 +308,10 @@ Object.assign(Battle.prototype, {
   },
   // Where to point the player: the objective, or the enemies left when only they remain.
   marks() { const a = this.cfg.mission.marks(this); return a.length ? a : this.mechs.filter(m => m.side && !m.dead); },
+  pointAt(x, W, H, r, L) { const small = W < 250; for (const o of L) { const P = this.scr(o.x, o.y, 28), X = P[0] * r, Y = P[1] * r, b = clamp(Y, 74, H - 60), a = clamp(X, 12, W - (!small && !this.touch && b > H - 62 - this.me.w.length * 8 - 24 ? 132 : 12)); if (a !== X || b !== Y) { x.fillStyle = '#0d0708'; x.fillRect(a - 4 | 0, b - 4 | 0, 9, 9); x.fillStyle = '#f0c876'; x.fillRect(a - 3 | 0, b - 3 | 0, 7, 7); x.fillStyle = '#5e2a18'; x.fillRect(a - 1 | 0, b - 1 | 0, 3, 3); } if (this.t * 3 & 1 && !this.gone?.map) { x.fillStyle = '#f0c876'; x.fillRect(W - 79 + o.x / 24.9 | 0, 5 + o.y / 24.9 | 0, 3, 3); } } },
   missionHud(x, W, H, r) {
     const M = this.cfg.mission, small = W < 250; if (!this.over) text(x, M.goal(this), small ? W / 2 : 6, small ? 76 : 28, '#f0c876', small ? .5 : 0);
-    if (!this.over) for (const o of this.marks()) { const P = this.scr(o.x, o.y, 28), X = P[0] * r, Y = P[1] * r, b = clamp(Y, 74, H - 60), a = clamp(X, 12, W - (!small && !this.touch && b > H - 62 - this.me.w.length * 8 - 24 ? 132 : 12)); if (a !== X || b !== Y) { x.fillStyle = '#0d0708'; x.fillRect(a - 4 | 0, b - 4 | 0, 9, 9); x.fillStyle = '#f0c876'; x.fillRect(a - 3 | 0, b - 3 | 0, 7, 7); x.fillStyle = '#5e2a18'; x.fillRect(a - 1 | 0, b - 1 | 0, 3, 3); } if (this.t * 3 & 1 && !this.gone?.map) { x.fillStyle = '#f0c876'; x.fillRect(W - 79 + o.x / 24.9 | 0, 5 + o.y / 24.9 | 0, 3, 3); } }
+    if (!this.over) this.pointAt(x, W, H, r, this.marks());
     const c = this.comms[0]; if (!c) return; const w = small ? W - 8 : Math.min(210, W - 200), L = ['']; for (const q of c.s.split(' ')) { const t = L.at(-1) ? L.at(-1) + ' ' + q : q; if (textW(t) > w - 14) L.push(q); else L[L.length - 1] = t; }
     const h = 19 + L.length * 8, X = small ? 4 : (this.touch ? W / 2 - w / 2 : 78) | 0, Y = small ? 120 : H - h - 4; this.panel(x, X, Y, w, h); text(x, c.who, X + 7, Y + 6, '#f0c876'); L.forEach((l, i) => text(x, l, X + 7, Y + 15 + i * 8));
   },

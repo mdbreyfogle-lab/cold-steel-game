@@ -129,7 +129,7 @@ class Battle {
     pals.forEach((s, i) => { const m = add(s.id, stock(s.id), 0, i < mid ? i : i + 1, pals.length + 1, ALLY_PAL[i % 2], DIFF.medium); this.brain(m, DIFF.medium); });
     foes.forEach((s, i) => { const m = add(s.id, stock(s.id), 1, i, foes.length, ENEMY_PAL[i % 3], this.diff); this.brain(m, this.diff); });
     this.mechs.forEach(m => { for (const o of this.near(m.x, m.y, 60)) if (Math.hypot(o.x - m.x, o.y - m.y) < 60) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } });
-    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup();
+    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup(); if (cfg.mode) this.modeSetup();
   }
   brain(m, d) { this.tune(m);
     let s = 0, r = 0; for (const w of m.w) { const a = w.d.dmg * w.d.n / w.d.cd; s += a; r += a * w.d.rng; }
@@ -212,7 +212,8 @@ class Battle {
   }
   judge(dt) {
     if (this.cfg.box) return this.boxTick(dt);
-    if (this.cfg.mission) { const r = this.mission(dt); if (!this.over && r) { this.over = r; Snd.play(r === 'win' ? 'win' : 'lose'); this.toast(r === 'win' ? this.cfg.mission.won || 'Mission complete' : 'Mission failed', '#e8c36a'); this.ui.phase(r); } }
+    if (this.mode) this.modeTick(dt);
+    else if (this.cfg.mission) { const r = this.mission(dt); if (!this.over && r) { this.over = r; Snd.play(r === 'win' ? 'win' : 'lose'); this.toast(r === 'win' ? this.cfg.mission.won || 'Mission complete' : 'Mission failed', '#e8c36a'); this.ui.phase(r); } }
     else if (!this.over) { const foe = this.mechs.some(m => (m.ctrl ? m.ctrl.side : m.side) && !m.dead), pal = this.mechs.some(m => !(m.ctrl ? m.ctrl.side : m.side) && !m.dead); if (!foe) { this.over = 'win'; Snd.play('win'); this.toast('Field secured', '#e8c36a'); if (this.wrecks.some(w => !w.done) && !this.me.dead) this.toast('Strip the wrecks, then extract'); this.ui.phase('win'); } else if (!pal) { this.over = 'loss'; Snd.play('lose'); this.toast('All forces lost', '#e8553a'); this.ui.phase('loss'); } }
     if (this.over) { this.overT ??= this.t; this.endT += dt; if (this.endT > 3.5 && (this.cfg.duel || this.over === 'loss' || (this.me.dead && !(this.guest?.human && !this.guest.dead)))) this.finish(); }
   }
@@ -304,6 +305,7 @@ class Battle {
         if (Math.random() < .12) A.strafe *= -1;
         if (!A.block && D < pref * 1.35) { const a = Math.atan2(e.y - m.y, e.x - m.x), rad = clamp((D - pref) / (pref * .4), -1, 1), ta = a + A.strafe * Math.PI / 2; A.mx = Math.cos(a) * rad + Math.cos(ta) * (pref < 50 ? .25 : .9); A.my = Math.sin(a) * rad + Math.sin(ta) * (pref < 50 ? .25 : .9); A.path = []; }
         else { A.path = this.path(m, e.x, e.y); this.follow(m); }
+        if (this.mode) this.modeSteer(m, A);
       }
     }
     if (A.path.length) this.follow(m);
@@ -423,6 +425,7 @@ class Battle {
   tally(m) { return m?.player ? this.stat : m?.human ? m.stat : null; }
   // Hit location follows the shot line through the target, so aiming at an arm hits that arm.
   wound(e, dmg, ux, uy, px, py, src, quiet, at) {
+    if (e.safe > this.t) return;
     const luck = this.luck || 'hit', carry = this.carry, ap = this.ap || 0; this.luck = ''; this.ap = 0; this.carry = false; if (e.dead || dmg <= 0 || (e.player && this.cfg.box?.tough)) return; if (e.paint > this.t && src) dmg *= 1.2; if (e.curl > 0) dmg *= .15;
     if (e.ch.drones && src) { const g = this.mechs.find(q => q.owner === e && !q.dead && q.ch.id === 'dshield' && Math.hypot(q.x - e.x, q.y - e.y) < 95); if (g) { dmg *= .5; g.flash = 1; g.guard = this.t + .25; this.wound(g, dmg, ux, uy, g.x, g.y, src, true, 'CT'); } }
     if (e.ch.flesh) { e.cutT = this.t; if (e.ch.amorph) at = pick(COMPS.filter(c => e.str[c] > 0)); if (!quiet || Math.random() < .25) { this.burst(px, py, 4, '#9a1f1c', 70, 60, 12); this.gore(px, py + 4, 3); } } const w = e.ch.look.w, c = Math.cos(e.torso), s = Math.sin(e.torso), L = { HD: [2, 0, 9], CT: [0, 0, 0], LT: [0, -.33, 0], RT: [0, .33, 0], LA: [0, -.62, 1], RA: [0, .62, 1] }; let bc = 'CT', bs = 1e9; const U = e.ch.unit, men0 = U === 'men' ? e.n : 0;
@@ -455,7 +458,7 @@ class Battle {
   }
   leaveWreck(e) {
     const st = e.dmgState(); for (const c of COMPS) if (st[c] < 1.5) st[c] = .85; st.HD = 2; const pal = e.ch.flesh ? palOf('#4a2826', '#5e3a34', 'gAmber') : palOf('#3a3230', '#4a3a2c', 'gAmber'), look = { tk: e.lo.tk, leg: e.leg, torso: e.torso + .35, armL: .3, armR: -.3, phase: 0, stride: .2, crouch: e.ch.look.hip * .72, dmg: st }, cv = mechSprite(null, e.ch, e.mts, pal, look);
-    const w = { x: e.x, y: e.y, r: e.r, cv, pal, st: look, sk: e.sk, m: e, done: true }; if (e.side && !this.cfg.box && !this.cfg.duel) { w.loot = this.strip(e); w.done = !w.loot.length; } this.wrecks.push(w); this.scorch(e.x, e.y, e.r * 1.7); return w;
+    const w = { x: e.x, y: e.y, r: e.r, cv, pal, st: look, sk: e.sk, m: e, done: true }; if (e.side && !this.cfg.box && !this.cfg.duel) { const more = this.mode && e.left > 0; w.loot = more || e.fix ? [] : this.strip(e); /* a mech that comes back leaves ammunition, no parts */ w.done = !w.loot.length && !more; } this.wrecks.push(w); this.scorch(e.x, e.y, e.r * 1.7); return w;
   }
   strip(e) { const o = [], all = []; for (const c of COMPS) if (c !== 'HD' || e.str.HD > 0) for (const i of e.lo.items[c]) if (e.str[c] > 0 || Math.random() < .25) { const d = ITEMS[i.id]; if (d.ammo) continue; (d.weapon ? o : all).push(i.id); } const w = o.filter(id => Math.random() < (ITEMS[id].type === 'Z' ? .2 : .55)); if (!w.length && o.length && ITEMS[o[0]].type !== 'Z') w.push(pick(o)); if (all.length) w.push(pick(all)); if (Math.random() < .3) w.push(e.lo.eng); const rare = Math.random(); if (rare < .1 * this.diff.pay) w.push(pick([{ L: 'amr', M: 'amr2', H: 'amr2', S: 'amr3' }[WC(e.ch)], 'dhs', 'scry', 'actu', 'relic', 'case', 'eng' + WC(e.ch) + 2])); return w; }
   salvage(dt, m = this.me, K = this) {
@@ -621,9 +624,9 @@ class Battle {
   rim() { if (this.v3 && this.tail) return [20, 20]; const b = Math.abs(this.eye()[1]), q = Math.min(this.lw, this.lh) * .22; const w = this.v3 ? .4 : .5; return [lerp(this.lw * w, q, b), lerp(this.lh * w, q, b)]; }
   camera(dt) {
     if (this.first(dt)) return; this.orbit(dt);
-    if (!this.spec && this.me.dead && !this.cfg.mission && !this.cfg.box && !this.over && this.pals().length) { this.spec = { x: this.cam.x, y: this.cam.y, f: this.pals()[0] }; this.zoom = 1; this.toast('Ally still fighting. Drag to look', '#58b6e8'); }
+    if (!this.spec && this.me.dead && !this.cfg.mission && !this.cfg.box && !this.over && !(this.mode && this.me.left > 0) && this.pals().length) { this.spec = { x: this.cam.x, y: this.cam.y, f: this.pals()[0] }; this.zoom = 1; this.toast('Ally still fighting. Drag to look', '#58b6e8'); }
     if (this.spec) return this.watch(dt);
-    let f = this.me; if (f.dead) f = this.mechs.find(m => !m.dead && !m.side) || f; const [ux, uy] = this.face(0, -12); let tx = f.x + ux, ty = f.y + uy; if (this.v3 && this.tail) { const [a, b] = this.face(0, -this.lh * .2); tx = f.x + a; ty = f.y + b; } else if (!this.me.dead && this.aim) { const k = this.touch || this.pad ? .28 : .34; const [c, s] = this.eye(), X = this.aim.x - f.x, Y = this.aim.y - f.y, [p, w] = this.face(clamp((X * c + Y * s) * k, -this.lw * .24, this.lw * .24), clamp((Y * c - X * s) * k, -this.lh * .24, this.lh * .24)); tx += p; ty += w; }
+    let f = this.me; if (f.dead && !(f.left > 0)) f = this.mechs.find(m => !m.dead && !m.side) || f; const [ux, uy] = this.face(0, -12); let tx = f.x + ux, ty = f.y + uy; if (this.v3 && this.tail) { const [a, b] = this.face(0, -this.lh * .2); tx = f.x + a; ty = f.y + b; } else if (!this.me.dead && this.aim) { const k = this.touch || this.pad ? .28 : .34; const [c, s] = this.eye(), X = this.aim.x - f.x, Y = this.aim.y - f.y, [p, w] = this.face(clamp((X * c + Y * s) * k, -this.lw * .24, this.lw * .24), clamp((Y * c - X * s) * k, -this.lh * .24, this.lh * .24)); tx += p; ty += w; }
     const q = 1 - Math.exp(-dt * (this.tail ? 9 : 5)); this.cam.x += (tx - this.cam.x) * q; this.cam.y += (ty - this.cam.y) * q; const [hx, hy] = this.rim();
     this.cam.x = hx * 2 > MAPW ? MAPW / 2 : clamp(this.cam.x, hx, MAPW - hx); this.cam.y = hy * 2 > MAPH ? MAPH / 2 : clamp(this.cam.y, hy, MAPH - hy);
     // The aim point is a screen position, so it must be re-read against the same camera the frame is drawn with.
@@ -748,9 +751,9 @@ class Battle {
     // minimap
     const mw = 76, X = W - mw - 4, Y = 4; this.panel(x, X, Y, mw, 58); if (this.gone?.map) text(x, 'Sold', X + mw / 2, Y + 26, '#6e625c', .5); else { x.drawImage(this.mm, X + 2, Y + 2); x.globalAlpha = this.spec ? 0 : .8; x.drawImage(this.fogM, X + 2, Y + 2); x.globalAlpha = 1; for (const w of this.wrecks) if (!w.done) { x.fillStyle = '#e8c36a'; x.fillRect(X + 1 + w.x / 24.9 | 0, Y + 1 + w.y / 24.9 | 0, 2, 2); } for (const e of this.mechs) if (!e.dead && (e.vis || this.spec || !e.side)) { x.fillStyle = e.player ? '#ffffff' : e.side ? '#ff4a2c' : '#58b6e8'; x.fillRect(X + 1 + e.x / 24.9 | 0, Y + 1 + e.y / 24.9 | 0, 3, 3); } }
     if (this.gone?.heat && !m.dead) text(x, '?', 49, H - 32, '#6e625c'); if (this.v3 && this.yaw && !this.gone?.map) { const c = this.spec ? this.cam : m, [u, v] = this.face(0, -1); x.fillStyle = '#ffffff'; for (let i = 4; i < 12; i += 2) x.fillRect(clamp(X + 2 + c.x / 24.9 + u * i, X + 2, X + mw - 3) | 0, clamp(Y + 2 + c.y / 24.9 + v * i, Y + 2, Y + 55) | 0, 1, 1); } // where the turned camera looks
-    const A = this.mechs.filter(e => !e.side && !e.dead && !e.owner).length, B = this.mechs.filter(e => e.side && !e.dead && !e.owner).length; text(x, 'Allied ' + A, X + 2, Y + 61, '#58b6e8'); text(x, 'Foe ' + B, X + mw - 2, Y + 61, '#ff6a4a', 1);
-    if (this.cfg.box) this.boxHud(x, W); if (this.cfg.box) this.boxHud(x, W); if (this.cfg.mission) this.missionHud(x, W, H, r);
-    this.toasts.forEach((f, i) => text(x, f.s, small ? W / 2 : 6, (small ? 86 : this.cfg.mission ? 40 : 28) + i * 9, f.c, small ? .5 : 0));
+    const A = this.mechs.filter(e => !e.side && !e.dead && !e.owner && !(this.mode && e.fix)).length, B = this.mechs.filter(e => e.side && !e.dead && !e.owner && !(this.mode && e.fix)).length; text(x, 'Allied ' + A, X + 2, Y + 61, '#58b6e8'); text(x, 'Foe ' + B, X + mw - 2, Y + 61, '#ff6a4a', 1);
+    if (this.cfg.box) this.boxHud(x, W); if (this.cfg.box) this.boxHud(x, W); if (this.cfg.mission) this.missionHud(x, W, H, r); if (this.mode) this.modeHud(x, W, H, r);
+    this.toasts.forEach((f, i) => text(x, f.s, small ? W / 2 : 6, (this.mode ? small ? 105 : 57 : small ? 86 : this.cfg.mission ? 40 : 28) + i * 9, f.c, small ? .5 : 0));
     this.drawNums(x, r); for (const f of this.floats) text(x, f.s, this.scr(f.x, f.y)[0] * r, this.scr(f.x, f.y)[1] * r - f.t * 14, f.c, .5);
     if (T) for (const s of [T.l, T.r]) if (s) { const c = (X, Y, R, a) => { x.globalAlpha = a; x.drawImage(puff('#d8ccb0', R), X - R | 0, Y - R | 0); x.globalAlpha = 1; }; c(s.x0, s.y0, 24, .16); c(s.x0 + s.dx * 20, s.y0 + s.dy * 20, 10, .5); }
   }

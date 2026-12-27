@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.16.0, Hills, Flags and Reactors (2026-12-27)
+
+- Three new Skirmish modes beside Last Side Standing, chosen at the top of the Skirmish page
+- King of the Hill: hold the marked hill alone until your 30-second clock runs out. Capture the Flag: take the flag in the middle back to your own side, three times. Meltdown: each side has a reactor, break theirs before they break yours
+- In these modes every mech has 1, 3 or 5 lives. A lost mech comes back on its own side after five seconds and cannot be hurt for the first three
+- Library: every weapon and piece of equipment now has its own picture, 82 in all, drawn in far more detail than on the battlefield
+
 ## 1.15.2, A Fairer Fight (2026-12-27)
 
 - Six missions that were lost too often are a little easier: The Shell (Twenty), First Payment and Repossession (Debt), In the Order You Made Them (The Long Echo), Nobody Home (Passenger) and Choir (The Walking Cathedral)

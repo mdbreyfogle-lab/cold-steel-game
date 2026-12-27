@@ -210,6 +210,5 @@ function libStats(k) {
 // A picture, or null where there is none.
 function libPic(k, s = 110) {
   const [t, id] = k.split('.'), o = libOf(k); if (t === 'chassis') { const u = o.unit, z = u === 'men' ? 1.9 : u ? 1.15 : id === 'hatch' ? 1.9 : [1.02, .86, .7, .53][CLS[WC(o)].i]; return mechPortrait(null, o, stock(id), id === 'hatch' ? PUP : o.unit || o.npc ? palOf('#6b4a34', '#7d7a5c', 'gAmber') : paintPal(o.flesh ? 0 : Object.keys(CHASSIS).indexOf(id) % 6), 1.1, s, s / 74 * z); }
-  if (t !== 'item' || !o.weapon || ['tail', 'jaws', 'shriek', 'nip'].includes(id)) return null; const g = o.g || 1, len = o.type === 'X' ? 8 + 3.4 * g : o.type === 'M' ? 5 + g * 1.3 : 5 + g * (o.scope ? 4 : 2.5), z = Math.min(8, 78 / (len + g * 2 + 4)) * s / 110;
-  G.begin(s, s, s * .5, s * .62, { q: .42, k: .92, s: z }); G.dmg(0); G.at(.55, 0, 0, 0); drawGun({ d: o, x: -len * .5, y: 0, z: 2, len, g }, palOf('#6b4a34', '#8d8a7c', 'gAmber'), 0); return G.end(null);
+  return t === 'item' ? itemPic(id, s) : null;
 }

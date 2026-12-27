@@ -107,7 +107,7 @@ body.grey #game,body.grey #gl,body.grey #hud{filter:grayscale(1)}
 .maps small{display:block;font:18px/1.1 var(--body);margin-top:4px;color:var(--dim)}
 .maps .on small{color:#2c1a08}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 4px}
-.seg button{padding:8px 2px}
+.seg button{padding:8px 2px}#modes{grid-template-columns:repeat(2,minmax(0,1fr))}#lives{grid-template-columns:repeat(3,52px);margin:0}
 .foe{display:grid;grid-template-columns:52px minmax(0,1fr) 176px 44px;gap:8px;align-items:center;margin-bottom:8px}
 .foe canvas{width:52px;height:44px;object-fit:cover;background:var(--deep)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:4px}.two button{padding:6px 2px;font-size:19px}.two.tabs{grid-template-columns:repeat(3,1fr)}
