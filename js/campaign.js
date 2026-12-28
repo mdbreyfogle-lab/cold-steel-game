@@ -1,12 +1,12 @@
 // Cold Steel: campaign. Vagrant chassis (npc: never sold, never in random rosters) and scripted missions.
 [
   C('stray', 'Stray', 'L', 25, 118, 0, { spd: .05 }, 'Three owners, two of them alive. Half its frame is empty, so there is room for whatever you drag home.',
-    { RA: 'BE', LA: 'E', LT: 'M', RT: 'E' }, { RA: ['stub'], LA: ['cut'] }, { legs: 'bird', w: 23, l: 15, h: 10, hip: 15, head: 'visor', x: [] }),
-  C('tatters', 'Tatters', 'L', 20, 104, 0, {}, '', { RA: 'B', CT: 'E' }, { RA: ['stub'], CT: ['cut'] }, { legs: 'bird', w: 22, l: 14, h: 10, hip: 16, head: 'cowl', x: ['fin'], rag: 1 }),
-  C('crutch', 'Crutch', 'L', 30, 88, 0, {}, '', { RA: 'E', RT: 'M', LA: 'B' }, { RA: ['las'], RT: ['rkt'], LA: ['stub'] }, { legs: 'man', w: 27, l: 15, h: 13, hip: 15, head: 'helm', x: ['tank'], rag: 1 }),
-  C('lungwagon', 'Lungwagon', 'M', 40, 64, 0, {}, '', { RA: 'E', LA: 'E', CT: 'B' }, { RA: ['flame'], LA: ['flame'], CT: ['stub'] }, { legs: 'quad', w: 31, l: 22, h: 14, hip: 14, head: 'visor', x: ['tank', 'stack'], rag: 1 }),
-  C('gutterking', 'Gutterking', 'M', 50, 66, 0, {}, '', { RA: 'B', LA: 'X', RT: 'M' }, { RA: ['scat'], LA: ['saw'], RT: ['srm'] }, { legs: 'man', w: 36, l: 19, h: 18, hip: 18, head: 'skull', x: ['spikes', 'banner', 'stack'], rag: 1 }),
-  C('crawler', 'Salvage crawler', 'H', 60, 50, 0, {}, '', {}, {}, { legs: 'quad', w: 40, l: 34, h: 15, hip: 15, head: 'visor', x: ['tank', 'keep'] }),
+    { RA: 'BE', LA: 'E', LT: 'M', RT: 'E' }, { RA: ['stub'], LA: ['cut'] }, { legs: 'bird', hull: 'cage', w: 23, l: 15, h: 10, hip: 15, head: 'visor', x: [] }),
+  C('tatters', 'Tatters', 'L', 20, 104, 0, {}, '', { RA: 'B', CT: 'E' }, { RA: ['stub'], CT: ['cut'] }, { legs: 'bird', hull: 'bubble', w: 22, l: 14, h: 10, hip: 16, head: 'cowl', x: [], rag: 1 }),
+  C('crutch', 'Crutch', 'L', 30, 88, 0, {}, '', { RA: 'E', RT: 'M', LA: 'B' }, { RA: ['las'], RT: ['rkt'], LA: ['stub'] }, { legs: 'man', hull: 'cage', w: 27, l: 15, h: 13, hip: 15, head: 'helm', x: [], rag: 1 }),
+  C('lungwagon', 'Lungwagon', 'M', 40, 64, 0, {}, '', { RA: 'E', LA: 'E', CT: 'B' }, { RA: ['flame'], LA: ['flame'], CT: ['stub'] }, { legs: 'quad', hull: 'boiler', w: 31, l: 22, h: 14, hip: 14, head: 'visor', x: [], rag: 1 }),
+  C('gutterking', 'Gutterking', 'M', 50, 66, 0, {}, '', { RA: 'B', LA: 'X', RT: 'M' }, { RA: ['scat'], LA: ['saw'], RT: ['srm'] }, { legs: 'man', hull: 'ape', w: 36, l: 19, h: 18, hip: 18, head: 'skull', x: ['banner'], rag: 1 }),
+  C('crawler', 'Salvage crawler', 'H', 60, 50, 0, {}, '', {}, {}, { legs: 'quad', hull: 'lorry', w: 40, l: 34, h: 15, hip: 15, head: 'visor', x: [] }),
 ].forEach(c => { CHASSIS[c.id] = c; if (c.id === 'stray') c.camp = c.bare = true; else c.npc = true; });
 // Ground units (unit: men, tank or skim). They have a hull (CT), a turret (RT) and tracks or fans (LL, RL); squads are all CT.
 const U = (id, name, cls, tons, spd, unit, arm, w, look) => { const c = C(id, name, cls, tons, spd, 0, {}, '', {}, w, { legs: unit === 'skim' ? 'hover' : unit, unit, x: [], ...look }); c.unit = unit; c.arm = arm; c.npc = true; CHASSIS[id] = c; };

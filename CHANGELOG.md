@@ -2,6 +2,12 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.28.0, No Two Alike (2026-12-28)
+
+- Every human-built mech has a body of its own: the Jackal a snout, the Harrow two launcher boxes on a yoke, the Penitent a hunched back and long arms, the Leviathan a ship's hull, the Cathedral a nave with bell towers, the God-Eater a jaw
+- New arms, legs and feet to match, and the salvage crawler finally looks like a lorry
+- Only the looks have changed: size, guns, armour and hit areas are the same as before
+
 ## 1.27.0, The Whole of It (2026-12-28)
 
 - The Inquest is complete: seven more days, back to the morning the convoy set out, with a scene before each

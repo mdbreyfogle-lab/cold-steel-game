@@ -303,7 +303,7 @@ function fleshBody(ch, mts, pal, st, D, gone) {
   G.dmg(0); if (st.tk) drawTrinkets(ch, st.tk, pal, st, gone, H);
 }
 function drawTrinkets(ch, tk, pal, st, gone, tz) {
-  const L = ch.look, k = CLS[WC(ch)].guns, { w, l, h } = L, orb = L.body && L.body !== 'slab', slab = L.body === 'slab', X = L.x || [], ph = (st.phase || 0) + (st.wind || 0), sw = i => Math.sin(ph + i * 1.2) * k * .35 * i;
+  const L = ch.look, k = CLS[WC(ch)].guns, { w, l, h } = L, orb = L.body && L.body !== 'slab', slab = L.body === 'slab', X = L.x || [], ph = (st.phase || 0) + (st.wind || 0), sw = i => Math.sin(ph + i * 1.2) * k * .35 * i, HW = HULL_WEAR[L.hull];
   // Cloth streaming backward from a pole, or hanging down from a point; f tapers it.
   const fly = (x, y, z, len, ht, mat, n = 4, f = 0) => { const s = len / n; for (let i = 0; i < n; i++) { const H = ht * (1 - f * i / n); G.box(x - s * (i + .5), y + sw(i), z - H / 2 - i * k * .35, s + .4, 1.1, H, lit(mat(i))); } };
   const hang = (x, y, z, wx, wy, len, mat, n = 3) => { const s = len / n; for (let i = 0; i < n; i++) G.box(x - sw(i) * .5, y + sw(i) * .4, z - s * (i + 1), wx, wy, s + .3, lit(mat)); };
@@ -320,7 +320,7 @@ function drawTrinkets(ch, tk, pal, st, gone, tz) {
     if (tk.back === 'pikes') for (const [y, t] of [[-.2, 4], [0, 0], [.2, 3]]) { pole(y * w, top - 2 - t * k); skull(bx, y * w, top - 6 * k - t * k, 1.25 * k); }
   }
   if (tk.head && !gone('HD')) {
-    const q = k * 1.05, hx = orb ? l * .2 : slab ? 0 : l * .2, z = orb ? h * .53 + w * .16 : slab ? h * 1.1 : h * .84 + ({ skull: 4.6, helm: 6.4, cowl: 5 }[L.head] || 3.6) * q, R = slab ? 4.6 : 3.4 * q;
+    const q = k * 1.05, hx = HW ? l * HW[0] : slab ? 0 : l * .2, z = orb ? h * .53 + w * .16 : slab ? h * 1.1 : HW?.[1] ? h * HW[1] : h * (HW ? HW[2] : .84) + ({ skull: 4.6, helm: 6.4, cowl: 5 }[L.head] || 3.6) * q, R = slab ? 4.6 : 3.4 * q;
     if (tk.head === 'plume') { let p = [hx, 0, slab ? h * 1.2 : z - q]; for (const [a, b, r] of [[.4, 3.4, 1.5], [-2.2, 5, 1.8], [-5, 4, 1.6], [-7.4, .8, 1]]) { const v = [hx + a * q, sw(-a / 3), (slab ? h * 1.2 : z) + b * q]; G.tube(p, v, r * q, r * q * 1.25, lit(MAT.red), 6); p = v; } }
     if (tk.head === 'laurel') for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a = 2.75 - i * .5, x = hx + Math.cos(a) * R, y = s * Math.sin(a) * R; G.box(x, y, z - 1.2 * q, 1.9 * q, 1.9 * q, 2.4 * q, lit(i % 2 ? MAT.brass : MAT.haz), 0, .5, .5); }
     if (tk.head === 'crown') { const r = R * 1.25; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, x = hx + Math.cos(a) * r, y = Math.sin(a) * r; G.box(x, y, z - .8 * q, 2.1 * q, 2.1 * q, 1.6 * q, lit(MAT.metal)); G.limb([x, y, z + .6 * q], [x * 1.0 + Math.cos(a) * q * .5, y * 1.12, z + (i ? 5 : 7) * q], 1.7 * q, .4, lit(i ? MAT.metal : MAT.brass)); } }
@@ -329,7 +329,7 @@ function drawTrinkets(ch, tk, pal, st, gone, tz) {
     if (tk.head === 'candles') { if (!slab) G.box(hx, 0, z - .6 * q, 4.4 * q, 5 * q, .9 * q, MAT.brass); for (const [a, b, t] of [[-.6, -.6, 3], [-.6, .6, 4], [.3, 0, 2.4], [-.9, 0, 5]]) { const x = hx + a * R * .8, y = b * R * .9; G.box(x, y, z, 1.3 * q, 1.3 * q, t * q * .8, MAT.bone); G.tube([x, y, z + t * q * .8], [x, y, z + (t * .8 + 1.8) * q], .7 * q, .1, MAT.gAmber, 4); } }
   }
   if (tk.chest) {
-    const k = CLS[WC(ch)].guns * 1.5, cw = orb ? w * .3 : slab ? w * .3 : w * .4, cx = orb ? w * .29 : slab ? l * .37 : l * .5, cz = orb ? h * .4 : slab ? h * .36 : h * .44, disc = (y, z, r, m, x = cx) => G.tube([x, y, z], [x + 1.4, y, z], r, r, lit(m), 8);
+    const k = CLS[WC(ch)].guns * 1.5, cw = orb ? w * .3 : slab ? w * .3 : w * .4, cx = orb ? w * .29 : slab ? l * .37 : l * (HW ? HW[3] : .5), cz = orb ? h * .4 : slab ? h * .36 : h * .44, disc = (y, z, r, m, x = cx) => G.tube([x, y, z], [x + 1.4, y, z], r, r, lit(m), 8);
     if (tk.chest === 'star') { const z = cz - 4.4 * k; hang(cx, 0, cz + .6, 1, 2.2 * k, 3 * k, MAT.char, 1); G.box(cx + .6, 0, z - 2.6 * k, 1.2, 1.9 * k, 5.4 * k, MAT.snow); G.box(cx + .6, 0, z - .9 * k, 1.2, 5.6 * k, 1.9 * k, MAT.snow); G.box(cx + 1.4, 0, z - .5 * k, .8, 1.2 * k, 1.2 * k, lit(MAT.red)); }
     if (tk.chest === 'medals') { G.box(cx + .3, 0, cz, 1.4, cw * 1.06, 1.2 * k, lit(MAT.brass)); [-1, 0, 1].forEach((j, i) => { const y = j * cw * .35; hang(cx + .5, y, cz, 1, 2.1 * k, 3 * k, [MAT.red, MAT.blue, MAT.bone][i], 1); disc(y, cz - 4 * k, 1.5 * k, [MAT.brass, MAT.metal, MAT.haz][i]); }); }
     if (tk.chest === 'sunburst') { const z = cz - 1.5 * k; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = (i % 2 ? 4.2 : 5.8) * k; G.limb([cx + .3, 0, z], [cx + .3, Math.cos(a) * r, z + Math.sin(a) * r], 1.9 * k, 1.1, lit(MAT.brass), 0, 1, .15); } disc(0, z, 2.6 * k, MAT.haz, cx + .4); disc(0, z, 1.3 * k, MAT.gRed, cx + 1.2); }
@@ -403,8 +403,16 @@ function meshUnit(ch, mts, pal, st, D, gone) {
 }
 // st: leg, torso, armL, armR, phase, stride, crouch, dmg{comp:0..1, 2=gone}, kick[]
 function meshMech(ch, mts, pal, st) {
-  const L = ch.look, k = CLS[WC(ch)].guns, { w, l, h } = L, gone = c => (st.dmg?.[c] ?? 0) >= 2, D = c => G.dmg(Math.min(1, st.dmg?.[c] ?? 0), c.charCodeAt(0));
+  const L = ch.look, k = CLS[WC(ch)].guns, { w, l, h } = L, gone = c => (st.dmg?.[c] ?? 0) >= 2, D = c => G.dmg(Math.min(1, st.dmg?.[c] ?? 0), c.charCodeAt(0)), LM = LIMBS[L.hull];
   if (L.unit) return meshUnit(ch, mts, pal, st, D, gone); if (ch.flesh) return fleshBody(ch, mts, pal, st, D, gone);
+  // head
+  function hullHead(hx, hz, q) {
+    if (gone('HD')) return; D('HD');
+    if (L.head === 'skull') { G.box(hx, 0, hz, 6 * q, 5.4 * q, 4.6 * q, MAT.bone, 0, .8, .8); G.box(hx + 2.4 * q, 0, hz - 1.2 * q, 2 * q, 3.2 * q, 1.8 * q, MAT.bone, 't'); for (const s of [-1, 1]) G.box(hx + 3 * q, s * 1.3 * q, hz + 1.6 * q, 1, 1.5 * q, 1.4 * q, pal.g); }
+    else if (L.head === 'helm') { G.box(hx, 0, hz, 6 * q, 5 * q, 5 * q, pal.a, 0, .75, .7); G.box(hx + 2.8 * q, 0, hz + 2 * q, 1.4, 4 * q, 1.1 * q, pal.g); G.box(hx - .4 * q, 0, hz + 4 * q, 5.4 * q, 1.3 * q, 2.6 * q, MAT.cloth); G.box(hx + 3 * q, 0, hz, 1, 1.4 * q, 1.8 * q, pal.b); }
+    else if (L.head === 'cowl') { G.tube([hx - q, 0, hz - 1], [hx - 2 * q, 0, hz + 7 * q], 4 * q, .8, pal.a, 6); G.box(hx + 2 * q, 0, hz, 1.6, 3.2 * q, 3.4 * q, MAT.dark); for (const s of [-1, 1]) G.box(hx + 2.9 * q, s * .9 * q, hz + 1.5 * q, .8, .9 * q, .9 * q, pal.g); }
+    else { G.box(hx, 0, hz, 7 * q, 6 * q, 3.6 * q, pal.a, 0, .6, .8); G.box(hx + 2.6 * q, 0, hz + 1.1 * q, 2 * q, 4.8 * q, 1.2 * q, pal.g); }
+  }
   const hip = L.hip - (st.crouch || 0), ph = st.phase || 0, str = (st.stride ?? 0) * L.hip * .5, bob = Math.abs(Math.sin(ph)) * (st.stride ?? 0) * k * 1.2, H = hip + bob;
   G.at(st.leg, 0, 0, 0); D('LL');
   const legs = L.legs === 'hover' ? [] : L.legs === 'tri' ? [[1, -1, 0], [1, 1, 2.1], [-1.2, 0, 4.2]] : L.legs === 'hex' ? [[1, -1, 0], [1, 1, Math.PI], [.05, -1.25, Math.PI], [.05, 1.25, 0], [-1, -1, 0], [-1, 1, Math.PI]] : L.legs === 'quad' ? [[1, -1, 0], [1, 1, Math.PI], [-1, -1, Math.PI], [-1, 1, 0]] : [[0, -1, 0], [0, 1, Math.PI]], lw = L.lw || w * (L.legs === 'quad' ? .17 : .23);
@@ -415,6 +423,7 @@ function meshMech(ch, mts, pal, st) {
     const hy = sd * w * .25, hp = [fb * l * .3, hy, H], ft = [fb * l * .85 + s * str + (off ? -4 : 0), sd * w * (fb ? .52 : .33), lift];
     const mid = [(hp[0] + ft[0]) / 2, (hp[1] + ft[1]) / 2, (H + lift) / 2];
     let kn; if (fb) kn = [mid[0] + fb * l * .22, mid[1] + sd * w * .1, H * .95 + lift * .5]; else if (L.legs === 'bird') kn = [mid[0] - L.hip * .33, mid[1], mid[2] + 1]; else kn = [mid[0] + L.hip * .16, mid[1], mid[2] + 1.5];
+    if (LM) { hullLeg(LM[1], LM[2], hp, kn, ft, lift, lw, fb, k, off ? MAT.char : pal.a, pal.b); continue; }
     G.limb(hp, kn, lw * .8, lw * .85, MAT.dark, 't'); G.limb([ft[0], ft[1], lift + 2], kn, lw, lw * 1.05, off ? MAT.char : pal.a, 'p', .9, .9);
     G.tube([kn[0], kn[1] - lw * .7, kn[2]], [kn[0], kn[1] + lw * .7, kn[2]], lw * .5, lw * .5, pal.b, 6);
     if (L.body) continue; const fl = fb ? lw * 1.6 : l * .62; G.box(ft[0] + fl * .12, ft[1], lift, fl, lw * 1.35, 3.2 * k, MAT.metal, 0, .75, .8); G.box(ft[0] + fl * .5, ft[1], lift, fl * .3, lw * 1.1, 2 * k, MAT.dark, 0, .5, 1);
@@ -428,6 +437,7 @@ function meshMech(ch, mts, pal, st) {
   // torso
   const tz = H + 2 * k; G.at(st.torso, 0, 0, tz);
   const cw = w * .4;
+  if (LM) HULLS[L.hull]({ w, l, h, k, A: pal.a, B: pal.b, g: pal.g, part: (c, f) => { if (!gone(c)) { D(c); f(); } else if (c === 'LT' || c === 'RT') { G.dmg(1, 5); G.limb([-l * .1, 0, h * .4], [-l * .05, (c === 'LT' ? -1 : 1) * w * .22, h * .45], l * .3, h * .3, MAT.char, 0, .6, .6); } }, head: (x, z, q) => hullHead(x, z, q * k * 1.05) }); else {
   G.box(0, 0, -1, l * .8, cw, h * .92, pal.a, 'p', .8, .85); G.box(l * .28, 0, h * .08, l * .4, cw * .82, h * .6, pal.a, 'r', .7, .8);
   // winged skull on the chest
   const ek = k * .9; G.box(l * .47, 0, h * .42, 1.6, 3.4 * ek, 3 * ek, MAT.bone); G.box(l * .47, 0, h * .36, 1.2, 2 * ek, 1.4 * ek, MAT.bone); G.box(l * .45, 0, h * .5, .9, cw * .95, 1.4 * ek, pal.b);
@@ -436,8 +446,8 @@ function meshMech(ch, mts, pal, st) {
     G.box(-l * .03, y, 1, l * .78, w * .28, h * .84, pal.a, 'p', .78, .82); G.box(l * .02, y, h * .84, l * .66, w * .26, 1.6 * k, pal.b);
     G.box(-l * .42, y, h * .15, l * .16, w * .2, h * .5, MAT.dark, 'g'); G.box(-l * .5, y, h * .25, 1.4, w * .13, h * .22, pal.g);
   }
-  D('CT'); G.box(-l * .4, 0, h * .1, l * .3, cw * .8, h * .75, MAT.dark, 'g');
-  const X = L.x || [];
+  D('CT'); G.box(-l * .4, 0, h * .1, l * .3, cw * .8, h * .75, MAT.dark, 'g'); }
+  const X = L.x || []; D('CT');
   if (X.includes('stack')) for (const s of [-1, 1]) { G.tube([-l * .42, s * cw * .32, h * .5], [-l * .5, s * cw * .36, h * 1.45], 1.5 * k, 1.3 * k, MAT.metal, 6, 0, MAT.dark); G.tube([-l * .49, s * cw * .36, h * 1.32], [-l * .5, s * cw * .36, h * 1.46], 2 * k, 2 * k, pal.b, 6, 0, MAT.dark); }
   if (X.includes('tank')) for (const s of [-1, 1]) G.tube([-l * .5, s * cw * .3, h * .25], [-l * .5, s * cw * .3, h], 2.2 * k, 2 * k, pal.b, 7);
   if (X.includes('fin')) G.box(-l * .4, w * .16, h * .8, l * .3, 1, h * .6, pal.b, 0, .4, 1);
@@ -447,21 +457,14 @@ function meshMech(ch, mts, pal, st) {
   if (X.includes('keep')) for (const s of [-1, 1]) for (const j of [-.25, 0, .25]) G.box(l * j, s * w * .43, h * .86, 2.4 * k, 2.4 * k, 3 * k, MAT.stone);
   if (X.includes('banner')) { const y = -w * .2; G.limb([-l * .5, y, h * .4], [-l * .5, y, h * 1.85], 1, 1, MAT.metal); G.box(-l * .52, y - 0, h * 1.0, 1, 6.4 * k, h * .8, MAT.cloth); G.box(-l * .5, y, h * 1.4, 1.3, 2.4 * k, 2.4 * k, MAT.bone); }
   if (L.rag) { G.box(l * .43, -cw * .2, h * .5, 2, cw * .5, h * .3, MAT.wood, 'r'); G.box(-l * .1, -w * .3, h * .9, l * .5, w * .2, 2, MAT.rust, 'h'); G.box(-l * .56, cw * .1, -h * .3, 1, cw * .9, h * .9, MAT.cloth, 't'); }
-  // head
-  if (!gone('HD')) {
-    D('HD'); const hx = l * .2, hz = h * .84, q = k * 1.05;
-    if (L.head === 'skull') { G.box(hx, 0, hz, 6 * q, 5.4 * q, 4.6 * q, MAT.bone, 0, .8, .8); G.box(hx + 2.4 * q, 0, hz - 1.2 * q, 2 * q, 3.2 * q, 1.8 * q, MAT.bone, 't'); for (const s of [-1, 1]) G.box(hx + 3 * q, s * 1.3 * q, hz + 1.6 * q, 1, 1.5 * q, 1.4 * q, pal.g); }
-    else if (L.head === 'helm') { G.box(hx, 0, hz, 6 * q, 5 * q, 5 * q, pal.a, 0, .75, .7); G.box(hx + 2.8 * q, 0, hz + 2 * q, 1.4, 4 * q, 1.1 * q, pal.g); G.box(hx - .4 * q, 0, hz + 4 * q, 5.4 * q, 1.3 * q, 2.6 * q, MAT.cloth); G.box(hx + 3 * q, 0, hz, 1, 1.4 * q, 1.8 * q, pal.b); }
-    else if (L.head === 'cowl') { G.tube([hx - q, 0, hz - 1], [hx - 2 * q, 0, hz + 7 * q], 4 * q, .8, pal.a, 6); G.box(hx + 2 * q, 0, hz, 1.6, 3.2 * q, 3.4 * q, MAT.dark); for (const s of [-1, 1]) G.box(hx + 2.9 * q, s * .9 * q, hz + 1.5 * q, .8, .9 * q, .9 * q, pal.g); }
-    else { G.box(hx, 0, hz, 7 * q, 6 * q, 3.6 * q, pal.a, 0, .6, .8); G.box(hx + 2.6 * q, 0, hz + 1.1 * q, 2 * q, 4.8 * q, 1.2 * q, pal.g); }
-  }
+  if (!LM) hullHead(l * .2, h * .84, k * 1.05);
   mts.forEach((m, i) => { if (m.comp !== 'LA' && m.comp !== 'RA' && !gone(m.comp)) { D(m.comp); drawGun(m, pal, st.kick?.[i] || 0); } });
   // arms and pauldrons
   const ap = armPivot(ch), c = Math.cos(st.torso), s = Math.sin(st.torso);
   for (const sd of [-1, 1]) {
     const cp = sd < 0 ? 'LA' : 'RA'; if (gone(cp)) continue;
     G.at(st.torso + (sd < 0 ? st.armL || 0 : st.armR || 0), -s * sd * ap.y, c * sd * ap.y, tz); D(cp);
-    const aw = w * .15;
+    const aw = w * .15; if (LM) { hullArm(LM[0], sd, { w, l, h, k, z: ap.z }, pal, () => mts.forEach((m, i) => { if (m.comp === cp) drawGun({ ...m, y: m.y + sd * aw * .4 }, pal, st.kick?.[i] || 0); })); continue; }
     G.limb([0, sd * aw * .3, ap.z], [-l * .08, sd * aw * .5, h * .2], aw, aw * 1.1, MAT.dark, 't'); G.box(l * .14, sd * aw * .4, h * .02, l * .52, aw * 1.5, h * .36, pal.a, 'p', .9, .85);
     mts.forEach((m, i) => { if (m.comp === cp) drawGun({ ...m, y: m.y + sd * aw * .4 }, pal, st.kick?.[i] || 0); });
     const ps = w * .26; if (L.rag && sd > 0) { G.box(0, ps * .1, ap.z - h * .1, l * .5, ps * .8, h * .22, MAT.rust, 't'); G.box(-l * .1, ps * .5, ap.z - h * .7, l * .5, 1.2, h * .7, MAT.cloth, 't'); continue; }
