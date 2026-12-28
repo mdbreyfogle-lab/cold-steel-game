@@ -50,7 +50,7 @@ const Conq = (() => {
 
   // ----- strength and odds -----
   const T0 = {}; // about 2 for a stock Templar
-  const power = (id, lo, hp = 100) => { const r = calc(CHASSIS[id], lo), body = r.armour + COMPS.reduce((n, c) => n + structOf(CHASSIS[id], c), 0); return Math.sqrt(Math.max(1, r.dps) * body) * (T0.k ||= (() => { T0.k = 1; const n = power('templar', stock('templar')); return 2 / n; })()) * (.35 + .65 * hp / 100); };
+  const power = (id, lo, hp = 100) => { const r = calc(CHASSIS[id], lo), body = r.armour + r.shield * 1.6 + COMPS.reduce((n, c) => n + structOf(CHASSIS[id], c), 0); return Math.sqrt(Math.max(1, r.dps) * body) * (T0.k ||= (() => { T0.k = 1; const n = power('templar', stock('templar')); return 2 / n; })()) * (.35 + .65 * hp / 100); };
   const odds = (a, b) => a <= 0 ? 0 : b <= 0 ? 1 : clamp(1 / (1 + (b / a) ** 5), .03, .97), pct = v => Math.round(v * 100) + '%';
   const at = (C, o) => { const L = []; for (let i = 0; i < N; i++) if (C.own[i] === o) L.push(i); return L; }, near = (a, b) => a === b || LANE.some(l => l.includes(a) && l.includes(b));
   // Places an owner can reach: on a planet where it holds something, or one lane further.
@@ -63,10 +63,12 @@ const Conq = (() => {
     while (b >= 1 && L.length < max) { const left = max - L.length, ok = ids.filter(id => val(id) <= b && val(id) * left >= b * .8), q = ok.length ? ok : ids.filter(id => val(id) <= b); const id = q[hash(C.seed % 9973 + key * 31, lv * 7 + k++ * 13) * q.length | 0]; L.push({ id, o }); b -= val(id); }
     return L;
   }
+  // The rivals give a shield to their strongest mech where it matters: from strength 5 on Easy, 4 on Medium, 3 on Hard. The Levy likes screens that recharge, the Tithe House glass that shatters.
+  function guardUp(C, L, lv) { const s = L[0]; if (!s || !'lt'.includes(s.o) || lv < { easy: 5, medium: 4, hard: 3 }[C.diff]) return L; const big = 'HS'.includes(WC(CHASSIS[s.id])), lo = withShield(CHASSIS[s.id], stock(s.id), s.o === 'l' ? big ? 'aegis' : 'veil' : big ? 'dome' : 'glass'); if (lo) L[0] = { ...s, lo }; return L; }
   // Who waits at a place: its squad, and any mech of yours that was left there.
   function foes(C, i, plan) {
-    const o = plan ? plan.s : C.own[i], L = squad(C, o, plan ? plan.lv : C.lv[i], i + (plan ? 50 : 0)); if (plan || o === 'x') return L; // xenoids have no use for a mech
-    C.cap.filter(c => c.at === i).slice(0, 2).forEach((c, k) => { const s = { id: c.id, lo: c.lo, cap: c, o }; if (L.length > 1 && k < L.length - 1) L[k] = s; else L.push(s); }); return L;
+    const o = plan ? plan.s : C.own[i], lv = plan ? plan.lv : C.lv[i], L = guardUp(C, squad(C, o, lv, i + (plan ? 50 : 0)), lv); if (plan || o === 'x') return L; // xenoids have no use for a mech
+    C.cap.filter(c => c.at === i).slice(0, 2).forEach((c, k) => { const s = { id: c.id, lo: c.lo, cap: c, o }; if (L.length > 1 && k < L.length - 1) L[k + 1] = s; else L.push(s); }); return L;
   }
   const might = (L, d = DIFF.medium) => L.reduce((n, s) => n + power(s.id, s.lo || stock(s.id)) * (CHASSIS[s.id].flesh ? 1.12 : 1), 0) * Math.sqrt(d.dmg * d.arm);
   const guards = (C, i) => C.pil.filter(p => p.at === i && p.m && !p.out), mine = (S, L, i = -1, how = '') => L.reduce((n, p) => { const q = TR(p); return n + power(p.m, S.mechs[p.m], C_(S).hp[p.m] ?? 100) * (1 + p.xp * .04) * Math.sqrt((q.arm || 1) * (q.dmg || 1)) * edge(C_(S), p, i) * (how === 'd' ? q.guard || 1 : 1); }, 0), C_ = S => S.conq;
@@ -224,7 +226,7 @@ const Conq = (() => {
   const nest = lv => ({ ...HORDE, title: 'The Nest', cqn: true, setup(B) { HORDE.setup(B); B.horde.w = lv - 1; }, tick(B) { const r = HORDE.tick(B); return r || (B.horde.rest > 0 && B.horde.w >= lv + 3 ? 'win' : ''); } });
 
   // ----- the page -----
-  let sel = 0; const mechs = L => { const n = {}; for (const s of L) { const k = s.cap ? 'your old ' + CHASSIS[s.id].name : CHASSIS[s.id].name; n[k] = (n[k] || 0) + 1; } return Object.entries(n).map(([k, c]) => (c > 1 ? c + ' x ' : '') + k).join(', '); };
+  let sel = 0; const mechs = L => { const n = {}; for (const s of L) { const k = s.cap ? 'your old ' + CHASSIS[s.id].name : CHASSIS[s.id].name + (calc(CHASSIS[s.id], s.lo || stock(s.id)).shield ? ' with a shield' : ''); n[k] = (n[k] || 0) + 1; } return Object.entries(n).map(([k, c]) => (c > 1 ? c + ' x ' : '') + k).join(', '); };
   const sq = o => `<i class="sq" style="background:${COL[o]}"></i>`, bar = v => `<span class="hpb" title="Condition ${v}%"><i style="width:${v}%;background:${v < 40 ? '#e2604c' : v < 75 ? '#f0b94a' : '#8fb86a'}"></i></span>`;
   function place(S, i) {
     const C = S.conq, p = P[i], o = C.own[i], can = reach(C, 'y')(i), pl = C.plan.find(q => q.at === i && (q.s !== 't' || C.scout)), G = guards(C, i), up = C.pil.filter(q => q.at === i); let t = '', b = '';

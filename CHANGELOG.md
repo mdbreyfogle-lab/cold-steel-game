@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.26.0, Halo and Dome (2026-12-28)
+
+- Force shields for every mech, in the Mech Lab. A shield takes all damage before your plate does, one per mech
+- The Veil screen (light and medium) and the Aegis screen (heavy and assault) recharge when nobody hits you for six seconds, and need twelve if they collapse
+- The Glass halo (light and medium) and the Reliquary dome (heavy and assault) never recharge. Used up, they shatter and hurt every enemy close by
+- Shields show on your screen and around the mech in every view, and work online. Both players need this version
+- Some enemies carry shields: none on Easy, a few on Medium, more on Hard and Impossible, and fewer when they already outnumber you. In Conquest the strongest rival places have one. Campaign missions stay as they were
+
 ## 1.25.0, People and Nests (2026-12-28)
 
 - Galactic Conquest: sixteen pilots, each with a strength and a quirk. Some refuse certain orders, and the page tells you before you give them

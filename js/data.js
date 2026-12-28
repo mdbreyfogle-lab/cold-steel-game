@@ -103,6 +103,10 @@ const ITEMS = {};
   { id: 'scry', name: 'Scry array', t: 1, s: 1, cost: 80, cls: 'LMHS', rng: .1, sens: .25, max: 1, d: 'Sensor range +25%, weapon range +10%.' },
   { id: 'relic', name: 'Machine-saint relic', t: 1, s: 1, cost: 220, cls: 'LMHS', dmg: .08, max: 1, d: 'All weapon damage +8%. Nobody knows why.' },
   { id: 'mend', name: 'Field repair rig', t: 5, s: 3, cost: 900, cls: 'LMHS', mend: .3, every: 25, max: 1, d: 'Works by itself: every 25 s it restores 30% of your most damaged section. Cannot regrow a lost one. Stops if the section holding it is destroyed.' },
+  { id: 'veil', name: 'Veil screen', t: 3, s: 2, cost: 650, cls: 'LM', max: 1, shield: 50, wait: 6, rate: 10, d: 'Force shield, takes 50 damage before your plate does. Six seconds without a hit and it recharges, 10 a second. If it collapses, it needs 12 seconds first. One shield per mech.' },
+  { id: 'aegis', name: 'Aegis screen', t: 5, s: 3, cost: 1300, cls: 'HS', max: 1, shield: 130, wait: 6, rate: 22, d: 'Force shield, takes 130 damage before your plate does. Six seconds without a hit and it recharges, 22 a second. If it collapses, it needs 12 seconds first. One shield per mech.' },
+  { id: 'glass', name: 'Glass halo', t: 2, s: 2, cost: 420, cls: 'LM', max: 1, shield: 80, burst: 24, br: 80, d: 'Force shield, takes 80 damage and never recharges. When it is used up it shatters: up to 24 damage to every enemy within 80 m. One shield per mech.' },
+  { id: 'dome', name: 'Reliquary dome', t: 5, s: 3, cost: 950, cls: 'HS', max: 1, shield: 165, burst: 38, br: 105, d: 'Force shield, takes 165 damage and never recharges. When it is used up it shatters: up to 38 damage to every enemy within 105 m. One shield per mech.' },
   { id: 'case', name: 'Blast cell', t: 1, s: 1, cost: 25, cls: 'LMHS', cell: true, d: 'Stops ammunition in this section from exploding.' },
 ].forEach(i => ITEMS[i.id] = i);
 const ENG_T = { L: [4, 6, 8], M: [7, 10, 14], H: [11, 16, 22], S: [18, 26, 36] };
@@ -330,13 +334,13 @@ function loaded(d, L) {
 const loadIds = (lo, t) => COMPS.flatMap(c => lo.items[c]).filter(i => ITEMS[i.id].ammo === t).map(i => i.id);
 function calc(ch, lo) {
   const k = CLS[WC(ch)], q = ch.q, e = ITEMS[lo.eng];
-  const r = { max: ch.tons, tons: ch.tons * .1 + e.t, armour: 0, ammoB: 0, ammoM: 0, cap: 40, diss: e.diss, torso: k.torso, legs: 1, rng: 1 + (q.rng || 0), dmg: 1 + (q.dmg || 0), sens: 170 + ch.tons * 2.4, alpha: 0, dps: 0, hps: 0, weapons: 0 };
+  const r = { max: ch.tons, tons: ch.tons * .1 + e.t, armour: 0, ammoB: 0, ammoM: 0, cap: 40, diss: e.diss, torso: k.torso, legs: 1, rng: 1 + (q.rng || 0), dmg: 1 + (q.dmg || 0), sens: 170 + ch.tons * 2.4, alpha: 0, dps: 0, hps: 0, weapons: 0, shield: 0 };
   let ts = 1 + (q.torso || 0);
   for (const c of COMPS) {
     r.armour += lo.arm[c]; r.tons += lo.arm[c] / ARM_PER_TON;
     for (const it of lo.items[c]) {
       const d = ITEMS[it.id]; r.tons += d.t;
-      if (d.diss) r.diss += d.diss; if (d.cap) r.cap += d.cap; if (d.ammo) { r['ammo' + d.ammo] += CRATE; r['load' + d.ammo] = d.load; }
+      if (d.diss) r.diss += d.diss; if (d.cap) r.cap += d.cap; if (d.shield) r.shield = d.shield; if (d.ammo) { r['ammo' + d.ammo] += CRATE; r['load' + d.ammo] = d.load; }
       if (d.torso) ts += d.torso; if (d.legs) r.legs += d.legs / 2; if (d.sens) r.sens *= 1 + d.sens; if (d.rng && !d.weapon) r.rng += d.rng; if (d.dmg && !d.weapon) r.dmg += d.dmg;
     }
   }
@@ -367,11 +371,20 @@ function whyNot(ch, lo, c, id) {
   if (d.ammo) { const o = loadIds(lo, d.ammo).find(i => i !== id); if (o) return `Loaded with ${ITEMS[o].name.toLowerCase()}`; }
   if (d.only && !d.only.includes(c)) return 'Legs only';
   if (d.max && COMPS.reduce((n, k) => n + lo.items[k].filter(i => i.id === id).length, 0) >= d.max) return `Limit ${d.max} per mech`;
+  if (d.shield && COMPS.some(k => lo.items[k].some(i => ITEMS[i.id].shield))) return 'One shield per mech';
   if (slotsUsed(lo, c) + d.s > COMP[c].slots) return 'No free slots';
   return heavy;
 }
 // A loadout thrown together at random: legal, armed and supplied with ammunition, but not planned. have: parts at hand by id; budget: credits it may spend; price(id).
 // Returns { lo: { eng, arm, items }, have: what is left over, cost }, or null if no weapon can be fitted.
+// A loadout with a shield in place of heat sinks and, where they do not weigh enough, plate. null if it cannot carry one.
+function withShield(ch, from, id) {
+  const d = ITEMS[id], lo = { ...from, arm: { ...from.arm }, items: Object.fromEntries(COMPS.map(c => [c, [...from.items[c]]])) }, keep = c => lo.items[c].filter(i => i.id !== 'hs'), c = ['LT', 'RT', 'CT', 'LL', 'RL', 'LA', 'RA'].find(c => keep(c).reduce((n, i) => n + ITEMS[i.id].s, 0) + d.s <= COMP[c].slots); if (!c) return null; lo.items[c] = keep(c);
+  for (let k = 0; k < 400 && whyNot(ch, lo, c, id); k++) for (const q of COMPS) if (lo.arm[q] >= 5 && calc(ch, lo).tons + d.t > ch.tons) lo.arm[q] -= 5; if (whyNot(ch, lo, c, id)) return null; lo.items[c].push({ id }); return lo;
+}
+// Which computer mechs carry a shield: none on Easy, more the harder it is, heavy ones sooner than light ones, fewer when they already outnumber you. a and b are dice from 0 to 1.
+const SHIELDED = { easy: 0, medium: .15, hard: .35, impossible: .55 };
+function enemyShield(ch, diff, odds, a, b) { if (ch.unit || ch.npc || ch.flesh || ch.brood || a >= (SHIELDED[diff] || 0) * ({ L: .6, S: 1.3 }[WC(ch)] || 1) * odds) return ''; const big = 'HS'.includes(WC(ch)); return b < .6 ? big ? 'aegis' : 'veil' : big ? 'dome' : 'glass'; }
 function randomFit(ch, have, budget, price) {
   const any = a => a[Math.random() * a.length | 0], mix = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), all = Object.values(ITEMS);
   for (let go = 0; go < 30; go++) {

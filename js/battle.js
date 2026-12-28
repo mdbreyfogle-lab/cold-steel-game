@@ -26,6 +26,7 @@ class Mech {
     this.mts = mounts(ch, lo); this.w = this.mts.map((m, i) => ({ m, i, d: loaded(m.d, this.st['load' + m.d.type]), comp: m.comp, g: m.it.g || 1, cd: .5, beam: 0, kick: 0, on: true }));
     this.ammo = { B: ch.unit ? 1e5 : this.st.ammoB, M: ch.unit ? 1e5 : this.st.ammoM }; this.ammoX = { ...this.ammo }; this.hgt = (ch.look.hip + ch.look.h) * .72;
     this.sk = spriteBox(ch, lo.tk); if (ch.brood) { this.alloy = ALLOY.start; this.bcd = {}; this.hatch = null; } if (ch.hack) this.trace = 0;
+    this.sh = null; for (const c of COMPS) for (const i of lo.items[c]) { const d = ITEMS[i.id]; if (d.shield) this.sh = { c, d, v: d.shield, t: 0, hit: -9 }; } // force shield: v left, t seconds until it recharges
   }
   // Men left standing in a squad.
   get n() { return Math.ceil((this.arn.CT + this.str.CT) / (this.arx.CT + this.stx.CT || 1) * this.size - .01); }
@@ -127,7 +128,10 @@ class Battle {
     const add = (id, lo, side, i, n, pal, d) => { const m = new Mech(CHASSIS[id], lo, side, side ? MAPW - 110 - (i % 2) * 60 : 110 + (i % 2) * 60, MAPH / 2 + (i - (n - 1) / 2) * Math.min(130, 1000 / n), pal, d); if (cfg.biome === 'beach') m.y -= 110; this.mechs.push(m); return m; };
     const mid = pals.length >> 1; this.me = add(cfg.me, cfg.lo, 0, mid, pals.length + 1, paintPal(cfg.lo.paint || 0), null); this.me.player = true; if (cfg.name) this.me.name = cfg.name; const G = cfg.guest; if (G) { const g = this.guest = add(G.id, G.lo, cfg.duel ? 1 : 0, cfg.duel ? 0 : pals.length + 1, cfg.duel ? 1 : pals.length + 2, paintPal(G.lo.paint || 0), null); g.human = true; g.stat = { ...this.stat }; if (G.name) g.name = G.name; this.tune(g); }
     pals.forEach((s, i) => { const m = add(s.id, s.lo || stock(s.id), 0, i < mid ? i : i + 1, pals.length + 1, s.lo ? paintPal(s.lo.paint || 0) : ALLY_PAL[i % 2], DIFF.medium); this.brain(m, DIFF.medium); });
-    foes.forEach((s, i) => { const m = add(s.id, s.lo || stock(s.id), 1, i, foes.length, s.pal || ENEMY_PAL[i % 3], this.diff); this.brain(m, this.diff); });
+    // Shields for some of them (enemyShield), at most half. By the seed online, so both sides see the same. Missions, the sandbox and Conquest decide for themselves.
+    const n0 = pals.length + 1 + (G && !cfg.duel ? 1 : 0), even = clamp(n0 / (foes.length || 1), .5, 1.6), sd = cfg.seed ?? Math.random() * 1e6 | 0; let cover = cfg.mission || cfg.box || cfg.cq || cfg.duel ? 0 : Math.ceil(foes.length / 2);
+    const arm = (s, i) => { const id = cover > 0 && !s.lo && enemyShield(CHASSIS[s.id], cfg.diff, even, hash(sd, i, 71), hash(sd, i, 72)), lo = id && withShield(CHASSIS[s.id], stock(s.id), id); if (lo) cover--; return lo || s.lo || stock(s.id); };
+    foes.forEach((s, i) => { const m = add(s.id, arm(s, i), 1, i, foes.length, s.pal || ENEMY_PAL[i % 3], this.diff); this.brain(m, this.diff); });
     this.mechs.forEach(m => { for (const o of this.near(m.x, m.y, 60)) if (Math.hypot(o.x - m.x, o.y - m.y) < 60) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } });
     this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup(); if (cfg.mode) this.modeSetup();
   }
@@ -193,7 +197,7 @@ class Battle {
     this.t += dt; this.shake = Math.max(0, this.shake - dt * 14); if ((this.senT -= dt) <= 0) this.sense();
     for (const m of this.mechs) { if (m.dead) continue; if (m.ai) this.think(m, dt); else if (m.human) this.remote(m, dt); else if (m.tape) mime(this, m, dt); else if (m.hand) this.keep_(m); else { this.control(m, dt); if (m.will) this.will(m, dt); } this.move(m, dt); this.guns(m, dt); }
     for (let i = 0; i < this.mechs.length; i++) for (let j = i + 1; j < this.mechs.length; j++) { const a = this.mechs[i], b = this.mechs[j]; if (a.dead || b.dead) continue; const am = a.ch.unit === 'men', bm = b.ch.unit === 'men'; if (am !== bm) { this.crush(am ? b : a, am ? a : b, dt); continue; } const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, o = (a.r + b.r) * .9 - d; if (o > 0) { const k = b.ch.tons / (a.ch.tons + b.ch.tons); a.x -= dx / d * o * k; a.y -= dy / d * o * k; b.x += dx / d * o * (1 - k); b.y += dy / d * o * (1 - k); } }
-    this.fly(dt); this.fires(dt); this.xeno(dt); this.broods(dt); this.hacks(dt); this.flesh(dt); this.mends(dt); this.storm(dt); this.fx(dt);
+    this.fly(dt); this.fires(dt); this.xeno(dt); this.broods(dt); this.hacks(dt); this.flesh(dt); this.mends(dt); this.shields(dt); this.storm(dt); this.fx(dt);
     this.scope(dt); this.salvage(dt); if (this.guest?.human) this.salvage(dt, this.guest, this.guest); this.judge(dt); this.camera(dt);
   }
   // Everything that only moves on the screen.
@@ -423,6 +427,32 @@ class Battle {
   splash(x, y, r, dmg, side, src, skip) { this.area = true; for (const e of this.mechs) if (!e.dead && e !== skip && e.side !== side) { const d = Math.hypot(e.x - x, e.y - y) - e.r; if (d < r) { this.wound(e, dmg * (1 - Math.max(0, d) / r), (e.x - x) / (d + e.r || 1), (e.y - y) / (d + e.r || 1), x, y, src); if (this.bio.push && !e.fix && !e.dead) { const a = Math.atan2(e.y - y, e.x - x), v = Math.min(280, 42 * dmg * (1 - Math.max(0, d) / r) / Math.sqrt(e.ch.tons || 5)); e.kx = (e.kx || 0) + Math.cos(a) * v; e.ky = (e.ky || 0) + Math.sin(a) * v; } } } this.area = false; for (const o of this.near(x, y, r)) { const cx = clamp(x, o.x - o.w / 2, o.x + o.w / 2), cy = clamp(y, o.y - o.d / 2, o.y + o.d / 2); if (Math.hypot(cx - x, cy - y) < r) this.hurt(o, dmg * 1.6, src); } }
   // The score of a human's mech, or nothing.
   tally(m) { return m?.player ? this.stat : m?.human ? m.stat : null; }
+  // A force shield takes the hit first; what is left over goes on to the plate. Collapse and shatter are finished in shields(), outside the blow.
+  absorb(e, dmg, src, px, py, quiet) {
+    const S = e.sh, q = Math.min(S.v, dmg), who = src?.owner || src; S.v -= q; S.t = S.d.wait || 0; S.hit = this.t; if (who && who !== e) { who.dealt += q; const y = this.tally(who); if (y) y.dealt += q; if (e.ai && Math.random() < .3) e.ai.last = src; }
+    if (!quiet || Math.random() < .2) { this.burst(px, py, 3, S.d.burst ? '#f0dc9a' : '#8fd8f0', 70, 60, 14); if (!quiet) Snd.play('hit', this.vol(e) * .8, 1.9); } if (S.v < .01) { S.v = 0; S.t = 12; S.end = true; } return dmg - q;
+  }
+  shields(dt) {
+    for (const m of this.mechs) {
+      const S = m.sh; if (!S) continue; const top = m.hgt * .5 + 6;
+      if (S.end) {
+        S.end = false; const c = S.d.burst ? '#f0dc9a' : '#8fd8f0'; this.burst(m.x, m.y, S.d.burst ? 34 : 16, c, S.d.burst ? 190 : 90, 110, top); Snd.play('arc', this.vol(m), S.d.burst ? .5 : .8);
+        if (S.d.burst) { this.boom(m.x, m.y, S.d.br * .55, c); this.splash(m.x, m.y, S.d.br, S.d.burst, m.side, m, m); } if (m.player || m.human) this.float(m.x, m.y - m.hgt - 8, S.d.burst ? 'Shield shattered' : 'Shield down', '#e8553a');
+      }
+      if (m.dead) { S.v = 0; continue; } if (m.str[S.c] <= 0) { S.v = 0; S.off = true; continue; } if (S.d.burst || S.v >= S.d.shield || m.down) continue;
+      if (S.t > 0) S.t -= dt; else { if (!S.v && m.player) Snd.play('loot', .5, 1.4); S.v = Math.min(S.d.shield, S.v + S.d.rate * dt); }
+    }
+  }
+  // The shield itself, over both views: a dotted shell that lights up when it is hit and has fewer dots the less is left of it.
+  bubbles(x) {
+    for (const m of this.mechs) {
+      const S = m.sh; if (!S || S.v <= 0 || m.dead || !(m.vis || this.spec || !m.side) || this.fp && m.player) continue; const z = m.hgt / .72, a = this.scr(m.x, m.y, 0), b = this.scr(m.x, m.y, z), p = this.scr(m.x, m.y, z * .66), o = [this.scr(m.x + 10, m.y, z * .66), this.scr(m.x, m.y + 10, z * .66)]; if (p[0] < -200 || p[0] > this.lw + 200 || p[1] < -200) continue;
+      const k = Math.max(...o.map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))) / 10, W = m.r * 1.55 * k, H = Math.max(Math.abs(a[1] - b[1]) * .56 + 8 * k, W * .85), f = S.v / S.d.shield, hot = clamp(1 - (this.t - S.hit) / .35, 0, 1), n = Math.min(90, (W + H) * 1.1 | 0), s = k > 1.6 ? 2 : 1, col = S.d.burst ? '#ffd86a' : '#6fe0ff'; x.fillStyle = col;
+      x.globalAlpha = .13 + hot * .2; x.beginPath(); x.ellipse(p[0], p[1], W, H, 0, 0, TAU); x.fill(); x.globalAlpha = .75 + hot * .25;
+      for (let i = 0; i < n; i++) { if (hash(i, S.d.shield) > .25 + f * .75) continue; const q = i / n * TAU, X = p[0] + Math.cos(q) * W | 0, Y = p[1] + Math.sin(q) * H | 0; x.fillStyle = '#0d0708'; x.fillRect(X, Y + s, s + 1, s); x.fillStyle = col; x.fillRect(X, Y, s + 1, s); }
+      x.globalAlpha = .3 + hot * .5; for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) { const u = (i + (j & 1) * .5) / 3.4, v = j / 2.7; if (u * u + v * v < .86 && hash(i * 7 + j, 5) < .2 + f * .8) x.fillRect(p[0] + u * W | 0, p[1] + v * H | 0, s * 2, s); } x.globalAlpha = 1;
+    }
+  }
   // Hit location follows the shot line through the target, so aiming at an arm hits that arm.
   wound(e, dmg, ux, uy, px, py, src, quiet, at) {
     if (e.safe > this.t) return;
@@ -433,6 +463,7 @@ class Battle {
     if (U === 'men') dmg = this.area ? dmg * 1.6 : Math.min(dmg, (e.arx.CT + e.stx.CT) / e.size);
     else if (U === 'tank' && (ux || uy)) { const f = ux * Math.cos(e.leg) + uy * Math.sin(e.leg); if (f > .45) { dmg *= 1.8; if (src?.player && this.t > (e.rearT || 0)) { e.rearT = this.t + 1.5; this.float(e.x, e.y - e.hgt - 6, 'Rear hit', '#f0c060'); } } else if (f < -.6 && !ap) dmg *= .65; }
     dmg *= LUCK[luck]; if (!carry) this.num(e, dmg, luck, src);
+    if (e.sh?.v > 0 && !carry) { dmg = this.absorb(e, dmg, src, px, py, quiet); if (dmg <= 0) return; }
     if (U && !at) { const r = Math.random(), lp = (px - e.x) * -Math.sin(e.leg) + (py - e.y) * Math.cos(e.leg); at = U === 'men' ? 'CT' : r < .27 ? (lp < 0 ? 'LL' : 'RL') : r < .5 ? 'RT' : 'CT'; }
     if (at) bc = e.str[at] > 0 ? at : 'CT'; else if (Math.random() < .2) { const lp = (px - e.x) * -Math.sin(e.leg) + (py - e.y) * Math.cos(e.leg); bc = lp < 0 ? 'LL' : 'RL'; if (e.str[bc] <= 0) bc = bc === 'LL' ? 'RL' : 'LL'; }
     else for (const k in L) { if (e.str[k] <= 0) continue; const [a, b, pen] = L[k], X = a * c - b * w * s, Y = a * s + b * w * c, rx = X - (px - e.x), ry = Y - (py - e.y), perp = Math.abs(rx * uy - ry * ux), along = rx * ux + ry * uy, q = perp + along * .3 + pen + Math.random() * e.r * .5; if (q < bs) { bs = q; bc = k; } }
@@ -678,7 +709,7 @@ class Battle {
       if (b.zap) { let X = b.x - ox, Y = b.y - b.z * .72 - oy; const n = 7; for (let i = 1; i <= n; i++) { const f = i / n, q = i < n ? 7 : 0, U = lerp(b.x, b.X, f) - ox + $rand(-q, q), V = lerp(b.y - b.z * .72, b.Y - LIFT, f) - oy + $rand(-q, q); this.line(x, X, Y, U, V, '#58b6e8', 3); this.line(x, X, Y, U, V, '#e4f6ff', 1); X = U; Y = V; } }
       else { const f = 1 - b.t / b.T; x.fillStyle = '#ffe9b8'; for (let i = 0; i < 26; i++) { const a = b.a - .85 + 1.7 * i / 25; if (i / 25 > f + .1) break; const R = b.r - (i & 1) * 3; x.fillRect(b.m.x + Math.cos(a) * R - ox | 0, b.m.y - 14 + Math.sin(a) * R * .9 - oy | 0, 3, 3); } }
     }
-    for (const p of this.parts) this.drawPart(x, p, ox, oy); this.drawSky(x, ox, oy); this.weather(x, ox, oy); this.lamps(x);
+    for (const p of this.parts) this.drawPart(x, p, ox, oy); this.drawSky(x, ox, oy); this.weather(x, ox, oy); this.bubbles(x); this.lamps(x);
     for (const w of this.wrecks) if (!w.done && see(w.x, w.y, 60)) { const X = w.x - ox | 0, Y = w.y - 34 - oy + Math.sin(this.t * 4) * 2 | 0; x.fillStyle = '#0d0708'; x.fillRect(X - 5, Y - 1, 11, 9); x.fillStyle = '#e8c36a'; x.fillRect(X - 4, Y, 9, 7); x.fillStyle = '#5e3a18'; x.fillRect(X - 4, Y + 3, 9, 1); x.fillRect(X - 1, Y + 2, 3, 3); }
     for (const m of this.mechs) if (!m.dead && !m.player && (m.vis || this.spec || !m.side) && see(m.x, m.y, 40)) { const X = m.x - ox | 0, Y = m.y - m.hgt - 12 - oy | 0, c = m.side ? '#e8391f' : '#58b6e8'; x.fillStyle = '#0d0708'; x.fillRect(X - 9, Y - 1, 19, 4); let a = 0, b = 0; for (const c of COMPS) { a += m.arn[c] + m.str[c]; b += m.arx[c] + m.stx[c]; } x.fillStyle = c; x.fillRect(X - 8, Y, Math.ceil(17 * a / b), 2); if (m.down) { x.fillStyle = '#f0a030'; x.fillRect(X - 1, Y - 6, 3, 3); } if (m.tag) text(x, m.tag, X, Y - (m.down ? 14 : 8), c, .5); }
   }
@@ -724,6 +755,7 @@ class Battle {
         const n = m.w.length, ph = n * 8 + 6 + (m.ammoX.B ? 8 : 0) + (m.ammoX.M ? 8 : 0), pw = 118, X = W - pw - 4, Y = H - ph - 50 - (this.lift || 0); if (!T) { this.panel(x, X, Y, pw, ph); let y = Y + 4; for (const w of m.w) { const dead = m.str[w.comp] <= 0, dry = w.d.au && m.ammo[w.d.type] < w.d.au, c = !dead && w.d.siege && m.dep !== 1 ? '#7a6a5e' : dead ? '#54403c' : dry ? '#c02a1c' : w.cd > 0 || w.beam > 0 ? '#a09888' : '#e8dcc0'; text(x, w.g, X + 5, y, dead ? c : ['#e8c36a', '#d8641e', '#8fb86a'][w.g - 1]); text(x, w.d.name, X + 12, y, c); if (!dead) { x.fillStyle = '#0d0708'; x.fillRect(X + pw - 23, y, 18, 5); x.fillStyle = w.cd > 0 ? '#7a5a34' : '#8fb86a'; x.fillRect(X + pw - 22, y + 1, Math.round(16 * (1 - w.cd / Math.max(w.d.cd, .5))), 3); } else text(x, 'Lost', X + pw - 23, y, c); y += 8; } for (const t of ['B', 'M']) if (m.ammoX[t]) { text(x, (t === 'B' ? 'Shells' : 'Missiles') + (m.st['load' + t] ? ' ' + LOADS[m.st['load' + t]] : ''), X + 5, y, '#a09888'); text(x, Math.round(m.ammo[t] / m.ammoX[t] * 100) + '%', X + pw - 5, y, m.ammo[t] < m.ammoX[t] * .2 ? '#e8553a' : '#e8dcc0', 1); y += 8; } }
       }
       if (m.rig) { const R = m.rig, off = m.str[R.c] <= 0, y = m.ch.menu ? by - 42 : by - 16; text(x, off ? 'Repair lost' : R.t > 0 ? 'Repair ' + Math.ceil(R.t) + 's' : 'Repair ready', 5, y, off ? '#54403c' : R.t > 0 ? '#a09888' : '#a8f0c8'); }
+      if (m.sh) { const S = m.sh, y = (m.ch.menu ? by - 42 : by - 16) - (m.rig ? 8 : 0); text(x, S.off ? 'Shield lost' : S.v > 0 ? 'Shield ' + Math.ceil(S.v / S.d.shield * 100) + '%' : S.d.burst ? 'Shield gone' : 'Shield in ' + Math.max(1, Math.ceil(S.t)) + 's', 5, y, S.off || !S.v && S.d.burst ? '#54403c' : S.v > S.d.shield * .3 ? S.d.burst ? '#f0dc9a' : '#8fd8f0' : '#e8553a'); }
       if (m.ch.hack) {
         const y = by - 26, q = m.trace / HACK.max, L = m.link; this.panel(x, 4, y, 66, 16); text(x, 'Trace', 9, y + 3, '#a09888'); text(x, Math.floor(m.trace) + '%', 65, y + 3, q > .7 ? '#e8553a' : '#8fd05a', 1); x.fillStyle = '#0d0708'; x.fillRect(8, y + 10, 58, 3); x.fillStyle = q > .7 ? '#e8553a' : '#8fd05a'; x.fillRect(8, y + 10, 58 * Math.min(1, q) | 0, 3);
         if (L) text(x, HACKS[L.id].name + ' ' + Math.round((1 - L.t / HACKS[L.id].t) * 100) + '%', 5, y - 8, L.bad ? '#e8553a' : '#f0c876');
@@ -732,7 +764,7 @@ class Battle {
         const y = by - 26; this.panel(x, 4, y, 66, 16); text(x, m.ch.drones ? 'Power' : 'Alloy', 9, y + 3, '#a09888'); text(x, Math.floor(m.alloy), 65, y + 3, '#f0c876', 1); x.fillStyle = '#0d0708'; x.fillRect(8, y + 10, 58, 3); x.fillStyle = '#f0a030'; x.fillRect(8, y + 10, 58 * m.alloy / ALLOY.max | 0, 3);
         const n = this.brood(m).length, h = m.hatch; text(x, h ? KIT(m.ch)[h.id].name + ' ' + Math.round((1 - h.t / KIT(m.ch)[h.id].build) * 100) + '%' : (m.ch.drones ? 'Drones ' : 'Squads ') + n + '/' + ALLOY.squads, 5, y - 8, h ? '#f0c876' : '#a09888');
       }
-      if (T && !this.gone?.ammo) { let y = by - 8 - (hf > .8 ? 8 : 0) - (m.ch.menu ? 26 : 0) - (m.rig ? 8 : 0); for (const t of ['B', 'M']) if (m.ammoX[t]) { text(x, (LOADS[m.st['load' + t]] ? LOADS[m.st['load' + t]] + ' ' : '') + (t === 'B' ? 'Shell ' : 'Miss ') + Math.round(m.ammo[t] / m.ammoX[t] * 100) + '%', 5, y, m.ammo[t] < m.ammoX[t] * .2 ? '#e8553a' : '#a09888'); y -= 8; } }
+      if (T && !this.gone?.ammo) { let y = by - 8 - (hf > .8 ? 8 : 0) - (m.ch.menu ? 26 : 0) - (m.rig ? 8 : 0) - (m.sh ? 8 : 0); for (const t of ['B', 'M']) if (m.ammoX[t]) { text(x, (LOADS[m.st['load' + t]] ? LOADS[m.st['load' + t]] + ' ' : '') + (t === 'B' ? 'Shell ' : 'Miss ') + Math.round(m.ammo[t] / m.ammoX[t] * 100) + '%', 5, y, m.ammo[t] < m.ammoX[t] * .2 ? '#e8553a' : '#a09888'); y -= 8; } }
       // reticle and trailing gun pips
       if (!this.gone?.aim && (this.aim && !this.over || this.aim && this.over === 'win')) {
         const s = (X, Y) => { const p = this.scr(X, Y, LIFT / .72); return [p[0] * r, p[1] * r]; }, lock = this.lockT; let [ax, ay] = this.fp ? this.cross().map(v => v * r) : T || this.pad || this.held() ? s(this.aim.x, this.aim.y) : [this.mouse.x * r, this.mouse.y * r]; ax |= 0; ay |= 0; const col = m.tgt ? '#ff5a3c' : '#e8dcc0', q = 7 - Math.round(lock * 2);
@@ -744,7 +776,7 @@ class Battle {
       if (this.near_ || this.sal > 0) { const y = H * .7 | 0; text(x, this.cfg.mission?.eat ? (T || this.pad ? 'Stand still to eat' : 'Hold F to eat') : T || this.pad ? 'Salvaging' : 'Hold F to salvage', W / 2, y, '#e8c36a', .5); x.fillStyle = '#0d0708'; x.fillRect(W / 2 - 26, y + 8, 52, 5); x.fillStyle = '#e8c36a'; x.fillRect(W / 2 - 25, y + 9, 50 * this.sal, 3); }
       // Target box: lower right corner. The weapon list always leaves room for it.
       const e = this.gone?.names ? null : m.tgt, tw = T ? 92 : 118, X = W - tw - 4, Y = H - 46 - (this.lift || 0); if (!e && !T && !small) { this.panel(x, X, Y, tw, 42); text(x, this.gone?.names ? 'Sold' : 'No target', X + tw / 2, Y + 18, '#6e625c', .5); }
-      if (e) { this.panel(x, X, Y, tw, 42); if (e.ch.unit) { if (e.cv) x.drawImage(e.cv, 0, 0, e.sk, e.sk, X - 1, Y + 1, 38, 38); } else this.doll(x, X + 8, Y + 2, e); text(x, e.name, X + 38, Y + 5); text(x, e.ch.unit === 'men' ? e.ch.look.bot ? 'Drones ' + e.n + '/' + e.size : e.n + (e.n > 1 ? ' men' : ' man') : e.ch.unit === 'tank' ? (e.legs() ? 'Tank' : 'Track broken') : e.ch.unit ? 'Hovercraft' : e.ch.npc ? 'Vagrant' : e.ch.flesh ? 'Flesh ' + e.ch.tons + 't' : e.ch.wc ? 'Xeno ' + e.ch.tons + 't' : e.ch.tons + ' tons', X + 38, Y + 13, '#a09888'); text(x, Math.round(Math.hypot(e.x - m.x, e.y - m.y)) + ' m', X + 38, Y + 21, '#a09888'); if (e.stun > 0) text(x, 'Immobile', X + 38, Y + 29, '#58b6e8'); else if (e.down) text(x, 'Shutdown', X + 38, Y + 29, '#f0a030'); }
+      if (e) { this.panel(x, X, Y, tw, 42); if (e.sh?.v > 0) { x.fillStyle = e.sh.d.burst ? '#f0dc9a' : '#8fd8f0'; x.fillRect(X + 2, Y + 38, (tw - 4) * e.sh.v / e.sh.d.shield | 0, 2); } if (e.ch.unit) { if (e.cv) x.drawImage(e.cv, 0, 0, e.sk, e.sk, X - 1, Y + 1, 38, 38); } else this.doll(x, X + 8, Y + 2, e); text(x, e.name, X + 38, Y + 5); text(x, e.ch.unit === 'men' ? e.ch.look.bot ? 'Drones ' + e.n + '/' + e.size : e.n + (e.n > 1 ? ' men' : ' man') : e.ch.unit === 'tank' ? (e.legs() ? 'Tank' : 'Track broken') : e.ch.unit ? 'Hovercraft' : e.ch.npc ? 'Vagrant' : e.ch.flesh ? 'Flesh ' + e.ch.tons + 't' : e.ch.wc ? 'Xeno ' + e.ch.tons + 't' : e.ch.tons + ' tons', X + 38, Y + 13, '#a09888'); text(x, Math.round(Math.hypot(e.x - m.x, e.y - m.y)) + ' m', X + 38, Y + 21, '#a09888'); if (e.stun > 0) text(x, 'Immobile', X + 38, Y + 29, '#58b6e8'); else if (e.down) text(x, 'Shutdown', X + 38, Y + 29, '#f0a030'); }
       if (this.t - (this.hurtT ?? -9) < .18) { x.fillStyle = '#c02a1c55'; x.fillRect(0, 0, W, 2); x.fillRect(0, H - 2, W, 2); x.fillRect(0, 0, 2, H); x.fillRect(W - 2, 0, 2, H); }
       if (m.jam > 0) text(x, 'Weapons jammed', W / 2, H * .52 | 0, '#8fd05a', .5); if (m.stun > 0) text(x, 'Legs locked', W / 2, H * .56 | 0, '#58b6e8', .5); if (m.down) text(x, m.ch.flesh ? 'Exhausted' : 'Reactor shutdown', W / 2, H * .6 | 0, this.t * 4 & 1 ? '#f0a030' : '#b0381c', .5);
     }
