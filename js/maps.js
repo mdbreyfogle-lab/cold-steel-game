@@ -31,7 +31,7 @@ Object.assign(PROPS, {
 Object.assign(Battle.prototype, {
   // Before the ground is painted: decides where walls and the trench are.
   layout() {
-    const id = this.cfg.map; this.plan = null; this.vents = null; this.holes = null; this.haze = []; if (this.cfg.biome === 'salt') { this.broke = new Uint8Array(224 * 168); this.pan = Array.from({ length: 48 * 38 }, () => [Math.random(), Math.random()]); } else this.broke = null; if (!MAPS[id] || id === 'open') { this.breachAt(); return this.steamAt(); } const L = this.plan = { id, walls: !['cross', 'isle', 'pit'].includes(id), deep: id === 'cross' || id === 'pit', solid: [] };
+    const id = this.cfg.map; this.plan = null; this.vents = null; this.holes = null; this.haze = []; if (this.cfg.biome === 'salt') { this.broke = new Uint8Array(224 * 168); this.pan = Array.from({ length: 48 * 38 }, () => [Math.random(), Math.random()]); } else this.broke = null; if (this.cfg.own) return this.ownLay(); if (!MAPS[id] || id === 'open') { this.breachAt(); return this.steamAt(); } const L = this.plan = { id, walls: !['cross', 'isle', 'pit'].includes(id), deep: id === 'cross' || id === 'pit', solid: [] };
     if (id === 'canyon') {
       const p = [0, 1, 2].map(() => Math.random() * TAU), c = (n, i) => 3 + n * 7 + Math.sin(i * .42 + p[n]) * 1.4, X = [7, 12, 18].map(i => i + (Math.random() * 3 | 0));
       for (let j = 0; j < 21; j++) for (let i = 4; i < 24; i++) if (![0, 1, 2].some(n => Math.abs(j - c(n, i)) < 1.7) && !X.some((a, n) => (i === a || i === a + 1) && j > c(0, i) && j < c(2, i))) L.solid.push([32 + i * 64, 32 + j * 64]);
@@ -63,7 +63,7 @@ Object.assign(Battle.prototype, {
   },
   // The trench and its bridges: 'deep', 'bridge', 'head' for the ground in front of a bridge, or ''.
   trench(x, y) {
-    const L = this.plan; if (!L?.deep) return ''; if (L.pit) { const p = L.pit, X = Math.abs(x - p.x), Y = Math.abs(y - L.bridge[0]); if (X > p.a + 170 || Math.abs(y - p.y) > p.b + 60) return ''; const q = (X / p.a) ** 2 + ((y - p.y) / p.b) ** 2 + (vnoise(x / 60, y / 52, this.seed + 2) - .5) * .45; return q < 1 ? Y < 64 ? 'bridge' : 'deep' : Y < 84 && X < p.a + 150 ? 'head' : ''; } if (Math.abs(x - MAPW / 2) > 310) return ''; const d = Math.abs(x - MAPW / 2 - Math.sin(y / 170 + L.wob) * 85 - Math.sin(y / 53) * 9), on = L.bridge.some(b => Math.abs(y - b) < 64); if (d < 74) return on ? 'bridge' : L.end && y > MAPH - 372 + Math.sin(x / 170 + this.seed) * 60 ? '' : 'deep'; return d < 240 && L.bridge.some(b => ((d - 60) / 150) ** 2 + ((y - b) / 86) ** 2 < .75 + vnoise(x / 26, y / 22, this.seed + 6) * .5) ? 'head' : '';
+    const L = this.plan; if (!L?.deep) return ''; if (L.map) { const v = this.ownAt(x, y); return v === 3 ? 'deep' : v === 4 ? 'bridge' : ''; } if (L.pit) { const p = L.pit, X = Math.abs(x - p.x), Y = Math.abs(y - L.bridge[0]); if (X > p.a + 170 || Math.abs(y - p.y) > p.b + 60) return ''; const q = (X / p.a) ** 2 + ((y - p.y) / p.b) ** 2 + (vnoise(x / 60, y / 52, this.seed + 2) - .5) * .45; return q < 1 ? Y < 64 ? 'bridge' : 'deep' : Y < 84 && X < p.a + 150 ? 'head' : ''; } if (Math.abs(x - MAPW / 2) > 310) return ''; const d = Math.abs(x - MAPW / 2 - Math.sin(y / 170 + L.wob) * 85 - Math.sin(y / 53) * 9), on = L.bridge.some(b => Math.abs(y - b) < 64); if (d < 74) return on ? 'bridge' : L.end && y > MAPH - 372 + Math.sin(x / 170 + this.seed) * 60 ? '' : 'deep'; return d < 240 && L.bridge.some(b => ((d - 60) / 150) ** 2 + ((y - b) / 86) ** 2 < .75 + vnoise(x / 26, y / 22, this.seed + 6) * .5) ? 'head' : '';
   },
   isDeep(x, y) { return this.trench(x, y) === 'deep' || !!this.holes && this.hole(x, y); },
   // Shallows of the Islands.
@@ -90,6 +90,7 @@ Object.assign(Battle.prototype, {
   steam(x, y) { if (this.vents) for (const v of this.vents) if ((x - v.x) ** 2 + (y - v.y) ** 2 < v.r * v.r) return v; return null; },
   // Paint of the trench, bridges and vents, or null for the biome's own ground.
   layPaint(x, y, n) {
+    if (this.plan?.map) return this.ownPaint(x, y, n);
     if (this.holes) { if (this.hole(x, y)) return this.starry(x, y, !this.hole(x, y - 7)); if (this.hole(x, y, 6)) return ['orbit', n > .5 ? 3 : 1.6]; }
     if (this.wade(x, y)) { const e = !this.wade(x, y - 5) || !this.wade(x - 4, y) || !this.wade(x + 4, y); return [WADE[this.cfg.biome] || 'water', e ? 2 : y % 8 < 1 && n > .6 ? .5 : -.5]; }
     if (this.vents) for (const v of this.vents) { const d = Math.hypot(x - v.x, (y - v.y) * 1.3); if (d < 17) return ['road', d > 14 ? 2.6 : y % 5 < 2 ? -3 : 1.4]; }

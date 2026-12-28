@@ -31,7 +31,7 @@ const CHAT = {
 };
 Object.assign(Battle.prototype, {
   liveSetup() {
-    const b = this.cfg.biome, S = this.seed % 9973, n = TOWNS_[b] || 0; this.folk = []; this.convoy = []; this.toll = { out: 0, lost: 0, through: 0, burnt: 0 }; this.lines = []; this.airT = 0; this.liveT = 0; this.nav ||= {}; for (const m of this.mechs) m.lit = !!this.dark;
+    const b = this.cfg.biome, S = this.seed % 9973, n = this.cfg.own ? 0 : TOWNS_[b] || 0; this.folk = []; this.convoy = []; this.toll = { out: 0, lost: 0, through: 0, burnt: 0 }; this.lines = []; this.airT = 0; this.liveT = 0; this.nav ||= {}; for (const m of this.mechs) m.lit = !!this.dark;
     for (let i = 0; i < n; i++) if (hash(S, i, 5) < .75) for (let k = 0; k < 14; k++) { const x = 330 + hash(S, i, k + 11) * (MAPW - 660), y = 110 + hash(S, i, k + 41) * (MAPH - 220); if (!this.wet_(x, y) && !this.propAt(x, y)) { const c = 3 + (hash(S, i, 7) * 4 | 0); this.folk.push({ x, y, n: c, n0: c, a: 0, run: 0, s: i, cr: 0 }); break; } }
     if (n && hash(S, 3, 77) < .4) { const back = hash(S, 4, 77) < .5, y = MAPH * (.3 + hash(S, 5, 77) * .4), x = back ? MAPW - 330 : 330; const L = this.path({ x, y, cl: CLS.L }, back ? 50 : MAPW - 50, y); if (L.length > 8) { for (let i = 0; i < 3; i++) { const o = this.erect('truck', x + (back ? 40 : -40) * i, y, PROPS.truck.hp, 18); o.v = (back ? 8 : 0) + (i & 1); o.trail = L.map(p => [...p]); o.wait = 3; this.convoy.push(o); } } }
   },

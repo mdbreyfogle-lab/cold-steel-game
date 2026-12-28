@@ -48,7 +48,7 @@ class Battle {
   }
   // ----- world -----
   terr(x, y) {
-    const b = this.cfg.biome; if (this.holes && this.hole(x, y)) return 'deep'; if (this.plan?.dry && this.wade(x, y)) return 'water'; if (this.plan?.deep) { const q = this.trench(x, y); if (q && !(q === 'head' && b === 'glass')) return q === 'deep' ? q : q === 'bridge' ? 'road' : b === 'necro' ? 'soil' : b; }
+    if (this.plan?.map) return this.ownTerr(x, y); const b = this.cfg.biome; if (this.holes && this.hole(x, y)) return 'deep'; if (this.plan?.dry && this.wade(x, y)) return 'water'; if (this.plan?.deep) { const q = this.trench(x, y); if (q && !(q === 'head' && b === 'glass')) return q === 'deep' ? q : q === 'bridge' ? 'road' : b === 'necro' ? 'soil' : b; }
     if (b === 'city') return (x + 90) % 256 < 78 || (y + 60) % 224 < 70 ? 'road' : 'city';
     if (b === 'forest') { if (this.plan?.deep || this.plan?.dry) return b; const d = Math.abs(x - MAPW / 2 - Math.sin(y / 150 + this.seed) * 130 - Math.sin(y / 57) * 22); return d < 44 ? 'water' : d < 56 ? 'mud' : 'forest'; }
     if (b === 'arctic') { const n = vnoise(x / 190, y / 150, this.seed) * .75 + vnoise(x / 40, y / 36, this.seed + 9) * .25; return n > .63 ? 'ice' : 'arctic'; }
@@ -85,7 +85,7 @@ class Battle {
       if (t === 'forest' && vnoise(x / 90, y / 70, this.seed + 4) > .7) return ['mud', .3];
       return [t, 0];
     }, this.seed % 999);
-    this.gx = this.ground.getContext('2d'); this.mirror(); this.props = []; this.bk = new Map(); this.layWalls();
+    this.gx = this.ground.getContext('2d'); this.mirror(); this.props = []; this.bk = new Map(); if (this.cfg.own) return this.ownProps(); this.layWalls();
     const P = (k, x, y, chance = 1) => { if (Math.random() < chance) this.place(k, x, y); };
     const SC = this.cfg.mission?.scenery; if (b === 'city' && !SC) {
       for (let by = 0; by < 7; by++) for (let bx = 0; bx < 8; bx++) {
@@ -133,7 +133,7 @@ class Battle {
     const n0 = pals.length + 1 + (G && !cfg.duel ? 1 : 0), even = clamp(n0 / (foes.length || 1), .5, 1.6), sd = cfg.seed ?? Math.random() * 1e6 | 0; let cover = cfg.mission || cfg.box || cfg.cq || cfg.duel ? 0 : Math.ceil(foes.length / 2);
     const arm = (s, i) => { const id = cover > 0 && !s.lo && enemyShield(CHASSIS[s.id], cfg.diff, even, hash(sd, i, 71), hash(sd, i, 72)), lo = id && withShield(CHASSIS[s.id], stock(s.id), id); if (lo) cover--; return lo || s.lo || stock(s.id); };
     foes.forEach((s, i) => { const m = add(s.id, arm(s, i), 1, i, foes.length, s.pal || ENEMY_PAL[i % 3], this.diff); if (s.rv) { m.name = s.name; m.rival = s.rv; } if (s.me) { m.me_ = s.me; if (s.name) m.name = s.name; } this.brain(m, this.diff); });
-    this.mechs.forEach(m => { for (const o of this.near(m.x, m.y, 60)) if (Math.hypot(o.x - m.x, o.y - m.y) < 60) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } });
+    if (cfg.own) this.ownSpots(); else this.mechs.forEach(m => { for (const o of this.near(m.x, m.y, 60)) if (Math.hypot(o.x - m.x, o.y - m.y) < 60) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } });
     this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup(); if (cfg.hunt) this.warSetup(); if (cfg.mode) this.modeSetup(); if (this.live) this.liveSetup();
   }
   brain(m, d) { this.tune(m);
@@ -311,7 +311,7 @@ class Battle {
         const e = A.tgt, D = Math.hypot(e.x - m.x, e.y - m.y); A.block = this.los(m.x, m.y, e.x, e.y); const hot = m.heat > m.st.cap * .75; let pref = A.pref * (hot ? 1.35 : 1);
         if (Math.random() < .12) A.strafe *= -1;
         if (!A.block && D < pref * 1.35) { const a = Math.atan2(e.y - m.y, e.x - m.x), rad = clamp((D - pref) / (pref * .4), -1, 1), ta = a + A.strafe * Math.PI / 2; A.mx = Math.cos(a) * rad + Math.cos(ta) * (pref < 50 ? .25 : .9); A.my = Math.sin(a) * rad + Math.sin(ta) * (pref < 50 ? .25 : .9); A.path = []; }
-        else { A.path = this.path(m, e.x, e.y); this.follow(m); }
+        else { A.path = this.path(m, e.x, e.y); this.follow(m); if (this.cfg.own) { const q = A.path.at(-1) || [m.x, m.y]; A.brk = Math.hypot(q[0] - e.x, q[1] - e.y) > 60; } }
         if (this.mode) this.modeSteer(m, A);
       }
     }
@@ -320,7 +320,7 @@ class Battle {
     m.ix = A.mx; m.iy = A.my; const e = A.tgt; if (m.ch.siege) { this.siegeAI(m, e && !e.dead ? e : null, e ? Math.hypot(e.x - m.x, e.y - m.y) : 1e9, dt); if (m.dep) A.stuck = 0; } if (!e || e.dead) { m.aimA = m.leg; return; }
     const D = Math.hypot(e.x - m.x, e.y - m.y); let sp = 700, wt = 0; for (const w of m.w) if (w.d.v && w.d.dmg * w.d.n > wt) { wt = w.d.dmg * w.d.n; sp = w.d.v; }
     const ld = D / sp * d.lead; m.aimA = Math.atan2(e.y + e.vy * ld - m.y, e.x + e.vx * ld - m.x) + A.err; m.aimD = D;
-    if (!A.block || (A.block.hp < 60 && D < 220)) this.auto(m, e, d.heat, d.trig * dt * 9);
+    if (!A.block || (A.block.hp < 60 && D < 220) || (A.brk && this.cfg.own && !A.block.dead && A.block.hp < 5000)) this.auto(m, e, d.heat, d.trig * dt * 9);
     else for (const w of m.w) if (w.d.loft && w.cd <= 0 && D < w.d.rng && (w.d.kind !== 'shell' || ((!w.d.siege || m.dep === 1) && D > w.d.min && Math.abs(angDiff(m.torso, m.aimA)) < .1)) && Math.random() < dt * d.trig) this.fire(m, w);
   }
   follow(m) { const A = m.ai; while (A.path.length > 1 && Math.hypot(A.path[0][0] - m.x, A.path[0][1] - m.y) < 26) A.path.shift(); if (A.path.length) { const p = A.path[0]; A.mx = p[0] - m.x; A.my = p[1] - m.y; } }
@@ -493,7 +493,7 @@ class Battle {
   }
   leaveWreck(e) {
     const st = e.dmgState(), up = e.gaveUp; if (!up) { for (const c of COMPS) if (st[c] < 1.5) st[c] = .85; st.HD = 2; } const pal = up ? e.pal : e.ch.flesh ? palOf('#4a2826', '#5e3a34', 'gAmber') : palOf('#3a3230', '#4a3a2c', 'gAmber'), look = { tk: e.lo.tk, leg: e.leg, torso: e.torso + (up ? 0 : .35), armL: .3, armR: -.3, phase: 0, stride: .2, crouch: e.ch.look.hip * (up ? .5 : .72), dmg: st }, cv = mechSprite(null, e.ch, e.mts, pal, look);
-    const w = { x: e.x, y: e.y, r: e.r, cv, pal, st: look, sk: e.sk, m: e, done: true }; if (e.side && !this.cfg.box && !this.cfg.duel) { const more = this.mode && e.left > 0; w.loot = more || e.fix || e.kept || e.ch.war ? [] : this.strip(e); /* a mech that comes back leaves ammunition, no parts */ w.done = !w.loot.length && !more; } this.wrecks.push(w); if (!up) this.scorch(e.x, e.y, e.r * 1.7); return w;
+    const w = { x: e.x, y: e.y, r: e.r, cv, pal, st: look, sk: e.sk, m: e, done: true }; if (e.side && !this.cfg.box && !this.cfg.duel) { const more = this.cfg.own || this.mode && e.left > 0; w.loot = more || e.fix || e.kept || e.ch.war ? [] : this.strip(e); /* a mech that comes back leaves ammunition, no parts */ w.done = !w.loot.length && !more; } this.wrecks.push(w); if (!up) this.scorch(e.x, e.y, e.r * 1.7); return w;
   }
   strip(e) { const o = [], all = []; for (const c of COMPS) if (c !== 'HD' || e.str.HD > 0) for (const i of e.lo.items[c]) if (e.str[c] > 0 || Math.random() < .25) { const d = ITEMS[i.id]; if (d.ammo) continue; (d.weapon ? o : all).push(i.id); } const w = o.filter(id => Math.random() < (ITEMS[id].type === 'Z' ? .2 : .55)); if (!w.length && o.length && ITEMS[o[0]].type !== 'Z') w.push(pick(o)); if (all.length) w.push(pick(all)); if (Math.random() < .3) w.push(e.lo.eng); const rare = Math.random(); if (rare < .1 * this.diff.pay) w.push(pick([{ L: 'amr', M: 'amr2', H: 'amr2', S: 'amr3' }[WC(e.ch)], 'dhs', 'scry', 'actu', 'relic', 'case', 'eng' + WC(e.ch) + 2])); return w; }
   salvage(dt, m = this.me, K = this) {

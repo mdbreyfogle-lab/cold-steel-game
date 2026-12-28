@@ -2,6 +2,15 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.34.0, The Workshop (2026-12-28)
+
+- The Workshop, under Battle: draw your own battlefield and fight on it. Water, roads, trenches, bridges, walls, buildings and trees, on all fifteen grounds
+- Place yourself, up to eight enemies and up to four allies, any mech or xenoid in the game
+- Start from an empty field, from four finished maps, or from one of the battlefields the game makes by itself
+- The Workshop tells you when somebody could never be reached, so every fight can end
+- Share a map as a text that a friend pastes in
+- Works with mouse, fingers, keys and controller. Fights there pay nothing and count for nothing
+
 ## 1.33.0, The Supper (2026-12-28)
 
 - The Supper, the eighth campaign: one evening in one keep, played from seven chairs. It opens once you have finished four other campaigns, and each one you have finished gives you a chair
