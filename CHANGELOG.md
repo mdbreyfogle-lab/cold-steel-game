@@ -2,6 +2,16 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.31.0, What Happened (2026-12-28)
+
+- One war: how your campaigns ended now turns up in Galactic Conquest, Last Stand, your quarters and the hangar. Campaigns you have already finished count
+- What Happened, a new page under Archive, shows who remembers what. If you have seen several endings, you pick the true one
+- Last Stand: an old friend may find you in wave five, and something in your own skin in wave twenty
+- Galactic Conquest: boat towns that trust you, a debt collector with your handwriting, forges that lie flat, and a court that spreads the word
+- Small things in your room, on the radio and on one dashboard. Look around
+- Quarters: the window bar stands behind your mech, no longer in front of it
+- One switch on the page turns all of it off. Without a finished campaign, nothing changes
+
 ## 1.30.0, Comfort (2026-12-28)
 
 - Comfort, a new page in Options, also during a battle

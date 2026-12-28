@@ -33,7 +33,7 @@ const HORDE = {
   },
   tick(B) {
     const z = B.horde, dt = Math.max(0, B.t - z.last); z.last = B.t; for (const m of B.mechs) if (m.fix) { [m.x, m.y] = m.fix; m.v = m.vx = m.vy = 0; m.leg = 0; }
-    let gone = false; for (const m of B.mechs) if (m.dead && !m.paid) { m.paid = gone = true; if (m.side) { z.kills++; B.gain(HIVE[m.ch.id]?.[2] || 5, m); } } if (gone) B.mechs = B.mechs.filter(m => !m.dead || m === B.me || m === z.core); if (B.wrecks.length > 16) B.wrecks.splice(0, B.wrecks.length - 16);
+    if (B.cfg.past) Past.tick(B, dt); let gone = false; for (const m of B.mechs) if (m.dead && !m.paid) { m.paid = gone = true; if (m.side) { z.kills++; B.gain(HIVE[m.ch.id]?.[2] || 5, m); } } if (gone) B.mechs = B.mechs.filter(m => !m.dead || m === B.me || m === z.core); if (B.wrecks.length > 16) B.wrecks.splice(0, B.wrecks.length - 16);
     if (z.core.dead) { if (B.once('out')) B.say('Quill', 'The hearth is out.'); return 'loss'; }
     if (health(z.core) < .5 && B.once('half' + z.w)) { B.toast('The hearth is failing', '#e8553a'); Snd.play('warn'); }
     if (z.rest > 0) { if ((z.rest -= dt) <= 0) B.surge(); return ''; }
@@ -46,7 +46,7 @@ Object.assign(Battle.prototype, {
   alive() { let n = 0; for (const m of this.mechs) if (m.side && !m.dead) n++; return n; },
   gain(n, at) { this.horde.scrap += n; if (at) this.float(at.x, at.y - at.hgt - 10, '+' + n, '#e8c36a'); },
   fort(id, x, y) { const m = this.join(id, 0, x, y, { pal: ALLY_PAL[0], diff: { ...DIFF.medium, arm: 1 } }); m.fix = [m.x, m.y]; m.ai.goal = m.fix; return m; },
-  surge() { const z = this.horde; z.rest = 0; z.w++; z.queue = hordeOf(z.w); z.next = 0; const a = Math.random() * TAU; z.dirs = z.w < 3 ? [a] : z.w < 7 ? [a, a + $rand(1.5, 4.7)] : [a, a + 2.1, a + 4.2]; this.toast('Wave ' + z.w, '#e8553a'); Snd.play('warn'); Snd.play('roar', .7, 1.6); },
+  surge() { const z = this.horde; z.rest = 0; z.w++; z.queue = hordeOf(z.w); z.next = 0; const a = Math.random() * TAU; z.dirs = z.w < 3 ? [a] : z.w < 7 ? [a, a + $rand(1.5, 4.7)] : [a, a + 2.1, a + 4.2]; this.toast('Wave ' + z.w, '#e8553a'); Snd.play('warn'); Snd.play('roar', .7, 1.6); if (this.cfg.past) Past.wave(this, z.w); },
   // One xenoid comes over the edge of the map, or as near to it as the ground allows.
   brood1(id) {
     const z = this.horde, w = z.w, c = z.core, fly = CHASSIS[id].fly; let x, y, n = 0; do { const a = pick(z.dirs) + $rand(-.4, .4), r = 760 - n * 8; x = clamp(c.x + Math.cos(a) * r, 70, MAPW - 70); y = clamp(c.y + Math.sin(a) * r, 90, MAPH - 70); } while (n++ < 40 && ((!fly && ['water', 'lava', 'deep'].includes(this.terr(x, y))) || Math.hypot(x - this.me.x, y - this.me.y) < 280));
