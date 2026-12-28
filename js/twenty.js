@@ -44,9 +44,9 @@ Object.assign(Battle.prototype, {
   // The mercenary of the other campaign, in their own machine if there is one, evened out so that a heavier one is not a harder one.
   hire(x, y, k, d) { const c = this.cfg.merc || { id: 'templar', lo: stock('templar'), pal: paintPal(3), name: 'The mercenary' }; this.clearAt(x, y, 34); const m = new Mech(CHASSIS[c.id], c.lo, 1, x, y, c.pal, d); m.name = c.name; const T = new Mech(CHASSIS.templar, stock('templar'), 1, 0, 0, c.pal, d), hp = e => sum(COMPS.map(q => e.arx[q] + e.stx[q])), f = k * hp(T) / hp(m); for (const q of COMPS) { m.arn[q] = m.arx[q] *= f; m.str[q] = m.stx[q] *= f; } m.dm *= clamp(T.st.dps / (m.st.dps || 1), .3, 1.6); this.brain(m, d); this.mechs.push(m); return m; },
   // The instinct of a body, or the one a mission lends. Runs from feed on every step.
-  skillOf() { const M = this.cfg.mission; if (this.psg) return [this.twinOn() ? 'Swap' : 'Jump', 0]; return !M?.eat || !(this.cfg.no > 3) ? null : M.skill && !this.cue.shed ? SKILL[M.skill] : SKILL[this.me.ch.id]; },
+  skillOf() { const M = this.cfg.mission; if (this.psg) return [this.twinOn() ? 'Swap' : 'Jump', 0]; if (M?.act) return [M.act(this), 0]; return !M?.eat || !(this.cfg.no > 3) ? null : M.skill && !this.cue.shed ? SKILL[M.skill] : SKILL[this.me.ch.id]; },
   skill() {
-    if (this.psg) return this.jump();
+    if (this.psg) return this.jump(); if (this.cfg.mission?.act) return this.me.dead || this.over ? 0 : this.cfg.mission.use(this);
     const m = this.me, K = this.skillOf(); if (!K || m.dead || m.down || this.over === 'loss') return; if (this.dug) return this.dug > .5 && this.rise(); if (this.skT > 0 || m.stun > 0 || this.leap) return Snd.play('ui', .4); const k = K[0]; this.skT = K[1];
     if (k === 'Dive') { if (this.air < .3) return this.toast('Out of breath', '#f0c876'); if (this.terr(m.x, m.y) === 'lava') return; this.dug = .01; m.buried = true; m.vis = false; this.mechs = this.mechs.filter(e => e !== m); this.burst(m.x, m.y, 30, '#c08a58', 110, 90, 4); return Snd.play('crash', .7, 1.4); }
     if (k === 'Pounce' || k === 'Stoop') { this.leap = { t: .32, c: Math.cos(m.aimA), s: Math.sin(m.aimA), v: k === 'Stoop' ? 620 : 520 }; return Snd.play('roar', .7, clamp(m.ch.tons / 40, .5, 2)); }

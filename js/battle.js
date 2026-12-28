@@ -245,7 +245,7 @@ class Battle {
     // Lock: both the torso and arm guns have come onto the target.
     const on = tgt && (m.dep === 1 || !this.los(m.x, m.y, tgt.x, tgt.y, true)) && Math.abs(angDiff(m.torso + m.arm, Math.atan2(tgt.y - m.y, tgt.x - m.x))) < Math.atan2(tgt.r * .9, Math.hypot(tgt.x - m.x, tgt.y - m.y)) + .03;
     const was = this.lockT; this.lockT = on ? Math.min(1, this.lockT + dt * 5) : Math.max(0, this.lockT - dt * 6); if (was < 1 && this.lockT >= 1) Snd.play('lock');
-    m.trig = this.btn | (k.Fire1 ? 1 : 0) | (k.Fire2 ? 2 : 0) | (k.Space ? 4 : 0) | (D_ ? D_.trig : 0); if ((this.touch && !D_ || this.ui.auto()) && this.lockT >= 1) this.auto(m, tgt, .82, 1);
+    m.trig = this.btn | (k.Fire1 ? 1 : 0) | (k.Fire2 ? 2 : 0) | (k.Space ? 4 : 0) | (D_ ? D_.trig : 0); if ((this.touch && !D_ || this.ui.auto()) && this.lockT >= 1 && !this.cfg.mission?.calm?.(this)) this.auto(m, tgt, .82, 1);
     // Touch: tapping or holding your own mech fires everything ready, stopping short of a shutdown.
     if (k.FireAll || T && (T.f && !(m.ch.menu && this.t - T.fT < .3) || T.tap)) { if (T) T.tap = false; for (const w of m.w) if (m.heat + w.d.heat < m.st.cap * .97) this.fire(m, w); }
   }

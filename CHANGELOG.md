@@ -2,6 +2,12 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.27.0, The Whole of It (2026-12-28)
+
+- The Inquest is complete: seven more days, back to the morning the convoy set out, with a scene before each
+- You learn who drove the white Templar, choose who gets out of the waste, walk past thirty mechs without a shot, and decide who fired first under the white flag
+- Three endings. Contradictions count now: three in all, and the court stops believing you, which closes one ending and opens another
+
 ## 1.26.0, Halo and Dome (2026-12-28)
 
 - Force shields for every mech, in the Mech Lab. A shield takes all damage before your plate does, one per mech
