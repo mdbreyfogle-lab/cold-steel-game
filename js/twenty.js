@@ -106,7 +106,7 @@ Object.assign(Battle.prototype, {
   // Darkness, lit rooms and the guards' lamps, over the picture of either view.
   lamps(x) {
     if (this.mem) Past.paint(this, x); if (this.live) { this.people(x); if (this.dark) this.nightfall(x); }
-    if (this.mode) this.modePaint(x);
+    if (this.mode) this.modePaint(x); if (this.ord) this.ordPaint(x);
     const M_ = this.cfg.mission; M_?.paint?.(this, x); if (!M_?.eat && !M_?.side) return; const S = (X, Y) => [X, Y], N = this.cfg.mission.night; const poly = P => this.outline(P).forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]));
     if (N) { x.fillStyle = N; x.beginPath(); x.rect(0, 0, this.lw, this.lh); for (const r of this.rooms || []) if (r.lit) { poly([S(r.x, r.y - 26), S(r.x, r.Y), S(r.X, r.Y), S(r.X, r.y - 26)]); x.closePath(); } x.fill('evenodd'); }
     for (const e of this.mechs) if (e.lamp && !e.dead) { const L = e.lamp, c = this.scr(e.x, e.y, 0); if (!this.fp && (c[0] < -260 || c[1] < -260 || c[0] > this.lw + 260 || c[1] > this.lh + 260)) continue; const ray = r => { const P = [S(e.x, e.y)]; for (let i = 0; i <= 10; i++) { const a = e.torso + L.d + L.a * (i / 5 - 1), C = Math.cos(a), Z = Math.sin(a); let d = 12; while (d < r) { const o = this.propAt(e.x + C * d, e.y + Z * d); if (o && o.hp > 30) break; d += 8; } d = Math.min(d, r); P.push(S(e.x + C * d, e.y + Z * d)); } return P; }; x.fillStyle = this.wasHot ? '#ff7048' : '#ffe9a8'; for (const [k, a] of [[1, .15], [.62, .12]]) { x.globalAlpha = a; x.beginPath(); poly(ray(L.r * k)); x.closePath(); x.fill(); } x.globalAlpha = 1; }

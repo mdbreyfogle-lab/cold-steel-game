@@ -134,7 +134,7 @@ class Battle {
     const arm = (s, i) => { const id = cover > 0 && !s.lo && enemyShield(CHASSIS[s.id], cfg.diff, even, hash(sd, i, 71), hash(sd, i, 72)), lo = id && withShield(CHASSIS[s.id], stock(s.id), id); if (lo) cover--; return lo || s.lo || stock(s.id); };
     foes.forEach((s, i) => { const m = add(s.id, arm(s, i), 1, i, foes.length, s.pal || ENEMY_PAL[i % 3], this.diff); if (s.rv) { m.name = s.name; m.rival = s.rv; } if (s.me) { m.me_ = s.me; if (s.name) m.name = s.name; } this.brain(m, this.diff); });
     if (cfg.own) this.ownSpots(); else this.mechs.forEach(m => { for (const o of this.near(m.x, m.y, 60)) if (Math.hypot(o.x - m.x, o.y - m.y) < 60) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } });
-    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup(); if (cfg.hunt) this.warSetup(); if (cfg.mode) this.modeSetup(); if (this.live) this.liveSetup();
+    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup(); if (cfg.hunt) this.warSetup(); if (cfg.mode) this.modeSetup(); if (this.live) this.liveSetup(); if (cfg.own) this.ownSetup();
   }
   brain(m, d) { this.tune(m);
     let s = 0, r = 0; for (const w of m.w) { const a = w.d.dmg * w.d.n / w.d.cd; s += a; r += a * w.d.rng; }
@@ -217,8 +217,8 @@ class Battle {
     m.aimA = Math.atan2(I.ay - m.y, I.ax - m.x); m.aimD += (Math.hypot(I.ax - m.x, I.ay - m.y) - m.aimD) * Math.min(1, dt * 7); m.trig = I.tr; if (I.want && this.t - I.t < .15) m.w.forEach((w, i) => { if (I.want >> i & 1 && m.heat + w.d.heat < m.st.cap * .97) this.fire(m, w); });
   }
   judge(dt) {
-    if (this.cfg.box) return this.boxTick(dt);
-    if (this.mode) this.modeTick(dt);
+    if (this.cfg.box) return this.boxTick(dt); if (this.beats) this.ownTick(dt);
+    if (this.ord) ; else if (this.mode) this.modeTick(dt);
     else if (this.cfg.mission) { const r = this.mission(dt); if (!this.over && r) { this.over = r; Snd.play(r === 'win' ? 'win' : 'lose'); this.toast(r === 'win' ? this.cfg.mission.won || 'Mission complete' : 'Mission failed', '#e8c36a'); this.ui.phase(r); } }
     else if (!this.over) { const foe = this.mechs.some(m => (m.ctrl ? m.ctrl.side : m.side) && !m.dead), pal = this.mechs.some(m => !(m.ctrl ? m.ctrl.side : m.side) && !m.dead && !m.empty); if (!foe) { this.over = 'win'; Snd.play('win'); this.toast('Field secured', '#e8c36a'); if (this.wrecks.some(w => !w.done) && !this.me.dead) this.toast('Strip the wrecks, then extract'); this.ui.phase('win'); } else if (!pal) { this.over = 'loss'; Snd.play('lose'); this.toast('All forces lost', '#e8553a'); this.ui.phase('loss'); } }
     if (this.over) { this.overT ??= this.t; this.endT += dt; if (this.endT > 3.5 && (this.cfg.duel || this.over === 'loss' || (this.me.dead && !(this.guest?.human && !this.guest.dead)))) this.finish(); }
@@ -317,7 +317,7 @@ class Battle {
     }
     if (A.path.length) this.follow(m);
     if (m.v < 5 && (A.mx || A.my) && !m.down) { A.stuck += dt; if (A.stuck > 1.6) { A.stuck = 0; A.strafe *= -1; const a = Math.random() * TAU; A.mx = Math.cos(a); A.my = Math.sin(a); A.path = []; A.think = .7; } } else A.stuck = 0;
-    m.ix = A.mx; m.iy = A.my; const e = A.tgt; if (m.ch.siege) { this.siegeAI(m, e && !e.dead ? e : null, e ? Math.hypot(e.x - m.x, e.y - m.y) : 1e9, dt); if (m.dep) A.stuck = 0; } if (!e || e.dead) { m.aimA = m.leg; return; }
+    m.ix = A.mx; m.iy = A.my; const e = A.tgt; if (m.ch.siege) { this.siegeAI(m, e && !e.dead ? e : null, e ? Math.hypot(e.x - m.x, e.y - m.y) : 1e9, dt); if (m.dep) A.stuck = 0; } if (!e || e.dead) { m.aimA = m.leg; if (A.prey) this.ownPrey(m); return; }
     const D = Math.hypot(e.x - m.x, e.y - m.y); let sp = 700, wt = 0; for (const w of m.w) if (w.d.v && w.d.dmg * w.d.n > wt) { wt = w.d.dmg * w.d.n; sp = w.d.v; }
     const ld = D / sp * d.lead; m.aimA = Math.atan2(e.y + e.vy * ld - m.y, e.x + e.vx * ld - m.x) + A.err; m.aimD = D;
     if (!A.block || (A.block.hp < 60 && D < 220) || (A.brk && this.cfg.own && !A.block.dead && A.block.hp < 5000)) this.auto(m, e, d.heat, d.trig * dt * 9);
@@ -791,8 +791,8 @@ class Battle {
     const mw = 76, X = W - mw - 4, Y = 4; this.panel(x, X, Y, mw, 58); if (this.gone?.map) text(x, this.cfg.mission?.dark || 'Sold', X + mw / 2, Y + 26, '#6e625c', .5); else { x.drawImage(this.mm, X + 2, Y + 2); x.globalAlpha = this.spec ? 0 : .8; x.drawImage(this.fogM, X + 2, Y + 2); x.globalAlpha = 1; for (const w of this.wrecks) if (!w.done) { x.fillStyle = '#e8c36a'; x.fillRect(X + 1 + w.x / 24.9 | 0, Y + 1 + w.y / 24.9 | 0, 2, 2); } for (const e of this.mechs) if (!e.dead && (e.vis || this.spec || !e.side)) { x.fillStyle = e.player ? '#ffffff' : e.side ? '#ff4a2c' : '#58b6e8'; const u = X + 1 + e.x / 24.9 | 0, v = Y + 1 + e.y / 24.9 | 0; if (EYE && e.side) { x.fillRect(u + 1, v - 1, 1, 5); x.fillRect(u - 1, v + 1, 5, 1); } else x.fillRect(u, v, 3, 3); } }
     if (this.gone?.heat && !m.dead) text(x, '?', 49, H - 32, '#6e625c'); if (this.v3 && this.yaw && !this.gone?.map) { const c = this.spec ? this.cam : m, [u, v] = this.face(0, -1); x.fillStyle = '#ffffff'; for (let i = 4; i < 12; i += 2) x.fillRect(clamp(X + 2 + c.x / 24.9 + u * i, X + 2, X + mw - 3) | 0, clamp(Y + 2 + c.y / 24.9 + v * i, Y + 2, Y + 55) | 0, 1, 1); } // where the turned camera looks
     const A = this.mechs.filter(e => !e.side && !e.dead && !e.owner && !(this.mode && e.fix)).length, B = this.mechs.filter(e => e.side && !e.dead && !e.owner && !(this.mode && e.fix)).length; text(x, 'Allied ' + A, X + 2, Y + 61, '#58b6e8'); text(x, 'Foe ' + B, X + mw - 2, Y + 61, '#ff6a4a', 1);
-    if (this.cfg.box) this.boxHud(x, W); if (this.cfg.mission) this.missionHud(x, W, H, r); if (this.mode) this.modeHud(x, W, H, r); if (this.live) this.liveHud(x, W, H); if (this.war) this.huntHud(x, W, H); this.gadHud(x, W, H);
-    this.toasts.forEach((f, i) => text(x, f.s, small ? W / 2 : 6, (this.mode ? small ? 105 : 57 : this.war ? small ? 104 : 54 : small ? 86 : this.cfg.mission ? 40 : 28) + (this.cfg.mission?.record ? this.cfg.mission.record.length * 9 + 3 : 0) + i * 9, f.c, small ? .5 : 0));
+    if (this.cfg.box) this.boxHud(x, W); if (this.cfg.mission) this.missionHud(x, W, H, r); if (this.mode) this.modeHud(x, W, H, r); if (this.live) this.liveHud(x, W, H); if (this.ord) this.ordHud(x, W, H, r); if (this.war) this.huntHud(x, W, H); this.gadHud(x, W, H);
+    this.toasts.forEach((f, i) => text(x, f.s, small ? W / 2 : 6, (this.mode ? small ? 105 : 57 : this.war ? small ? 104 : 54 : small ? 86 : this.cfg.mission || this.ord ? 40 : 28) + (this.cfg.mission?.record ? this.cfg.mission.record.length * 9 + 3 : 0) + i * 9, f.c, small ? .5 : 0));
     this.drawNums(x, r); for (const f of this.floats) text(x, f.s, this.scr(f.x, f.y)[0] * r, this.scr(f.x, f.y)[1] * r - f.t * 14, f.c, .5);
     if (T) for (const s of [T.l, T.r]) if (s) { const c = (X, Y, R, a) => { x.globalAlpha = a; x.drawImage(puff('#d8ccb0', R), X - R | 0, Y - R | 0); x.globalAlpha = 1; }; c(s.x0, s.y0, 24, .16); c(s.x0 + s.dx * 20, s.y0 + s.dy * 20, 10, .5); }
   }

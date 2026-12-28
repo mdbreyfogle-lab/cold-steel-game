@@ -2,6 +2,17 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.35.0, Your Own Missions (2026-12-28)
+
+- The Workshop makes missions now: give your map a goal. Destroy everyone, reach a flag, hold it, or stay alive
+- Up to six rules, each one sentence: when the first gate falls, then all guards hunt you. Enemies arrive, friends join, the weather turns, walls collapse, the flag moves
+- Write the briefing, the radio and the last words yourself
+- Guards: a mech holds its ground or walks a round you draw
+- Put a mech with your own loadout and paint on the other side
+- Win your own mission once and it is marked as proven for everybody who gets it
+- Three finished missions to play or take apart: The Quiet Gate, Hold the Bridge and Three Trucks
+- Trucks are a new thing to put on a map
+
 ## 1.34.0, The Workshop (2026-12-28)
 
 - The Workshop, under Battle: draw your own battlefield and fight on it. Water, roads, trenches, bridges, walls, buildings and trees, on all fifteen grounds
