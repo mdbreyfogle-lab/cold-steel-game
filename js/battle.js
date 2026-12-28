@@ -145,7 +145,7 @@ class Battle {
   tune(m) { if (!m.tuned) { m.tuned = true; m.st.sens *= this.bio.sens || 1; if (this.bio.rng) m.st.rng *= this.bio.rng; } }
   // ----- fog of war -----
   // Each side shares its sensors. m.vis: the other side can see this mech. Firing gives a mech away briefly.
-  eyes() { const e = this.mechs.filter(m => !m.side && (!m.dead || m.player)); if (this.spot) e.push(this.spot); if (this.dug || this.psg?.spark) e.push(this.me); return e; }
+  eyes() { const e = this.mechs.filter(m => !m.side && (!m.dead || m.player)); if (this.spot) e.push(this.spot); if (this.dug || this.psg?.spark || this.cfg.mission?.eye) e.push(this.me); return e; }
   // Scope: with a rifle fitted, holding the reticle at the screen edge (or the stick at its rim) keeps zooming out.
   scope(dt) {
     if (this.spec) { this.spot = null; return; }
@@ -371,7 +371,7 @@ class Battle {
   dm(m, d) { return d.dmg * (d.type === 'E' ? (this.wx.beam || 1) * (this.bio.lens || 1) : 1) * (m.st.dmg + (m.ch.q['d' + d.type] || 0)) * m.dm * (m.ch.unit === 'men' ? m.n / m.size : 1); }
   fire(m, w) {
     const D = w.d; if (m.link || m.jam > 0 || m.curl > 0) return false; if (w.cd > 0 || w.beam > 0 || m.down || m.str[w.comp] <= 0) return false; if (D.siege && m.dep !== 1) { if (m.player && !m.depWant && this.t > (this.sgT || 0)) { this.sgT = this.t + 5; this.toast('Deploy outriggers to fire ' + D.name, '#f0c876'); } return false; } if (D.au) { if (m.ammo[D.type] < D.au) return false; if (!(this.aid?.ammo && m.player)) m.ammo[D.type] -= D.au; }
-    const p = this.muzzle(m, w), v = this.vol(m), rng = D.rng * m.st.rng; w.cd = D.cd; m.ping = this.t + 1.2; if (this.rec && m === this.me) Tape.shot(this.rec, this.t, m.w.indexOf(w)); m.heat += D.heat * (this.aid?.cool && m.player ? .5 : 1); w.kick = Math.min(5, D.g + 1); this.cfg.mission?.fired?.(this, m, D);
+    const p = this.muzzle(m, w), v = this.vol(m), rng = D.rng * m.st.rng; w.cd = D.cd; m.ping = this.t + 1.2; if (this.rec && m === this.me) Tape.shot(this.rec, this.t - (this.rec.t0 || 0), m.w.indexOf(w)); m.heat += D.heat * (this.aid?.cool && m.player ? .5 : 1); w.kick = Math.min(5, D.g + 1); this.cfg.mission?.fired?.(this, m, D);
     if (m.ch.flesh && this.t > (m.roarT || 0)) { m.roarT = this.t + $rand(4, 9); Snd.play('roar', v, clamp(m.ch.tons / 45, .5, 3)); }
     if (m.heat >= m.st.cap && !m.down) { m.down = 1; Snd.play('down', v); if (m.player) this.toast(m.ch.flesh ? 'Exhausted' : 'Overheat - shutdown', '#e8553a'); }
     if (D.kind === 'shell') return this.shell(m, w, p); if (D.kind === 'pulse') return this.pulse(m, w);

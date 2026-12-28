@@ -304,7 +304,7 @@ Object.assign(Battle.prototype, {
     for (const m of this.mechs) if (m.side && !m.dead && m.ch.npc && !m.cargo && !m.owner && !m.w.some(w => m.str[w.comp] > 0 && !(w.d.au && m.ammo[w.d.type] < w.d.au))) { this.float(m.x, m.y - m.hgt - 12, m.ch.unit ? 'Crew bails out' : 'Pilot bails out', '#f0c876'); this.kill(m, null); }
     for (const m of this.mechs) if (m.side && m.met && !m.dead && m.ch.unit && this.cfg.mission.tips?.includes(m.ch.unit) && this.once('tip' + m.ch.unit)) this.say('Quill', TIPS[m.ch.unit]);
     const c = this.comms[0]; if (c && !c.t && !c.who.startsWith('The ')) Snd.play('radio'); if (c && (c.t += dt) > 2 + c.s.length * .05) this.comms.shift();
-    if (this.psg) { this.rideTick(dt); if (this.psg.lost) return 'loss'; } if (this.gone) dbTick(this); if (this.rec) echoTick(this); return this.me.dead ? this.cfg.mission.fall?.(this) || 'loss' : this.cfg.mission.tick(this);
+    if (this.psg) { this.rideTick(dt); if (this.psg.lost) return 'loss'; } if (this.gone) dbTick(this); if (this.rec) echoTick(this); return this.me.dead ? this.cfg.mission.fall?.(this) ?? 'loss' : this.cfg.mission.tick(this);
   },
   // Where to point the player: the objective, or the enemies left when only they remain.
   marks() { const a = this.cfg.mission.marks(this); return a.length || this.cfg.mission.unmarked ? a : this.mechs.filter(m => m.side && !m.dead); },

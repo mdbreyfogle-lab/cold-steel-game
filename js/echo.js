@@ -7,12 +7,12 @@ const Tape = (() => {
   const A = Array.from({ length: 91 }, (_, i) => String.fromCharCode(i + 35 + (i > 56))).join(''), N = A.length, put = v => { v = clamp(Math.round(v), 0, N * N - 1); return A[v / N | 0] + A[v % N]; }, get = (s, i) => A.indexOf(s[i]) * N + A.indexOf(s[i + 1]);
   return {
     MAX: 2400, start: m => ({ id: m.ch.id, p: '', f: '', k: 0, m: 0, n: 0, s: 0 }),
-    add(t, m) { if (t.n >= this.MAX) return; t.p += put(m.x) + put(m.y) + put(((m.torso % TAU) + TAU) % TAU * 1000); t.n++; }, shot(t, at, i) { if (t.f.length < 9000 && i < N) t.f += put(at * 30) + A[i]; },
+    add(t, m) { if (t.n >= (t.max || this.MAX)) return; t.p += put(m.x) + put(m.y) + put(((m.torso % TAU) + TAU) % TAU * 1000); t.n++; }, shot(t, at, i) { if (t.f.length < 9000 && i < N) t.f += put(at * 30) + A[i]; },
     // Position at time s, between two samples; null after the end.
     at(t, s) { const u = s * 10, i = u | 0, f = u - i, j = Math.min(i + 1, t.n - 1); if (i >= t.n) return null; const a = i * 6, b = j * 6, r = get(t.p, a + 4) / 1000; return { x: lerp(get(t.p, a), get(t.p, b), f), y: lerp(get(t.p, a + 2), get(t.p, b + 2), f), a: r + angDiff(r, get(t.p, b + 4) / 1000) * f }; },
     shots(t) { const o = []; for (let i = 0; i + 2 < t.f.length; i += 3) o.push([get(t.f, i) / 30, A.indexOf(t.f[i + 2])]); return o; }, end: t => t.n / 10,
     // Only sound tapes come back from a save.
-    clean(t) { if (!t || !ECHO_ME.includes(t.id) || typeof t.p !== 'string' || typeof t.f !== 'string' || t.p.length % 6 || t.f.length % 3 || t.p.length < 60 || t.p.length > this.MAX * 6 || t.f.length > 9003 || [...t.p + t.f].some(c => !A.includes(c))) return null; return { id: t.id, p: t.p, f: t.f, n: t.p.length / 6, k: clamp(+t.k || 0, 0, 600), m: clamp(t.m | 0, 0, 2), s: clamp(+t.s || 0, 0, 1e5) }; }
+    clean(t, ok = id => ECHO_ME.includes(id), max = this.MAX) { if (!t || !ok(t.id) || typeof t.p !== 'string' || typeof t.f !== 'string' || t.p.length % 6 || t.f.length % 3 || t.p.length < 60 || t.p.length > max * 6 || t.f.length > 9003 || [...t.p + t.f].some(c => !A.includes(c))) return null; return { id: t.id, p: t.p, f: t.f, n: t.p.length / 6, k: clamp(+t.k || 0, 0, 600), m: clamp(t.m | 0, 0, 2), s: clamp(+t.s || 0, 0, 1e5) }; }
   };
 })();
 // A ghost: it walks its tape whatever happens around it.

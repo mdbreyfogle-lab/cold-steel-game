@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.33.0, The Supper (2026-12-28)
+
+- The Supper, the eighth campaign: one evening in one keep, played from seven chairs. It opens once you have finished four other campaigns, and each one you have finished gives you a chair
+- Your evenings are recorded. What you did in one chair happens around you in all the later ones, exactly as you did it
+- Eight missions that all play differently: guard a door, listen through a floor, collect signatures, live the same minute six times, carry a dish in borrowed hands, aim four miles ahead, make a finished record come true, and be everyone at once
+- Four endings. One of them needs three clues that nobody points out
+- A scene before every mission, a memento for your quarters, and a new entry on the page What Happened
+
 ## 1.32.0, Meetings (2026-12-28)
 
 - One war, part two: people from the campaigns turn up in person, depending on how you left them
