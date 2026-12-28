@@ -2,6 +2,17 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.25.0, People and Nests (2026-12-28)
+
+- Galactic Conquest: sixteen pilots, each with a strength and a quirk. Some refuse certain orders, and the page tells you before you give them
+- Hold a whole planet for its bonus: faster repairs, free parts, tolls, cheaper pilots, half-price xenoids and more
+- Besiege a fortress: three weeks without a break and it opens its gates, if they do not break out first
+- Buy a three-week truce with one rival. Each one costs more than the last
+- The xenoids are a side of their own now. From week eight the nests on Murr spread to their neighbours, whoever holds them
+- Pilots can be taken prisoner: buy them back or take the place where they are held
+- The pinboard in Quarters remembers the pilots you lost
+- A run you have already started goes on with the new rules
+
 ## 1.24.0, Eight Planets (2026-12-27)
 
 - Galactic Conquest, a new mode under Battle: take a sector week by week. Eight planets, thirty places, and two rivals who march, buy and fight each other

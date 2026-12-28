@@ -1,6 +1,6 @@
 // Cold Steel: Galactic Conquest, a strategy game round the battles. One turn is a week: place the team, fight once, then the rivals move.
 // S.conq holds the run; the company's mechs, parts and credits are a profile of their own (S.mode 'conq', like the mercenary's). Rules here, buttons and battles in ui.js (launchCq).
-// Owners: y you, l the Ninth Levy, t the Tithe House, f nobody. A place has a level (lv), the strength that holds it; yours are held by pilots and a small militia.
+// Owners: y you, l the Ninth Levy, t the Tithe House, f nobody, x the xenoids. A place has a level (lv), the strength that holds it; yours are held by pilots and a small militia.
 const Conq = (() => {
   // Kinds of place and the battle they give. mode: a skirmish mode; map: a fixed kind of map; nest: hold out against waves.
   const KIND = {
@@ -16,17 +16,37 @@ const Conq = (() => {
     { n: 'Vesk', at: [48, 23], sm: [50, 38], r: 30, p: [['North Mast', 'hill', 'arctic', 'f', 2], ['Pine Shelter', 'field', 'forest', 'f', 1], ['The Icebreaker', 'flag', 'arctic', 'f', 2], ['Vesk Battery', 'fort', 'arctic', 't', 3]] },
     { n: 'Low Candle', at: [62, 50], sm: [80, 54], r: 34, p: [['Lamp Street', 'field', 'city', 't', 3], ['The Bone Exchange', 'flag', 'necro', 't', 3], ['Candle Dam', 'core', 'city', 't', 3], ['Bell Hill', 'hill', 'necro', 'f', 2]] },
     { n: 'Pale Quarter', at: [76, 21], sm: [78, 25], r: 28, p: [['Mirror Field', 'hill', 'glass', 't', 4], ['Salt Bank', 'flag', 'salt', 't', 4], ['The Pane', 'fort', 'glass', 't', 5]] },
-    { n: 'Murr', at: [74, 78], sm: [82, 80], r: 32, p: [['The Soft Door', 'nest', 'fungal', 'f', 2], ['Nursery Hill', 'nest', 'hive', 'f', 3], ['Lantern Pit', 'field', 'fungal', 'f', 2], ['Old Camp', 'fort', 'hive', 'f', 3]] },
+    { n: 'Murr', at: [74, 73], sm: [82, 80], r: 32, p: [['The Soft Door', 'nest', 'fungal', 'x', 2], ['Nursery Hill', 'nest', 'hive', 'x', 3], ['Lantern Pit', 'field', 'fungal', 'f', 2], ['Old Camp', 'fort', 'hive', 'f', 3]] },
     { n: 'The Hulk', at: [91, 50], sm: [24, 18], r: 26, p: [['Bridge Deck', 'hill', 'orbit', 'l', 4], ['Reactor Nine', 'core', 'orbit', 'l', 4], ['The Spine', 'fort', 'orbit', 'l', 5]] }
   ], LANE = [[0, 1], [0, 2], [1, 3], [1, 2], [2, 4], [3, 4], [3, 5], [4, 6], [4, 5], [5, 7], [6, 7]];
   const P = W.flatMap((w, k) => w.p.map(([n, kind, bio, o, lv]) => ({ n, kind, bio, o, lv, w: k }))), N = P.length, GOAL = 20, TEAM = 3, TOP = 6;
-  const WHO = { y: 'You', l: 'The Ninth Levy', t: 'The Tithe House', f: 'Nobody' }, COL = { y: '#f0b94a', l: '#e2604c', t: '#58b0c4', f: '#b9b2a6' };
+  // What a planet gives to whoever holds all of it. Read with has(C, planet).
+  const GIFT = ['Repairs go twice as fast.', 'Mechs that fall in a lost battle of yours are dragged home, not left behind.', 'The forges send you one part every week.', 'You always know what the Tithe House is planning.', 'New pilots cost half the influence.', 'Rivals pay a toll: 25,000 credits a week.', 'Living xenoids cost half in the Hangar.', 'You can reach every planet from anywhere.'], TALLOW = 0, BRACK = 1, ORRIN = 2, VESK = 3, CANDLE = 4, PALE = 5, MURR = 6, HULK = 7;
+  const WHO = { y: 'You', l: 'The Ninth Levy', t: 'The Tithe House', f: 'Nobody', x: 'Xenoids' }, COL = { y: '#f0b94a', l: '#e2604c', t: '#58b0c4', f: '#b9b2a6', x: '#8fc45a' };
   const PALS = { l: ['#6a2420', '#b0a080', 'gRed'], t: ['#22505c', '#c8b070', 'gBlue'], f: ['#5e4432', '#77716a', 'gAmber'] };
   // What a level sends, in weights: light 1, medium 2, heavy 3, assault 4.5.
-  const POOL = { l: 'jackal templar harrow bastion gravemaker cathedral colossus', t: 'carrion wasp penitent mortis revenant arbiter leviathan', f: 'stray jackal flagellant templar penitent bastion' }, VAL = { L: 1, M: 2, H: 3, S: 4.5 }, BUD = [0, 1, 2, 3.5, 5.5, 8, 11];
-  const NAMES = 'Hob Carrow,Ines Orlo,Wick,Maro Teal,Old Dessa,Finch,Ruben Ash,Sal Verro,Nine-Toes,Cass Umber,Pit Lowell,Yara Stone,Brannock,Little Oke,Edda Crane,Quillon'.split(',');
-  const COST = { scout: 2, rush: 3, hire: 10, ask: 10, buy: 15 }, PRICE = { jackal: 220, templar: 520, bastion: 900, cathedral: 1700 }; // free play gives these four away
-  const price = id => PRICE[id] ?? CHASSIS[id].price;
+  const POOL = { l: 'jackal templar harrow bastion gravemaker cathedral colossus', t: 'carrion wasp penitent mortis revenant arbiter leviathan', f: 'stray jackal flagellant templar penitent bastion', x: 'stilt skulk lantern roc pede squatter tun glut' }, VAL = { L: 1, M: 2, H: 3, S: 4.5 }, BUD = [0, 1, 2, 3.5, 5.5, 8, 11], val = id => VAL[WC(CHASSIS[id])];
+  // Pilots. d: what the page says. arm, dmg, spd, cool, ammo: factors in battle; at: a factor on the odds by kind of place; on: the same by owner; no(o, how, kind, hp): why the order is refused, how is 'me', 'g' alone, 's' siege or 'd' guard.
+  const TRAIT = {
+    'Hob Carrow': { d: 'Hard to kill. Will not leave a fallen friend: if one goes down and the battle is lost, Hob stays there too.', arm: 1.2, stay: true },
+    'Ines Orlo': { d: 'The best shot in the sector. Will not attack a free town.', dmg: 1.18, no: (o, h) => h !== 'd' && o === 'f' && 'will not attack a free town' },
+    'Wick': { d: 'Very fast, and good with flags. Lies about ammunition and starts with less.', spd: 1.18, ammo: .65, at: { flag: 1.3 } },
+    'Maro Teal': { d: 'Knows walls: strong at fortresses, and a good besieger. Will not stand on an open hill.', at: { fort: 1.3 }, no: (o, h, k) => h !== 'd' && k === 'hill' && 'will not stand on an open hill' },
+    'Old Dessa': { d: 'Has seen it all and starts at skill 3. Heals slowly.', xp: 3, slow: 1 },
+    'Finch': { d: 'Light on the feet and thin on plate. Never goes anywhere alone.', spd: 1.2, arm: .92, no: (o, h) => (h === 'g' || h === 's') && 'never goes alone' },
+    'Ruben Ash': { d: 'Takes reactors apart for fun. Will not go near xenoids.', at: { core: 1.35 }, no: (o, h) => h !== 'd' && o === 'x' && 'will not go near xenoids' },
+    'Sal Verro': { d: 'Always finds money: 15,000 credits more for each win. Owes the Tithe House and will not attack it.', cash: 15000, no: (o, h) => h !== 'd' && o === 't' && 'owes the Tithe House' },
+    'Nine-Toes': { d: 'Gets hurt, but never dies. Nobody knows how.', luck: true, dmg: .96 },
+    'Cass Umber': { d: 'Hunts xenoids. Cannot sit still, so never guards a place.', on: { x: 1.4 }, no: (o, h) => (h === 'd' || h === 's') && 'cannot sit still' },
+    'Pit Lowell': { d: 'Slow, and very hard to move: worth half as much again as a guard.', spd: .9, guard: 1.5 },
+    'Yara Stone': { d: 'Keeps a cool reactor. Served in the Levy and will not attack it.', cool: 1.3, no: (o, h) => h !== 'd' && o === 'l' && 'will not attack old comrades' },
+    'Brannock': { d: 'Better than most at everything. Refuses to walk out in a mech below 60 percent.', arm: 1.08, dmg: 1.08, no: (o, h, k, hp) => h !== 'd' && hp < 60 && 'wants the mech repaired first' },
+    'Little Oke': { d: 'Learns twice as fast as anybody else.', learn: 2, arm: .95 },
+    'Edda Crane': { d: 'Repairs the mech at night: 20 percent more a week.', fix: 20 },
+    'Quillon': { d: 'Knows everybody: one influence more a week. Will not attack without you.', inf: 1, no: (o, h) => h === 'g' && 'will not attack without you' }
+  }, NAMES = Object.keys(TRAIT), TR = p => TRAIT[p.n] || {};
+  const COST = { scout: 2, rush: 3, hire: 10, ask: 10, buy: 15, truce: 15, free: 8 }, SIEGE = 3, PRICE = { jackal: 220, templar: 520, bastion: 900, cathedral: 1700 }; // free play gives these four away
+  const price = (id, C) => { const p = PRICE[id] ?? CHASSIS[id].price; return C && CHASSIS[id].flesh && has(C, MURR) ? Math.round(p / 20) * 10 : p; };
 
   // ----- strength and odds -----
   const T0 = {}; // about 2 for a stock Templar
@@ -34,60 +54,67 @@ const Conq = (() => {
   const odds = (a, b) => a <= 0 ? 0 : b <= 0 ? 1 : clamp(1 / (1 + (b / a) ** 5), .03, .97), pct = v => Math.round(v * 100) + '%';
   const at = (C, o) => { const L = []; for (let i = 0; i < N; i++) if (C.own[i] === o) L.push(i); return L; }, near = (a, b) => a === b || LANE.some(l => l.includes(a) && l.includes(b));
   // Places an owner can reach: on a planet where it holds something, or one lane further.
-  const reach = (C, o) => { const w = new Set(at(C, o).map(i => P[i].w)); return i => C.own[i] !== o && [...w].some(k => near(k, P[i].w)); };
+  const reach = (C, o) => { const w = new Set(at(C, o).map(i => P[i].w)); return i => C.own[i] !== o && (o === 'y' && has(C, HULK) || [...w].some(k => near(k, P[i].w))); };
+  // A truce binds both sides: neither attacks the other.
+  const peace = (C, o) => C.truce?.s === o, free_ = C => { const f = reach(C, 'y'); return i => f(i) && !peace(C, C.own[i]); };
   // The machines of a level, always the same for the same place, level and run.
   function squad(C, o, lv, key) {
     const L = [], ids = POOL[o].split(' '), max = lv > 4 ? 5 : lv > 2 ? 4 : 3; let b = BUD[clamp(lv, 1, TOP)], k = 0;
-    while (b >= 1 && L.length < max) { const left = max - L.length, ok = ids.filter(id => VAL[CHASSIS[id].cls] <= b && VAL[CHASSIS[id].cls] * left >= b * .8), q = ok.length ? ok : ids.filter(id => VAL[CHASSIS[id].cls] <= b); const id = q[hash(C.seed % 9973 + key * 31, lv * 7 + k++ * 13) * q.length | 0]; L.push({ id, o }); b -= VAL[CHASSIS[id].cls]; }
+    while (b >= 1 && L.length < max) { const left = max - L.length, ok = ids.filter(id => val(id) <= b && val(id) * left >= b * .8), q = ok.length ? ok : ids.filter(id => val(id) <= b); const id = q[hash(C.seed % 9973 + key * 31, lv * 7 + k++ * 13) * q.length | 0]; L.push({ id, o }); b -= val(id); }
     return L;
   }
   // Who waits at a place: its squad, and any mech of yours that was left there.
   function foes(C, i, plan) {
-    const o = plan ? plan.s : C.own[i], L = squad(C, o, plan ? plan.lv : C.lv[i], i + (plan ? 50 : 0)); if (plan) return L;
+    const o = plan ? plan.s : C.own[i], L = squad(C, o, plan ? plan.lv : C.lv[i], i + (plan ? 50 : 0)); if (plan || o === 'x') return L; // xenoids have no use for a mech
     C.cap.filter(c => c.at === i).slice(0, 2).forEach((c, k) => { const s = { id: c.id, lo: c.lo, cap: c, o }; if (L.length > 1 && k < L.length - 1) L[k] = s; else L.push(s); }); return L;
   }
-  const might = (L, d = DIFF.medium) => L.reduce((n, s) => n + power(s.id, s.lo || stock(s.id)), 0) * Math.sqrt(d.dmg * d.arm);
-  const guards = (C, i) => C.pil.filter(p => p.at === i && p.m && !p.out), mine = (S, L) => L.reduce((n, p) => n + power(p.m, S.mechs[p.m], C_(S).hp[p.m] ?? 100) * (1 + p.xp * .04), 0), C_ = S => S.conq;
+  const might = (L, d = DIFF.medium) => L.reduce((n, s) => n + power(s.id, s.lo || stock(s.id)) * (CHASSIS[s.id].flesh ? 1.12 : 1), 0) * Math.sqrt(d.dmg * d.arm);
+  const guards = (C, i) => C.pil.filter(p => p.at === i && p.m && !p.out), mine = (S, L, i = -1, how = '') => L.reduce((n, p) => { const q = TR(p); return n + power(p.m, S.mechs[p.m], C_(S).hp[p.m] ?? 100) * (1 + p.xp * .04) * Math.sqrt((q.arm || 1) * (q.dmg || 1)) * edge(C_(S), p, i) * (how === 'd' ? q.guard || 1 : 1); }, 0), C_ = S => S.conq;
   // People who live there take up arms: the longer a place is yours, the more of them, and most where the whole planet is.
   const MIL = [.5, 1.3, 2.4, 3.6], milMax = (C, i) => full(C, P[i].w) ? 3 : 2;
+  // A pilot's own strengths at a place, in the odds and in the battle; and why one refuses an order ('' if not).
+  const edge = (C, p, i) => i < 0 ? 1 : (TR(p).at?.[P[i].kind] || 1) * (TR(p).on?.[C.own[i]] || 1), sulks = (C, p, i, how) => TR(p).no?.(C.own[i], how, P[i].kind, C.hp[p.m] ?? 100) || '';
   const wall = i => P[i].kind === 'fort' ? 1.4 : 1;
   // Odds that a place of yours holds against a plan without you.
-  const holds = (S, i, pl) => odds((mine(S, guards(S.conq, i)) + MIL[S.conq.lv[i]]) * wall(i), might(foes(S.conq, i, pl), DIFF[S.conq.diff]));
-  const party = (S, i) => { const C = S.conq; return C.pil.filter(p => p.m && !p.out && (p.at === 'me' || p.at === i && C.own[i] === 'y')).slice(0, 3); };
-  const chance = (S, i, L) => { const C = S.conq; return odds(mine(S, party(S, i)) + power(S.act, S.mechs[S.act], C.hp[S.act] ?? 100) * 1.05, might(L, DIFF[C.diff])); };
+  const holds = (S, i, pl) => odds((mine(S, guards(S.conq, i), i, 'd') + MIL[S.conq.lv[i]]) * wall(i), might(foes(S.conq, i, pl), DIFF[S.conq.diff]));
+  const party = (S, i) => { const C = S.conq; return C.pil.filter(p => p.m && !p.out && (p.at === 'me' && !(C.own[i] !== 'y' && sulks(C, p, i, 'me')) || p.at === i && C.own[i] === 'y')).slice(0, 3); };
+  const chance = (S, i, L) => { const C = S.conq; return odds(mine(S, party(S, i), i) + power(S.act, S.mechs[S.act], C.hp[S.act] ?? 100) * 1.05, might(L, DIFF[C.diff])); };
 
   // ----- a run -----
   const start = diff => {
-    const C = { week: 1, diff, inf: 6, seed: Math.random() * 1e6 | 0, own: P.map(p => p.o).join(''), lv: P.map(p => p.lv), pil: [], hp: {}, cap: [], plan: [], rep: [], dead: [], met: 0, asked: false, scout: false, over: '', from: '', lost: 0, won: 0 };
+    const C = { week: 1, diff, inf: 6, seed: Math.random() * 1e6 | 0, own: P.map(p => p.o).join(''), lv: P.map(p => p.lv), pil: [], hp: {}, cap: [], held: [], truce: null, deals: 0, sg: {}, plan: [], rep: [], dead: [], met: 0, asked: false, scout: false, over: '', from: '', lost: 0, won: 0 };
     hire(C); hire(C); C.pil[0].m = 'jackal'; C.pil[0].at = 'me'; const m = {}; m.stray = { ...stock('stray'), paint: 5 }; m.jackal = { ...stock('jackal'), paint: 5 };
     C.prof = { cr: 320000, mechs: m, inv: {}, tk: [], act: 'stray', alt: {} }; C.rep = [['You are on the ground at the Landing Yard. Ines Orlo has no mech yet, and there is money for one.', 'y']]; schemes({ conq: C, mechs: m }); return C;
   };
-  function hire(C) { C.pil.push({ n: NAMES[C.met % NAMES.length], m: '', at: '', xp: 0, out: 0, wins: 0 }); C.met++; }
+  function hire(C) { const busy = n => C.pil.some(p => p.n === n) || C.held.some(p => p.n === n); while (NAMES.some(n => !busy(n)) && busy(NAMES[C.met % NAMES.length])) C.met++; const n = NAMES[C.met % NAMES.length]; C.pil.push({ n, m: '', at: '', xp: TRAIT[n].xp || 0, out: 0, wins: 0 }); C.met++; }
   // Puts right what the hangar may have changed: nobody shares a mech, nobody flies one that is gone.
   function tidy(S) {
     const C = S.conq, seen = new Set([S.act]); if (!Object.keys(S.mechs).length) { S.mechs.stray = { ...stock('stray'), paint: 5 }; S.act = 'stray'; delete C.hp.stray; C.rep.push(['There was nothing left to fly. The yard found you an old Stray.', 'y']); }
     if (!S.mechs[S.act]) { S.act = Object.keys(S.mechs).find(k => !C.pil.some(p => p.m === k)) || Object.keys(S.mechs)[0]; seen.add(S.act); }
-    for (const p of C.pil) { if (!S.mechs[p.m] || seen.has(p.m)) p.m = ''; else seen.add(p.m); if (!p.m || p.out || p.at !== 'me' && p.at !== '' && (goAt(p) >= 0 ? C.own[goAt(p)] === 'y' || !reach(C, 'y')(goAt(p)) : C.own[p.at] !== 'y')) p.at = ''; } if (C.pil.filter(p => p.at === 'me').length > 2) C.pil.filter(p => p.at === 'me').slice(2).forEach(p => p.at = '');
+    for (const p of C.pil) { if (!S.mechs[p.m] || seen.has(p.m)) p.m = ''; else seen.add(p.m); if (!p.m || p.out || p.at !== 'me' && p.at !== '' && (goAt(p) >= 0 ? !free_(C)(goAt(p)) || !!sulks(C, p, goAt(p), p.at[0]) : C.own[p.at] !== 'y' || !!sulks(C, p, p.at, 'd'))) p.at = ''; } if (C.pil.filter(p => p.at === 'me').length > 2) C.pil.filter(p => p.at === 'me').slice(2).forEach(p => p.at = '');
     for (const k in C.hp) if (!S.mechs[k]) delete C.hp[k]; for (const k in S.alt) if (!S.mechs[k]) delete S.alt[k];
   }
-  const full = (C, w) => P.every((p, i) => p.w !== w || C.own[i] === 'y');
+  const full = (C, w) => P.every((p, i) => p.w !== w || C.own[i] === 'y'), has = full;
+  // A captured pilot comes out: back to a free bunk, or home if there is none.
+  function unlock(C, q, t) { C.held.splice(C.held.indexOf(q), 1); if (C.pil.length < TEAM) { C.pil.push({ n: q.n, m: '', at: '', xp: q.xp, out: 0, wins: q.wins }); C.rep.push([t + '.', 'y']); } else { C.inf += 4; C.rep.push([t + ', but there is no bunk left. The family thanks you: 4 influence.', 'y']); } }
   // A place changes hands. Mechs of yours that were kept there come home if it is you who takes it.
   function take(S, i, o, lv = 0) {
     const C = S.conq; C.own = C.own.slice(0, i) + o + C.own.slice(i + 1); C.lv[i] = lv; for (const p of C.pil) if (p.at === i && o !== 'y') p.at = ''; if (o !== 'y') return;
     if (P[i].kind === 'fort') P.forEach((p, k) => { if (p.w === P[i].w && 'lt'.includes(C.own[k]) && C.lv[k] > 1) C.lv[k]--; }); // a fallen fortress shakes the rest of the planet
+    for (const q of C.held.filter(q => q.at === i)) unlock(C, q, `${q.n} was locked up at ${P[i].n} and is free again`);
     for (const c of C.cap.filter(c => c.at === i)) { C.cap.splice(C.cap.indexOf(c), 1); home(S, c); }
   }
   function home(S, c) { const C = S.conq, n = CHASSIS[c.id].name; if (S.mechs[c.id]) { for (const k of COMPS) for (const q of c.lo.items[k]) S.inv[q.id] = (S.inv[q.id] || 0) + 1; C.rep.push([`Your old ${n} is back. You have another one now, so its parts went to the store.`, 'y']); } else { S.mechs[c.id] = c.lo; C.hp[c.id] = 25; C.rep.push([`Your ${n} is back, with everything on it. It needs repairs.`, 'y']); } }
   // A mech of yours stays behind and serves whoever holds the place.
-  function leave(S, id, i) { const C = S.conq, lo = S.mechs[id]; if (!lo) return; delete S.mechs[id]; delete C.hp[id]; C.cap.push({ id, lo, at: i }); C.lost++; if (C.cap.length > 12) C.cap.shift(); C.rep.push([`Your ${CHASSIS[id].name} was left at ${P[i].n}. They will use it.`, 'bad']); }
-  function harm(C, p, risk, weeks) { if (Math.random() < risk) { C.dead.push([p.n, C.week, C.from]); C.pil.splice(C.pil.indexOf(p), 1); C.rep.push([`${p.n} is dead.`, 'bad']); } else { p.out = weeks; p.at = ''; C.rep.push([`${p.n} is hurt and out for ${weeks} weeks.`, 'bad']); } }
+  function leave(S, id, i) { const C = S.conq, lo = S.mechs[id]; if (!lo) return; delete S.mechs[id]; delete C.hp[id]; C.cap.push({ id, lo, at: i }); C.lost++; if (C.cap.length > 12) C.cap.shift(); C.rep.push([`Your ${CHASSIS[id].name} was left at ${P[i].n}. ${C.own[i] === 'x' ? 'It lies there until you take the place.' : 'They will use it.'}`, 'bad']); }
+  function harm(C, p, risk, weeks, by) { const T = TR(p); if (!T.luck && Math.random() < risk) { C.fell = [...(C.fell || []), [p.n, C.week, C.from]]; C.dead.push([p.n, C.week, C.from]); C.pil.splice(C.pil.indexOf(p), 1); C.rep.push([`${p.n} is dead.`, 'bad']); } else if (by && 'lt'.includes(by) && Math.random() < .25) { C.held.push({ n: p.n, xp: p.xp, wins: p.wins, by, at: P.findIndex(q => q.n === C.from) }); C.pil.splice(C.pil.indexOf(p), 1); C.rep.push([`${WHO[by]} took ${p.n} prisoner.`, 'bad']); } else { weeks += T.slow || 0; p.out = weeks; p.at = ''; C.rep.push([`${p.n} is hurt and out for ${weeks} weeks.`, 'bad']); } }
 
   // ----- the rivals -----
   // Each rival says at the end of a week what it does in the next one. The Levy goes for the leader and digs in; the Tithe House buys what nobody guards.
   function schemes(S) {
-    const C = S.conq, n = { y: at(C, 'y').length, l: at(C, 'l').length, t: at(C, 't').length }; C.plan = []; C.scout = false; C.asked = false;
+    const C = S.conq, n = { y: at(C, 'y').length, l: at(C, 'l').length, t: at(C, 't').length }; C.plan = []; C.scout = has(C, VESK); C.asked = false; brood(C);
     for (const s of ['l', 't']) {
-      if (!n[s]) continue; const can = reach(C, s), other = s === 'l' ? 't' : 'l', lead = n.y >= n[other] ? 'y' : other, lv = clamp(Math.floor((s === 'l' ? 1 : .6) + Math.min(C.week, 30) * .045 + n[s] * .13 + Math.random() * .8), 1, TOP), all = P.map((_, i) => i).filter(can);
+      if (!n[s]) continue; const can = reach(C, s), other = s === 'l' ? 't' : 'l', lead = n.y >= n[other] ? 'y' : other, lv = clamp(Math.floor((s === 'l' ? 1 : .6) + Math.min(C.week, 30) * .045 + n[s] * .13 + Math.random() * .8), 1, TOP), all = P.map((_, i) => i).filter(i => can(i) && !(C.own[i] === 'y' && peace(C, s)));
       const def = i => C.own[i] === 'y' ? MIL[C.lv[i]] * wall(i) : BUD[C.lv[i]] * wall(i), kin = i => at(C, s).filter(q => P[q].w === P[i].w).length;
       if (s === 't') { const buy = all.filter(i => C.own[i] === 'y' ? n.y > 3 : C.own[i] === 'f' && P[i].kind !== 'nest' && C.lv[i] < 4); if (buy.length && Math.random() < .35) { const i = buy.sort((a, b) => score(b) - score(a))[0]; C.plan.push({ s, at: i, buy: true, lv: 2 }); continue; } }
       const go = all.filter(i => (C.own[i] !== 'y' || n.y > 2 || C.week > 5) && BUD[lv] > def(i) * .9 && P[i].kind !== 'nest').sort((a, b) => score(b) - score(a))[0];
@@ -95,77 +122,102 @@ const Conq = (() => {
       function score(i) { return (C.own[i] === lead ? 1.6 : C.own[i] === 'f' ? .9 : .5) + kin(i) * .5 - def(i) * .18 + hash(C.seed + C.week, i) * .8; }
     }
   }
+  // Xenoids: from week eight on, every third week at least, a nest sends its young to a place next to it, whoever holds it. More nests, stronger broods. Everybody can see them coming.
+  function brood(C) {
+    const n = at(C, 'x').length; if (!n || C.week < 8 || n > 9 || (C.week + C.seed) % 3 && Math.random() > .1) return; const lv = clamp(Math.floor(2.2 + (C.week - 8) * .07 + n * .25 + Math.random() * .6), 1, 5), w = new Set(at(C, 'x').map(i => P[i].w));
+    const go = P.map((_, i) => i).filter(i => C.own[i] !== 'x' && (w.has(P[i].w) || reach(C, 'x')(i))).sort((a, b) => val_(a) - val_(b))[0]; if (go !== undefined) C.plan.push({ s: 'x', at: go, lv });
+    function val_(i) { return (C.own[i] === 'y' ? MIL[C.lv[i]] : BUD[C.lv[i]]) * wall(i) * .5 - (w.has(P[i].w) ? 1 : 0) + hash(C.seed + C.week * 3, i) * 1.5; }
+  }
   // Pilots sent out on their own ('g' and the place), by the odds the page showed.
-  const goAt = p => typeof p.at === 'string' && p.at[0] === 'g' ? +p.at.slice(1) : -1, squadOf = (C, i) => C.pil.filter(p => goAt(p) === i && p.m && !p.out), sent = (S, i) => odds(mine(S, squadOf(S.conq, i)), might(foes(S.conq, i), DIFF[S.conq.diff]));
+  const goAt = p => typeof p.at === 'string' && /^[gs]\d/.test(p.at) ? +p.at.slice(1) : -1, squadOf = (C, i, k = 'g') => C.pil.filter(p => p.at === k + i && p.m && !p.out), sent = (S, i) => odds(mine(S, squadOf(S.conq, i), i), might(foes(S.conq, i), DIFF[S.conq.diff]));
+  // A siege ('s' and a fortress): three weeks without a break and it opens its gates. Each week it loses a level and may try to break out; the odds that the ring holds.
+  const ring = (S, i) => clamp(.45 + .55 * odds(mine(S, squadOf(S.conq, i, 's'), i) * 1.5, might(foes(S.conq, i), DIFF[S.conq.diff])), .3, .97);
+  function sieges(S, fought) {
+    const C = S.conq; for (const k in C.sg) if (!squadOf(C, +k, 's').length || C.own[k] === 'y') delete C.sg[k];
+    for (const i of new Set(C.pil.filter(p => p.at[0] === 's').map(goAt))) {
+      const L = squadOf(C, i, 's'), who = L.map(p => p.n).join(' and '), v = L.length && ring(S, i); if (!L.length || i === fought || !free_(C)(i)) { L.forEach(p => p.at = ''); delete C.sg[i]; continue; } C.from = P[i].n;
+      if (Math.random() < v) { C.sg[i] = (C.sg[i] || 0) + 1; C.lv[i] = Math.max(1, C.lv[i] - 1); if (C.sg[i] < SIEGE) { C.rep.push([`${who} kept the ring around ${P[i].n} closed. Week ${C.sg[i]} of ${SIEGE}.`, 'y']); continue; } delete C.sg[i]; C.inf += 3; C.rep.push([`${P[i].n} opened its gates to ${who}. 3 influence.`, 'y']); take(S, i, 'y'); L.forEach(p => { p.at = sulks(C, p, i, 'd') ? '' : i; learn(p); }); }
+      else { delete C.sg[i]; C.rep.push([`They broke out of ${P[i].n}. The siege is over.`, 'bad']); for (const p of L) { C.hp[p.m] = Math.max(15, (C.hp[p.m] ?? 100) - 25 - Math.random() * 30 | 0); p.at = ''; if (Math.random() < .2) harm(C, p, .1, 2); } }
+    }
+  }
+  const learn = p => { p.xp = Math.min(5, p.xp + (TR(p).learn || 1)); p.wins++; };
   function raids(S, fought) {
-    const C = S.conq; for (const i of new Set(C.pil.map(goAt).filter(i => i >= 0))) {
-      const L = squadOf(C, i), who = L.map(p => p.n).join(' and '); if (!L.length || i === fought || !reach(C, 'y')(i)) { L.forEach(p => p.at = ''); continue; } const win = Math.random() < sent(S, i), lv = C.lv[i]; C.from = P[i].n;
-      if (win) { const pay = 20000 + 12000 * lv; S.cr += pay; C.inf += 2; C.rep.push([`${who} took ${P[i].n}: ${pay / 1000},000 credits and 2 influence.`, 'y']); } else { C.lv[i] = Math.max(1, lv - 1); C.rep.push([`${who} could not take ${P[i].n}.`, 'bad']); }
-      for (const p of L) { const d = Math.random(); if (d < (win ? .08 : .35)) { const id = p.m; if (win) C.hp[id] = 15; else { leave(S, id, i); p.m = ''; } harm(C, p, win ? .06 : .2, win ? 2 : 3); } else { C.hp[p.m] = Math.max(15, (C.hp[p.m] ?? 100) - (win ? 15 + d * 30 : 35 + d * 40) | 0); if (win) { p.xp = Math.min(5, p.xp + 1); p.wins++; } } }
-      if (win) { take(S, i, 'y'); L.forEach(p => { if (C.pil.includes(p) && !p.out) p.at = i; }); } else L.forEach(p => p.at = '');
+    const C = S.conq; for (const i of new Set(C.pil.filter(p => p.at[0] === 'g').map(goAt))) {
+      const L = squadOf(C, i), who = L.map(p => p.n).join(' and '); if (!L.length || i === fought || !free_(C)(i)) { L.forEach(p => p.at = ''); continue; } const o = C.own[i], win = Math.random() < sent(S, i), lv = C.lv[i]; C.from = P[i].n;
+      if (win) { const pay = 20000 + 12000 * lv + sum(L.map(p => TR(p).cash || 0)); S.cr += pay; C.inf += 2; C.rep.push([`${who} took ${P[i].n}: ${pay / 1000},000 credits and 2 influence.`, 'y']); } else { C.lv[i] = Math.max(1, lv - 1); C.rep.push([`${who} could not take ${P[i].n}.`, 'bad']); }
+      for (const p of L) { const d = Math.random(); if (d < (win ? .08 : .35)) { const id = p.m; if (win) C.hp[id] = 15; else { leave(S, id, i); p.m = ''; } harm(C, p, win ? .06 : .2, win ? 2 : 3, win ? '' : o); } else { C.hp[p.m] = Math.max(15, (C.hp[p.m] ?? 100) - (win ? 15 + d * 30 : 35 + d * 40) | 0); if (win) learn(p); } }
+      if (win) { take(S, i, 'y'); L.forEach(p => { if (C.pil.includes(p) && !p.out) p.at = sulks(C, p, i, 'd') ? '' : i; }); } else L.forEach(p => p.at = '');
     }
   }
   // The week ends: plans happen, places pay, mechs are repaired. fought: the place of your battle, where nobody else moves in.
   function turn(S, fought = -1) {
-    const C = S.conq, say = (t, k = '') => C.rep.push([t, k]); raids(S, fought);
+    const C = S.conq, say = (t, k = '') => C.rep.push([t, k]); for (const p of C.pil) p.used = p.at !== ''; sieges(S, fought); raids(S, fought);
     for (const pl of C.plan) {
-      const i = pl.at, who = WHO[pl.s]; if (i === fought) continue; if (i < 0 || C.own[i] === pl.s || !reach(C, pl.s)(i)) { const L = at(C, pl.s).filter(q => C.lv[q] < 4); if (L.length) { const q = L.sort((a, b) => C.lv[a] - C.lv[b])[0]; C.lv[q]++; } continue; }
-      const o = C.own[i], n = P[i].n; C.from = n;
+      const i = pl.at, who = WHO[pl.s]; if (i === fought) continue; if (i < 0 || C.own[i] === pl.s || !reach(C, pl.s)(i)) { const L = at(C, pl.s).filter(q => C.lv[q] < 4 && !C.sg[q]); if (L.length) { const q = L.sort((a, b) => C.lv[a] - C.lv[b])[0]; C.lv[q]++; } continue; }
+      const o = C.own[i], n = P[i].n; if (o === 'y' && peace(C, pl.s)) continue; C.from = n;
       if (pl.buy) { if (o === 'y' && guards(C, i).length) { say(`${who} made an offer for ${n}. Your guard sent them away.`); continue; } take(S, i, pl.s, pl.lv); if (o === 'y') C.inf = Math.max(0, C.inf - 3); say(o === 'y' ? `${who} bought ${n}. Nobody was guarding it.` : `${who} bought ${n}.`, o === 'y' ? 'bad' : ''); continue; }
       if (o === 'y') {
         const L = guards(C, i), v = holds(S, i, pl), ok = Math.random() < v; if (ok) { C.inf += 1; say(`${n} held against ${who}${L.length ? ', thanks to ' + L.map(p => p.n).join(' and ') : ''}.`, 'y'); } else { say(`${who} took ${n}.`, 'bad'); C.inf = Math.max(0, C.inf - 3); }
-        for (const p of L) { const d = Math.random(); if (ok) { p.xp = Math.min(5, p.xp + 1); p.wins++; } if (d < (ok ? .08 : .45)) { const id = p.m; if (!ok) leave(S, id, i); else C.hp[id] = 15; p.m = ok ? id : ''; harm(C, p, ok ? .05 : .2, ok ? 2 : 3); } else C.hp[p.m] = Math.max(15, (C.hp[p.m] ?? 100) - (ok ? 15 + d * 25 : 35 + d * 30) | 0); }
+        for (const p of L) { const d = Math.random(); if (ok) learn(p); if (d < (ok ? .08 : .45)) { const id = p.m; if (!ok) leave(S, id, i); else C.hp[id] = 15; p.m = ok ? id : ''; harm(C, p, ok ? .05 : .2, ok ? 2 : 3, ok ? '' : pl.s); } else C.hp[p.m] = Math.max(15, (C.hp[p.m] ?? 100) - (ok ? 15 + d * 25 : 35 + d * 30) | 0); }
         if (!ok) take(S, i, pl.s, Math.max(1, pl.lv - 1));
       } else { const ok = Math.random() < odds(BUD[pl.lv], BUD[C.lv[i]] * wall(i)); if (ok) { take(S, i, pl.s, Math.max(1, pl.lv - 1)); say(`${who} took ${n}${o === 'f' ? '' : ' from ' + WHO[o]}.`); } else { C.lv[i] = Math.max(1, C.lv[i] - 1); say(`${who} attacked ${n} and was beaten back.`); } }
     }
-    const L = at(C, 'y'), W_ = W.map((_, k) => k).filter(k => full(C, k)), pay = L.length * 9000; S.cr += pay; C.inf += W_.length * 3; say(`${L.length} place${L.length === 1 ? '' : 's'} paid ${(pay / 1000)},000 credits${W_.length ? ` and ${W_.length * 3} influence` : ''}.`);
-    for (const k in S.mechs) { const used = k === S.act && fought >= 0 || C.pil.some(p => p.m === k && p.at !== ''); C.hp[k] = Math.min(100, (C.hp[k] ?? 100) + (used ? 20 : 45)); }
-    for (const p of C.pil) if (p.out && !--p.out) say(`${p.n} is back on duty.`, 'y');
-    C.week++; for (let i = 0; i < N; i++) if (C.own[i] === 'y' && (C.week + i) % 2 && C.lv[i] < milMax(C, i)) C.lv[i]++; for (let i = 0; i < N; i++) if (C.own[i] === 'f' && C.lv[i] < 4 && C.week % 9 === 0) C.lv[i]++; for (const s of ['l', 't']) if (C.week % 4 === 0) for (const q of at(C, s)) if (C.lv[q] < Math.min(4, 2 + C.week / 14)) C.lv[q]++;
+    const L = at(C, 'y'), W_ = W.map((_, k) => k).filter(k => full(C, k)), pay = L.length * 9000; S.cr += pay; const friends = sum(C.pil.map(p => TR(p).inf || 0)); C.inf += W_.length * 3 + friends; say(`${L.length} place${L.length === 1 ? '' : 's'} paid ${(pay / 1000)},000 credits${W_.length || friends ? ` and ${W_.length * 3 + friends} influence` : ''}.`);
+    if (has(C, PALE)) { S.cr += 25000; say('Tolls from the Pale Quarter: 25,000 credits.', 'y'); }
+    if (has(C, ORRIN)) { const L = Object.values(ITEMS).filter(t => t.cls !== '-' && t.type !== 'N' && t.cost && t.cost <= 160 && !/^[AN]$/.test(t.cls)), t = pick(L); S.inv[t.id] = (S.inv[t.id] || 0) + 1; say(`Orrin's forges sent a part: ${t.name}.`, 'y'); }
+    if (C.truce && !--C.truce.w) { say(`The truce with ${WHO[C.truce.s]} is over.`, 'bad'); C.truce = null; }
+    for (const k in S.mechs) { const used = k === S.act && fought >= 0 || C.pil.some(p => p.m === k && (p.at !== '' || p.used)), T = TR(C.pil.find(p => p.m === k) || {}); C.hp[k] = Math.min(100, (C.hp[k] ?? 100) + (used ? 20 : 45) * (has(C, TALLOW) ? 2 : 1) + (T.fix || 0)); }
+    for (const p of C.pil) delete p.used; for (const p of C.pil) if (p.out && !--p.out) say(`${p.n} is back on duty.`, 'y');
+    C.week++; for (let i = 0; i < N; i++) if (C.own[i] === 'y' && (C.week + i) % 2 && C.lv[i] < milMax(C, i)) C.lv[i]++; for (let i = 0; i < N; i++) if (C.own[i] === 'f' && C.lv[i] < 4 && C.week % 9 === 0) C.lv[i]++; for (const s of ['l', 't']) if (C.week % 4 === 0) for (const q of at(C, s)) if (C.lv[q] < Math.min(4, 2 + C.week / 14)) C.lv[q]++; if (C.week > 8 && C.week % 5 === 0) for (const q of at(C, 'x')) if (C.lv[q] < 4) C.lv[q]++;
     tidy(S); ended(C); if (!C.over) schemes(S);
   }
   const ended = C => { const n = at(C, 'y').length; if (n >= GOAL) C.over = 'win'; else if (!n) C.over = 'loss'; return C.over; };
   // After your battle. men: what is left of each of yours: { p pilot or null, id, hp 0 to 100, dead }. caught: kept mechs of yours that were destroyed.
   function fought(S, i, plan, win, men, more, caught = []) {
-    const C = S.conq, n = P[i].n; C.rep = []; C.from = n; const lv = plan ? plan.lv : C.lv[i];
-    if (win) { C.won++; const g = (plan ? 2 : 4) + (more ? 2 : 0), pay = 60000 + 32000 * lv; C.inf += g; S.cr += pay; if (!plan) take(S, i, 'y'); C.rep.unshift([`${plan ? n + ' is safe' : 'You took ' + n}. ${pay / 1000},000 credits and ${g} influence${more ? ', two of it because they were more than you' : ''}.`, 'y']); }
+    const C = S.conq, n = P[i].n; C.rep = []; C.from = n; const foe = plan ? plan.s : C.own[i], home_ = has(C, BRACK), lost = !win && men.some(m => m.dead); for (const m of men) if (lost && m.p && TR(m.p).stay && !m.dead) { m.dead = true; C.rep.push([`${m.p.n} would not leave a fallen friend.`, 'bad']); } const lv = plan ? plan.lv : C.lv[i];
+    if (win) { C.won++; const g = (plan ? 2 : 4) + (more ? 2 : 0), pay = 60000 + 32000 * lv + sum(men.map(m => m.p && TR(m.p).cash || 0)); C.inf += g; S.cr += pay; if (!plan) take(S, i, 'y'); C.rep.unshift([`${plan ? n + ' is safe' : 'You took ' + n}. ${pay / 1000},000 credits and ${g} influence${more ? ', two of it because they were more than you' : ''}.`, 'y']); }
     else { S.cr += 15000; if (plan) { C.inf = Math.max(0, C.inf - 3); C.rep.push([`${WHO[plan.s]} took ${n}.`, 'bad']); } else { C.lv[i] = Math.max(1, C.lv[i] - 1); C.rep.push([`The attack on ${n} failed. They are weaker now.`, 'bad']); } for (const c of caught) if (C.cap.includes(c)) { C.cap.splice(C.cap.indexOf(c), 1); C.rep.push([`Your old ${CHASSIS[c.id].name} was destroyed in the fight.`, '']); } }
-    for (const m of men) { if (!m.dead) { C.hp[m.id] = Math.max(15, Math.round(m.hp)); if (m.p) { m.p.xp = Math.min(5, m.p.xp + (win ? 1 : 0)); if (win) m.p.wins++; } continue; } if (win) C.hp[m.id] = 15; else leave(S, m.id, i); if (m.p) { if (!win) m.p.m = ''; harm(C, m.p, win ? .08 : .22, win ? 2 : 3); } }
+    for (const m of men) { if (!m.dead) { C.hp[m.id] = Math.max(15, Math.round(m.hp)); if (m.p) { if (win) learn(m.p); } continue; } if (win || home_) C.hp[m.id] = 15; else leave(S, m.id, i); if (m.p) { if (!win && !home_) m.p.m = ''; harm(C, m.p, win ? .08 : .22, win ? 2 : 3, win ? '' : foe); } }
     if (!win && plan) take(S, i, plan.s, Math.max(1, plan.lv - 1)); tidy(S); turn(S, i);
   }
   const rest = S => { const C = S.conq; C.rep = []; for (const k in S.mechs) C.hp[k] = Math.min(100, (C.hp[k] ?? 100) + 20); turn(S); };
 
   // ----- influence -----
-  const alone = (C, i) => 'lt'.includes(C.own[i]) && P.every((p, k) => p.w !== P[i].w || k === i || C.own[k] === 'y'), askCost = (C, i) => COST.ask + 2 * C.lv[i];
+  const alone = (C, i) => 'lt'.includes(C.own[i]) && P.every((p, k) => p.w !== P[i].w || k === i || C.own[k] === 'y'), askCost = (C, i) => COST.ask + 2 * C.lv[i], fee = C => has(C, CANDLE) ? COST.hire / 2 : COST.hire, bond = C => COST.truce + 5 * C.deals; // each truce costs 5 more than the last
   const act = {
+    truce: (S, o) => { const C = S.conq; if (C.truce || !'lt'.includes(o) || !at(C, o).length || C.inf < bond(C)) return false; C.inf -= bond(C); C.deals++; C.truce = { s: o, w: 3 }; for (const p of C.plan) if (p.s === o && p.at >= 0 && C.own[p.at] === 'y') { p.at = -1; delete p.buy; } return true; },
+    ransom: (S, k) => { const C = S.conq, q = C.held[k]; if (!q || C.inf < COST.free || C.pil.length >= TEAM) return false; C.inf -= COST.free; unlock(C, q, `${q.n} is back`); return true; },
     scout: S => { const C = S.conq; if (C.scout || C.inf < COST.scout) return false; C.inf -= COST.scout; C.scout = true; return true; },
-    hire: S => { const C = S.conq; if (C.pil.length >= TEAM || C.inf < COST.hire) return false; C.inf -= COST.hire; hire(C); C.rep.push([`${C.pil.at(-1).n} joined the team.`, 'y']); return true; },
+    hire: S => { const C = S.conq; if (C.pil.length >= TEAM || C.inf < fee(C)) return false; C.inf -= fee(C); hire(C); C.rep.push([`${C.pil.at(-1).n} joined the team.`, 'y']); return true; },
     rush: (S, id) => { const C = S.conq; if (C.inf < COST.rush || !S.mechs[id] || (C.hp[id] ?? 100) >= 100) return false; C.inf -= COST.rush; C.hp[id] = 100; return true; },
-    ask: (S, i) => { const C = S.conq, buy = alone(C, i), c = buy ? COST.buy : askCost(C, i); if (C.asked || C.inf < c || !reach(C, 'y')(i) || !buy && (C.own[i] !== 'f' || P[i].kind === 'nest')) return false; C.inf -= c; C.asked = true; take(S, i, 'y'); C.rep.push([buy ? `${P[i].n} was cut off, and its owner sold it to you.` : `${P[i].n} joined you without a fight.`, 'y']); ended(C); return true; }
+    ask: (S, i) => { const C = S.conq, buy = alone(C, i), c = buy ? COST.buy : askCost(C, i); if (C.asked || C.inf < c || !free_(C)(i) || !buy && (C.own[i] !== 'f' || P[i].kind === 'nest')) return false; C.inf -= c; C.asked = true; take(S, i, 'y'); C.rep.push([buy ? `${P[i].n} was cut off, and its owner sold it to you.` : `${P[i].n} joined you without a fight.`, 'y']); ended(C); return true; }
   };
   // The battle for a place: everything Battle needs apart from the profile.
   function fight(S, i, plan) {
     const C = S.conq, p = P[i], K = KIND[p.kind], L = p.kind === 'nest' ? [] : foes(C, i, plan), pals = party(S, i), MP = ['open', 'canyon', 'cross', 'maze', 'isle', 'pit', 'ring'], wx = BIOMES[p.bio].wx.split(' ');
-    return { cq: { i, plan }, biome: p.bio, map: p.kind === 'nest' ? 'open' : K.map && !plan ? K.map : MP[hash(C.seed + i, C.week) * MP.length | 0], weather: wx[hash(C.seed + i * 3, C.week + 5) * wx.length | 0], diff: C.diff, mode: K.mode || '', lives: 1, hp: C.hp[S.act] ?? 100,
-      slots: [...pals.map(q => ({ ally: true, id: q.m, lo: S.mechs[q.m], name: q.n, hp: C.hp[q.m] ?? 100, pil: q, k: 1 + q.xp * .04 })), ...L.map(s => ({ ally: false, id: s.id, lo: s.lo, pal: s.cap ? palOf(PALS[s.o][0], paintHex(s.lo.paint), PALS[s.o][2]) : palOf(...PALS[s.o]), name: s.cap ? 'Your old ' + CHASSIS[s.id].name : '', cap: s.cap }))] };
+    return { cq: { i, plan }, biome: p.bio, map: p.kind === 'nest' ? 'open' : K.map && !plan ? K.map : MP[hash(C.seed + i, C.week) * MP.length | 0], weather: wx[hash(C.seed + i * 3, C.week + 5) * wx.length | 0], diff: C.diff, mode: (plan ? plan.s : C.own[i]) === 'x' ? '' : K.mode || '', lives: 1, hp: C.hp[S.act] ?? 100,
+      slots: [...pals.map(q => ({ ally: true, id: q.m, lo: S.mechs[q.m], name: q.n, hp: C.hp[q.m] ?? 100, pil: q, k: (1 + q.xp * .04) * (TR(q).dmg || 1) * edge(C, q, i), tr: TR(q) })), ...L.map(s => ({ ally: false, id: s.id, lo: s.lo, pal: s.cap ? palOf(PALS[s.o][0], paintHex(s.lo.paint), PALS[s.o][2]) : PALS[s.o] ? palOf(...PALS[s.o]) : undefined, name: s.cap ? 'Your old ' + CHASSIS[s.id].name : '', cap: s.cap }))] };
   }
   const paintHex = p => Array.isArray(p) ? p[0] : (PAINTS[p] || PAINTS[0])[1];
 
   // ----- save -----
+  const wall_ = (r, num) => (Array.isArray(r) ? r : []).slice(-24).filter(Array.isArray).map(q => [String(q[0] ?? '').slice(0, 20).replace(/[<>&]/g, ''), num(q[1], 1, 1, 9999) | 0, String(q[2] ?? '').slice(0, 30).replace(/[<>&]/g, '')]);
   function clean(r, num, lo) {
-    if (!r || typeof r !== 'object' || typeof r.own !== 'string' || r.own.length !== N || /[^yltf]/.test(r.own) || !DIFF[r.diff]) return null; const A = v => Array.isArray(v) ? v : [], id = v => typeof v === 'string' && Object.hasOwn(CHASSIS, v) ? v : '', txt = (v, n = 160) => String(v ?? '').slice(0, n).replace(/[<>&]/g, ''), idx = v => Number.isInteger(v) && v >= 0 && v < N;
-    const C = { week: num(r.week, 1, 1, 9999) | 0, diff: r.diff, inf: num(r.inf, 0, 0, 9999) | 0, seed: num(r.seed, 1, 0, 1e6) | 0, own: r.own, lv: P.map((p, i) => num(A(r.lv)[i], p.lv, 0, TOP) | 0), hp: {}, met: num(r.met, 2, 0, 9999) | 0, asked: !!r.asked, scout: !!r.scout, over: ['win', 'loss'].includes(r.over) ? r.over : '', told: !!r.told, from: '', lost: num(r.lost, 0, 0, 9999) | 0, won: num(r.won, 0, 0, 9999) | 0 };
+    if (!r || typeof r !== 'object' || typeof r.own !== 'string' || r.own.length !== N || /[^yltfx]/.test(r.own) || !DIFF[r.diff]) return null; const A = v => Array.isArray(v) ? v : [], id = v => typeof v === 'string' && Object.hasOwn(CHASSIS, v) ? v : '', txt = (v, n = 160) => String(v ?? '').slice(0, n).replace(/[<>&]/g, ''), idx = v => Number.isInteger(v) && v >= 0 && v < N;
+    const C = { week: num(r.week, 1, 1, 9999) | 0, diff: r.diff, inf: num(r.inf, 0, 0, 9999) | 0, seed: num(r.seed, 1, 0, 1e6) | 0, own: r.own, lv: P.map((p, i) => num(A(r.lv)[i], p.lv, 0, TOP) | 0), hp: {}, met: num(r.met, 2, 0, 9999) | 0, held: [], truce: r.truce && ['l', 't'].includes(r.truce.s) ? { s: r.truce.s, w: num(r.truce.w, 1, 1, 3) | 0 } : null, deals: num(r.deals, 0, 0, 999) | 0, sg: {}, asked: !!r.asked, scout: !!r.scout, over: ['win', 'loss'].includes(r.over) ? r.over : '', told: !!r.told, from: '', lost: num(r.lost, 0, 0, 9999) | 0, won: num(r.won, 0, 0, 9999) | 0 };
+    C.own = [...C.own].map((o, i) => o === 'f' && P[i].o === 'x' ? 'x' : o).join(''); // runs from before the xenoids were a side
+    for (const k in r.sg || {}) if (idx(+k)) C.sg[k] = num(r.sg[k], 0, 0, SIEGE - 1) | 0; C.held = A(r.held).slice(0, 12).filter(q => q && ['l', 't'].includes(q.by)).map(q => ({ n: txt(q.n, 20) || 'Pilot', xp: num(q.xp, 0, 0, 5) | 0, wins: num(q.wins, 0, 0, 9999) | 0, by: q.by, at: idx(q.at) ? q.at : -1 }));
     for (let i = 0; i < N; i++) if (C.own[i] !== 'y' && !C.lv[i]) C.lv[i] = 1; for (const k in r.hp || {}) if (id(k)) C.hp[k] = num(r.hp[k], 100, 15, 100) | 0;
-    C.pil = A(r.pil).slice(0, TEAM).filter(p => p && typeof p === 'object').map(p => ({ n: txt(p.n, 20) || 'Pilot', m: id(p.m), at: p.at === 'me' || idx(p.at) || typeof p.at === 'string' && /^g\d+$/.test(p.at) && idx(+p.at.slice(1)) ? p.at : '', xp: num(p.xp, 0, 0, 5) | 0, out: num(p.out, 0, 0, 9) | 0, wins: num(p.wins, 0, 0, 9999) | 0 }));
+    C.pil = A(r.pil).slice(0, TEAM).filter(p => p && typeof p === 'object').map(p => ({ n: txt(p.n, 20) || 'Pilot', m: id(p.m), at: p.at === 'me' || idx(p.at) || typeof p.at === 'string' && /^[gs]\d+$/.test(p.at) && idx(+p.at.slice(1)) ? p.at : '', xp: num(p.xp, 0, 0, 5) | 0, out: num(p.out, 0, 0, 9) | 0, wins: num(p.wins, 0, 0, 9999) | 0 }));
     C.cap = A(r.cap).slice(0, 12).filter(c => c && id(c.id) && idx(c.at) && c.lo?.items && !CHASSIS[c.id].npc).map(c => ({ id: c.id, at: c.at, lo: lo(CHASSIS[c.id], c.lo) }));
-    C.plan = A(r.plan).slice(0, 2).filter(p => p && 'lt'.includes(p.s) && p.s && (p.at === -1 || idx(p.at))).map(p => ({ s: p.s, at: p.at, lv: num(p.lv, 1, 1, TOP) | 0, ...(p.buy ? { buy: true } : {}) }));
+    C.plan = A(r.plan).slice(0, 3).filter(p => p && ['l', 't', 'x'].includes(p.s) && (p.at === -1 || idx(p.at))).map(p => ({ s: p.s, at: p.at, lv: num(p.lv, 1, 1, TOP) | 0, ...(p.buy ? { buy: true } : {}) }));
     C.rep = A(r.rep).slice(0, 14).filter(Array.isArray).map(q => [txt(q[0]), ['y', 'bad'].includes(q[1]) ? q[1] : '']); C.dead = A(r.dead).slice(-40).filter(Array.isArray).map(q => [txt(q[0], 20), num(q[1], 1, 1, 9999) | 0, txt(q[2], 30)]); return C;
   }
   // ----- in battle -----
   // Names, wear and skill of everybody in a Conquest battle, right after they are put down.
   function crew(B) {
     const wear = (m, hp) => { const h = hp / 100; for (const c of COMPS) { m.arn[c] *= h; m.str[c] *= Math.max(h, .6); } }; wear(B.me, B.cfg.hp); B.crew = [{ m: B.me, s: null }];
-    [...B.cfg.slots.filter(s => s.ally), ...B.cfg.slots.filter(s => !s.ally)].forEach((s, i) => { const m = B.mechs[i + 1]; if (s.name) m.name = s.name; if (s.hp) wear(m, s.hp); if (s.k) m.dm *= s.k; if (s.cap) m.kept = true; if (s.ally || s.cap) B.crew.push({ m, s }); });
+    [...B.cfg.slots.filter(s => s.ally), ...B.cfg.slots.filter(s => !s.ally)].forEach((s, i) => { const m = B.mechs[i + 1]; if (s.name) m.name = s.name; if (s.hp) wear(m, s.hp); if (s.k) m.dm *= s.k; const T = s.tr; if (T) { for (const c of COMPS) { m.arn[c] *= T.arm || 1; m.arx[c] *= T.arm || 1; } m.st.speed *= T.spd || 1; m.st.diss *= T.cool || 1; if (T.ammo) for (const k of ['B', 'M']) m.ammo[k] = m.ammo[k] * T.ammo | 0; } if (s.cap) m.kept = true; if (s.ally || s.cap) B.crew.push({ m, s }); });
   }
   const left = m => 100 * sum(COMPS.map(c => Math.max(0, m.arn[c]) + Math.max(0, m.str[c]))) / sum(COMPS.map(c => m.arx[c] + m.stx[c]));
   // Four waves of Last Stand, starting later the stronger the nest is.
@@ -175,31 +227,31 @@ const Conq = (() => {
   let sel = 0; const mechs = L => { const n = {}; for (const s of L) { const k = s.cap ? 'your old ' + CHASSIS[s.id].name : CHASSIS[s.id].name; n[k] = (n[k] || 0) + 1; } return Object.entries(n).map(([k, c]) => (c > 1 ? c + ' x ' : '') + k).join(', '); };
   const sq = o => `<i class="sq" style="background:${COL[o]}"></i>`, bar = v => `<span class="hpb" title="Condition ${v}%"><i style="width:${v}%;background:${v < 40 ? '#e2604c' : v < 75 ? '#f0b94a' : '#8fb86a'}"></i></span>`;
   function place(S, i) {
-    const C = S.conq, p = P[i], o = C.own[i], can = reach(C, 'y')(i), pl = C.plan.find(q => q.at === i && (q.s === 'l' || C.scout)), G = guards(C, i), up = C.pil.filter(q => q.at === i); let t = '', b = '';
+    const C = S.conq, p = P[i], o = C.own[i], can = reach(C, 'y')(i), pl = C.plan.find(q => q.at === i && (q.s !== 't' || C.scout)), G = guards(C, i), up = C.pil.filter(q => q.at === i); let t = '', b = '';
     if (o === 'y') {
       t = up.length ? 'Guarded by ' + up.map(q => q.n).join(' and ') + '.' : 'No pilot is guarding it.'; t += ` Militia ${C.lv[i]} of 3.`;
-      if (pl) { t += pl.buy ? ` <b class="hot">The Tithe House wants to buy it.</b> A guard would stop that.` : ` <b class="hot">${WHO[pl.s]} attacks this week</b> with ${mechs(foes(C, i, pl))}. Without you it holds at ${pct(holds(S, i, pl))}.`; if (!pl.buy) b = `<button class="go" data-a="cqgo" data-v="${i}">Defend, about ${pct(chance(S, i, foes(C, i, pl)))}</button>`; }
+      if (pl) { t += pl.buy ? ` <b class="hot">The Tithe House wants to buy it.</b> A guard would stop that.` : ` <b class="hot">${WHO[pl.s]} attack${pl.s === 'x' ? '' : 's'} this week</b> with ${mechs(foes(C, i, pl))}. Without you it holds at ${pct(holds(S, i, pl))}.`; if (!pl.buy) b = `<button class="go" data-a="cqgo" data-v="${i}">Defend, about ${pct(chance(S, i, foes(C, i, pl)))}</button>`; }
     } else {
-      const L = p.kind === 'nest' ? [] : foes(C, i), buy = alone(C, i), c = buy ? COST.buy : askCost(C, i);
-      t = (p.kind === 'nest' ? `Xenoids. ${KIND.nest.d}` : `${mechs(L)}.`) + (pl ? ` ${WHO[pl.s]} is going there this week.` : '') + (squadOf(C, i).length ? ` ${squadOf(C, i).map(q => q.n).join(' and ')} will attack it.` : '');
-      if (!can) t += ' <span class="dim">Out of reach.</span>'; else { b = `<button class="go" data-a="cqgo" data-v="${i}">Attack${L.length ? ', about ' + pct(chance(S, i, L)) : ''}</button>`; if (buy || o === 'f' && p.kind !== 'nest') b += `<button data-a="cqask" data-v="${i}" ${C.asked || C.inf < c ? 'disabled' : ''}>${buy ? 'Buy it' : 'Ask to join'}, ${c} influence</button>`; }
+      const no = C.pil.filter(q => q.m && !q.out && q.at === 'me' && sulks(C, q, i, 'me')), L = p.kind === 'nest' ? [] : foes(C, i), buy = alone(C, i), c = buy ? COST.buy : askCost(C, i);
+      t = (p.kind === 'nest' ? `Xenoids. ${KIND.nest.d}` : `${mechs(L)}.`) + (pl ? ` ${WHO[pl.s]} ${pl.s === 'x' ? 'are' : 'is'} going there this week.` : '') + (squadOf(C, i).length ? ` ${squadOf(C, i).map(q => q.n).join(' and ')} will attack it.` : '') + (squadOf(C, i, 's').length ? ` ${squadOf(C, i, 's').map(q => q.n).join(' and ')} besieg${squadOf(C, i, 's').length > 1 ? 'e' : 'es'} it, week ${(C.sg[i] || 0) + 1} of ${SIEGE}.` : '') + C.held.filter(q => q.at === i).map(q => ` <b class="brass">${q.n} is locked up here.</b>`).join('');
+      if (!can) t += ' <span class="dim">Out of reach.</span>'; else if (peace(C, o)) t += ' <span class="dim">You have a truce with them.</span>'; else { t += no.map(q => ` ${q.n} stays behind: ${sulks(C, q, i, 'me')}.`).join(''); b = `<button class="go" data-a="cqgo" data-v="${i}">Attack${L.length ? ', about ' + pct(chance(S, i, L)) : ''}</button>`; if (buy || o === 'f' && p.kind !== 'nest') b += `<button data-a="cqask" data-v="${i}" ${C.asked || C.inf < c ? 'disabled' : ''}>${buy ? 'Buy it' : 'Ask to join'}, ${c} influence</button>`; }
     }
     return `<div class="cqp"><h3>${sq(o)}${p.n}</h3><p class="dim">${KIND[p.kind].n}, ${BIOMES[p.bio].name}. ${WHO[o]}${o === 'y' ? '' : `, strength ${C.lv[i]}`}.</p><p>${t}</p>${b ? `<div class="row">${b}</div>` : ''}</div>`;
   }
   function team(S) {
     const C = S.conq, hp = k => C.hp[k] ?? 100, Y = at(C, 'y'), opt = (v, n, on) => `<option value="${v}" ${on ? 'selected' : ''}>${n}</option>`, fix = k => k && hp(k) < 100 ? `<button data-a="cqrush" data-v="${k}" ${C.inf < COST.rush ? 'disabled' : ''} aria-label="Repair the ${CHASSIS[k].name} now for ${COST.rush} influence">Repair now, ${COST.rush}</button>` : '';
     const mech = (cur, who) => Object.keys(S.mechs).map(k => { const p = C.pil.find(q => q.m === k), by = k === S.act ? 'you' : p?.n; return opt(k, `${CHASSIS[k].name} ${hp(k)}%${by && k !== cur ? ', ' + by : ''}`, k === cur); }).join('');
-    return `<div class="cqm"><h3>You</h3><label>Mech<select id="cqme" data-a="cqme">${mech(S.act)}</select></label>${bar(hp(S.act))}<div class="row">${fix(S.act)}</div></div>` + C.pil.map((p, i) => `<div class="cqm"><h3>${p.n}</h3><p class="dim">${p.out ? `Hurt, back in ${p.out} week${p.out > 1 ? 's' : ''}` : `Skill ${p.xp} of 5, ${p.wins} win${p.wins === 1 ? '' : 's'}`}</p>${p.out ? '' : `<label>Mech<select id="cqm${i}" data-a="cqmech" data-v="${i}">${opt('', 'None', !p.m)}${mech(p.m)}</select></label>${p.m ? bar(hp(p.m)) + `<label>Orders<select id="cqa${i}" data-a="cqpost" data-v="${i}">${opt('', 'Rest and repair', p.at === '')}${opt('me', 'Come with you', p.at === 'me')}<optgroup label="Guard">${Y.map(q => opt(q, P[q].n, p.at === q)).join('')}</optgroup><optgroup label="Attack alone">${P.map((_, q) => q).filter(q => reach(C, 'y')(q) && P[q].kind !== 'nest').map(q => { const on = goAt(p) === q, was = p.at; p.at = 'g' + q; const v = sent(S, q); p.at = was; return opt('g' + q, P[q].n + ', about ' + pct(v), on); }).join('')}</optgroup></select></label><div class="row">${fix(p.m)}</div>` : '<p class="hot">Needs a mech</p>'}`}</div>`).join('') + (C.pil.length < TEAM ? `<div class="cqm"><h3>Free bunk</h3><p class="dim">A new pilot costs ${COST.hire} influence and needs a mech.</p><button data-a="cqhire" ${C.inf < COST.hire ? 'disabled' : ''}>Recruit</button></div>` : '');
+    return `<div class="cqm"><h3>You</h3><label>Mech<select id="cqme" data-a="cqme">${mech(S.act)}</select></label>${bar(hp(S.act))}<div class="row">${fix(S.act)}</div></div>` + C.pil.map((p, i) => `<div class="cqm"><h3>${p.n}</h3><p class="dim">${p.out ? `Hurt, back in ${p.out} week${p.out > 1 ? 's' : ''}` : `Skill ${p.xp} of 5, ${p.wins} win${p.wins === 1 ? '' : 's'}`}</p><p>${TR(p).d || ''}</p>${p.out ? '' : `<label>Mech<select id="cqm${i}" data-a="cqmech" data-v="${i}">${opt('', 'None', !p.m)}${mech(p.m)}</select></label>${p.m ? bar(hp(p.m)) + `<label>Orders<select id="cqa${i}" data-a="cqpost" data-v="${i}">${opt('', 'Rest and repair', p.at === '')}${opt('me', 'Come with you', p.at === 'me')}<optgroup label="Guard">${Y.filter(q => !sulks(C, p, q, 'd')).map(q => opt(q, 'Guard ' + P[q].n, p.at === q)).join('')}</optgroup><optgroup label="Attack alone">${P.map((_, q) => q).filter(q => free_(C)(q) && P[q].kind !== 'nest' && !sulks(C, p, q, 'g')).map(q => { const on = p.at === 'g' + q, was = p.at; p.at = 'g' + q; const v = sent(S, q); p.at = was; return opt('g' + q, 'Attack ' + P[q].n + ', about ' + pct(v), on); }).join('')}</optgroup><optgroup label="Besiege, ${SIEGE} weeks">${P.map((_, q) => q).filter(q => free_(C)(q) && P[q].kind === 'fort' && !sulks(C, p, q, 's')).map(q => { const on = p.at === 's' + q, was = p.at; p.at = 's' + q; const v = ring(S, q); p.at = was; return opt('s' + q, 'Siege of ' + P[q].n + ', holds ' + pct(v) + ' a week', on); }).join('')}</optgroup></select></label><div class="row">${fix(p.m)}</div>` : '<p class="hot">Needs a mech</p>'}`}</div>`).join('') + (C.pil.length < TEAM ? `<div class="cqm"><h3>Free bunk</h3><p class="dim">A new pilot costs ${fee(C)} influence and needs a mech.</p><button data-a="cqhire" ${C.inf < fee(C) ? 'disabled' : ''}>Recruit</button></div>` : '') + C.held.map((q, i) => `<div class="cqm"><h3>${q.n}</h3><p class="hot">Prisoner of ${WHO[q.by]}${q.at >= 0 ? ' at ' + P[q.at].n : ''}</p><p class="dim">Take the place, or pay.${C.pil.length >= TEAM ? ' You need a free bunk.' : ''}</p><button data-a="cqransom" data-v="${i}" ${C.inf < COST.free || C.pil.length >= TEAM ? 'disabled' : ''}>Buy back, ${COST.free} influence</button></div>`).join('');
   }
   function page(S, cr) {
     const C = S.conq, R = S.cqr, best = R.best ? ` Your best run took ${R.best} weeks.` : '';
-    if (!C) return `<div class="page"><div class="win cqs"><h2>Galactic Conquest</h2><p>Eight planets, ${N} places to hold, and two rivals who want them too. You land with an old Stray, a Jackal and two pilots. Take ${GOAL} places and the sector is yours.${best}</p><p>Every week you place your team and fight one battle yourself. Then the rivals move. A mech you leave behind on a lost field goes to whoever holds it, and it will be used against you. Pilots can die.</p><p class="dim">This is a company of its own: your mechs and credits in free play stay as they are.</p><h3>Difficulty</h3><div class="stack">${['easy', 'medium', 'hard'].map((d, i) => `<button class="${i ? '' : 'go'}" data-a="cqnew" data-v="${d}">${DIFF[d].name}</button>`).join('')}</div></div></div>`;
+    if (!C) return `<div class="page"><div class="win cqs"><h2>Galactic Conquest</h2><p>Eight planets, ${N} places to hold, and two rivals who want them too. You land with an old Stray, a Jackal and two pilots. Take ${GOAL} places and the sector is yours.${best}</p><p>Every week you place your team and fight one battle yourself. Then the rivals move. A mech you leave behind on a lost field goes to whoever holds it, and it will be used against you. Pilots can die, and some refuse orders.</p><p class="dim">This is a company of its own: your mechs and credits in free play stay as they are.</p><h3>Difficulty</h3><div class="stack">${['easy', 'medium', 'hard'].map((d, i) => `<button class="${i ? '' : 'go'}" data-a="cqnew" data-v="${d}">${DIFF[d].name}</button>`).join('')}</div></div></div>`;
     const Y = at(C, 'y').length, log = C.rep.length ? `<h3>Last week</h3>${C.rep.map(([t, k]) => `<p class="${k === 'bad' ? 'hot' : k === 'y' ? 'brass' : ''}">${t}</p>`).join('')}` : '';
     if (C.over) return `<div class="page"><div class="win cqs"><h2>${C.over === 'win' ? 'The sector is yours' : 'Nothing left to hold'}</h2><p>${C.over === 'win' ? `${Y} of ${N} places fly your colours after ${C.week - 1} weeks.` : `Your last place fell in week ${C.week - 1}. The ship is still yours, and so is the way out.`}${best}</p><div class="tally"><div><b>${C.won}</b><span>Battles won</span></div><div><b>${C.lost}</b><span>Mechs left behind</span></div><div><b>${C.dead.length}</b><span>Pilots dead</span></div></div>${C.dead.map(d => `<p class="dim">${d[0]}, ${d[2]}, week ${d[1]}</p>`).join('')}${log}<button class="go" data-a="cqend">Start a new run</button></div></div>`;
-    const w = W[sel], ids = P.map((_, i) => i).filter(i => P[i].w === sel), tp = C.plan.find(q => q.s === 't'), lp = C.plan.find(q => q.s === 'l');
-    const news = [lp ? lp.at < 0 ? 'The Ninth Levy is digging in this week.' : `The Ninth Levy marches on <b>${P[lp.at].n}</b>, ${W[P[lp.at].w].n}.` : '', tp ? !C.scout ? 'Nobody knows what the Tithe House is up to.' : tp.at < 0 ? 'The Tithe House is counting its money.' : `The Tithe House ${tp.buy ? 'is buying' : 'attacks'} <b>${P[tp.at].n}</b>, ${W[P[tp.at].w].n}.` : ''].filter(Boolean);
-    return `<div class="page"><div class="win cqh"><h2>Week ${C.week}</h2><span><b class="brass">${Y}</b> of ${GOAL} places</span><span><b class="brass">${C.inf}</b> influence</span><span><b class="brass">${cr(S.cr)}</b></span></div><div class="cols cq"><div class="win"><div id="cqmap"><canvas id="cqcv"></canvas>${W.map((q, k) => `<button data-a="cqsel" data-v="${k}" class="${k === sel ? 'on' : ''}" aria-pressed="${k === sel}" style="--x:${q.at[0]}%;--y:${q.at[1]}%;--sx:${q.sm[0]}%;--sy:${q.sm[1]}%;--r:${q.r}px"><span class="gl"></span>${q.n}<span class="sqs">${P.map((p, i) => p.w === k ? sq(C.own[i]) : '').join('')}</span>${C.plan.some(p => p.at >= 0 && P[p.at].w === k && C.own[p.at] === 'y' && (p.s === 'l' || C.scout)) ? '<em>Attack</em>' : ''}</button>`).join('')}</div><p class="cqk">${Object.keys(WHO).map(k => `<span>${sq(k)}${WHO[k]}</span>`).join('')}</p><h2>${w.n}</h2><div class="cqps">${ids.map(i => place(S, i)).join('')}</div></div>
-      <div><div class="win"><h3>This week</h3>${news.map(n => `<p>${n}</p>`).join('')}<div class="row">${tp && !C.scout ? `<button data-a="cqscout" ${C.inf < COST.scout ? 'disabled' : ''}>Scout the Tithe House, ${COST.scout} influence</button>` : ''}<button data-a="cqrest">Stay home this week</button></div>${log}</div><div class="win"><h2>Your team</h2><div class="cqt">${team(S)}</div><div class="row"><button data-a="go" data-v="hangar">Hangar</button><button data-a="go" data-v="lab">Mech Lab</button><button data-a="cqquit">Give up this run</button></div></div></div></div></div>`;
+    const w = W[sel], ids = P.map((_, i) => i).filter(i => P[i].w === sel), tp = C.plan.find(q => q.s === 't'), lp = C.plan.find(q => q.s === 'l'), xp = C.plan.find(q => q.s === 'x');
+    const news = [lp ? lp.at < 0 ? 'The Ninth Levy is digging in this week.' : `The Ninth Levy marches on <b>${P[lp.at].n}</b>, ${W[P[lp.at].w].n}.` : '', tp ? !C.scout ? 'Nobody knows what the Tithe House is up to.' : tp.at < 0 ? 'The Tithe House is counting its money.' : `The Tithe House ${tp.buy ? 'is buying' : 'attacks'} <b>${P[tp.at].n}</b>, ${W[P[tp.at].w].n}.` : '', xp ? `<b class="hot">Xenoids are moving on ${P[xp.at].n}</b>, ${W[P[xp.at].w].n}.` : '', C.truce ? `Truce with ${WHO[C.truce.s]}: ${C.truce.w} week${C.truce.w > 1 ? 's' : ''} left. They leave you alone, and you them.` : ''].filter(Boolean);
+    return `<div class="page"><div class="win cqh"><h2>Week ${C.week}</h2><span><b class="brass">${Y}</b> of ${GOAL} places</span><span><b class="brass">${C.inf}</b> influence</span><span><b class="brass">${cr(S.cr)}</b></span></div><div class="cols cq"><div class="win"><div id="cqmap"><canvas id="cqcv"></canvas>${W.map((q, k) => `<button data-a="cqsel" data-v="${k}" class="${k === sel ? 'on' : ''}" aria-pressed="${k === sel}" style="--x:${q.at[0]}%;--y:${q.at[1]}%;--sx:${q.sm[0]}%;--sy:${q.sm[1]}%;--r:${q.r}px"><span class="gl"></span>${q.n}<span class="sqs">${P.map((p, i) => p.w === k ? sq(C.own[i]) : '').join('')}</span>${C.plan.some(p => p.at >= 0 && P[p.at].w === k && C.own[p.at] === 'y' && (p.s !== 't' || C.scout)) ? '<em>Attack</em>' : ''}</button>`).join('')}</div><p class="cqk">${Object.keys(WHO).map(k => `<span>${sq(k)}${WHO[k]}</span>`).join('')}</p><h2>${w.n}</h2><p class="${has(C, sel) ? 'brass' : 'dim'}">${has(C, sel) ? 'All yours' : 'Hold all of it'}: ${GIFT[sel]}</p><div class="cqps">${ids.map(i => place(S, i)).join('')}</div></div>
+      <div><div class="win"><h3>This week</h3>${news.map(n => `<p>${n}</p>`).join('')}<div class="row">${tp && !C.scout ? `<button data-a="cqscout" ${C.inf < COST.scout ? 'disabled' : ''}>Scout the Tithe House, ${COST.scout} influence</button>` : ''}<button data-a="cqrest">Stay home this week</button></div>${C.truce ? '' : `<p class="dim">Three weeks of truce with one rival:</p><div class="row">${['l', 't'].filter(o => at(C, o).length).map(o => `<button data-a="cqtruce" data-v="${o}" ${C.inf < bond(C) ? 'disabled' : ''}>${WHO[o]}, ${bond(C)} influence</button>`).join('')}</div>`}${log}</div><div class="win"><h2>Your team</h2><div class="cqt">${team(S)}</div><div class="row"><button data-a="go" data-v="hangar">Hangar</button><button data-a="go" data-v="lab">Mech Lab</button><button data-a="cqquit">Give up this run</button></div></div></div></div></div>`;
   }
   // Draws the planets and the lanes behind the buttons, once per page.
   function paint() {
@@ -209,5 +261,5 @@ const Conq = (() => {
     W.forEach((q, k) => { const [X, Y] = at_(q), r = Math.round(q.r * (sm ? .36 : .5)), g = Gal.globe(P.find(p => p.w === k).bio, r, .1 * k + .15, false), s = 2; x.drawImage(g, Math.round(X - g.width * s / 2), Math.round(Y - g.height * s / 2), g.width * s, g.height * s); });
   }
   const pickW = k => { sel = clamp(k | 0, 0, W.length - 1); };
-  return { crew, left, nest, page, paint, pickW, KIND, W, P, N, GOAL, TEAM, LANE, WHO, COL, COST, price, power, odds, pct, at, reach, foes, might, guards, holds, party, chance, start, tidy, turn, fought, rest, act, alone, askCost, fight, clean, full, mine, sent };
+  return { wall: wall_, crew, left, nest, page, paint, pickW, KIND, W, P, N, GOAL, TEAM, LANE, WHO, COL, COST, price, power, odds, pct, at, reach, foes, might, guards, holds, party, chance, start, tidy, turn, fought, rest, act, alone, askCost, fight, clean, full, mine, sent, ring, free: free_, sulks, TRAIT, GIFT, fee, bond };
 })();
