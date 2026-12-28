@@ -106,6 +106,10 @@ const ITEMS = {};
   { id: 'veil', name: 'Veil screen', t: 3, s: 2, cost: 650, cls: 'LM', max: 1, shield: 50, wait: 6, rate: 10, d: 'Force shield, takes 50 damage before your plate does. Six seconds without a hit and it recharges, 10 a second. If it collapses, it needs 12 seconds first. One shield per mech.' },
   { id: 'aegis', name: 'Aegis screen', t: 5, s: 3, cost: 1300, cls: 'HS', max: 1, shield: 130, wait: 6, rate: 22, d: 'Force shield, takes 130 damage before your plate does. Six seconds without a hit and it recharges, 22 a second. If it collapses, it needs 12 seconds first. One shield per mech.' },
   { id: 'glass', name: 'Glass halo', t: 2, s: 2, cost: 420, cls: 'LM', max: 1, shield: 80, burst: 24, br: 80, d: 'Force shield, takes 80 damage and never recharges. When it is used up it shatters: up to 24 damage to every enemy within 80 m. One shield per mech.' },
+  { id: 'jets', name: 'Jump jets', t: 3, s: 2, cost: 800, cls: 'LMHS', max: 1, gad: 'jets', d: 'Gadget (G): leap 85 to 150 m the way you walk, over walls, wrecks and trenches, light mechs the furthest. Hurts whoever you land on. Ready again after 9 seconds. One gadget per mech.' },
+  { id: 'decoy', name: 'Paper double', t: 2, s: 1, cost: 600, cls: 'LMHS', max: 1, gad: 'decoy', d: 'Gadget (G): sends a picture of your mech walking ahead for 7 seconds. Enemies shoot at it until it falls apart. Ready again after 45 seconds. One gadget per mech.' },
+  { id: 'jammer', name: 'Static choir', t: 2, s: 2, cost: 700, cls: 'LMHS', max: 1, gad: 'jammer', d: 'Gadget (G): for 6 seconds enemies only see you from half the distance, and their missiles stop turning after you. Ready again after 38 seconds. One gadget per mech.' },
+  { id: 'mines', name: 'Mine rack', t: 2, s: 1, cost: 500, cls: 'LMHS', max: 1, gad: 'mines', d: 'Gadget (G): drops a mine behind you, six per battle. 38 damage to whoever steps on it, and to everyone close by. One gadget per mech.' },
   { id: 'dome', name: 'Reliquary dome', t: 5, s: 3, cost: 950, cls: 'HS', max: 1, shield: 165, burst: 38, br: 105, d: 'Force shield, takes 165 damage and never recharges. When it is used up it shatters: up to 38 damage to every enemy within 105 m. One shield per mech.' },
   { id: 'case', name: 'Blast cell', t: 1, s: 1, cost: 25, cls: 'LMHS', cell: true, d: 'Stops ammunition in this section from exploding.' },
 ].forEach(i => ITEMS[i.id] = i);
@@ -372,6 +376,7 @@ function whyNot(ch, lo, c, id) {
   if (d.only && !d.only.includes(c)) return 'Legs only';
   if (d.max && COMPS.reduce((n, k) => n + lo.items[k].filter(i => i.id === id).length, 0) >= d.max) return `Limit ${d.max} per mech`;
   if (d.shield && COMPS.some(k => lo.items[k].some(i => ITEMS[i.id].shield))) return 'One shield per mech';
+  if (d.gad && COMPS.some(k => lo.items[k].some(i => ITEMS[i.id].gad))) return 'One gadget per mech';
   if (slotsUsed(lo, c) + d.s > COMP[c].slots) return 'No free slots';
   return heavy;
 }

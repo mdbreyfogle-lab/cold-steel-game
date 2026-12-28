@@ -92,6 +92,10 @@ const LIB = {
   "item.nullbell": {"lore":"It was struck once, before it was found, and has not finished ringing. Hold on to something that is not metal."},
   "chassis.hatch": {"lore":"It was the last one out, and it came out facing the wrong way. Everything it knows about the world it learned from underneath."},
   "chassis.hearth": {"lore":"A crawler's reactor with the crawler taken away. It heats nine families and a goat, and every xenoid for miles can taste it."},
+  "chassis.tollgate": {"lore":"It took one coin from everyone who crossed. When the bridge fell it went looking for them."},
+  "chassis.procession": {"lore":"Five cars and an engine. The bell still rings at every town, and every town has learned to lock its doors."},
+  "chassis.hollow": {"lore":"The choir left years ago. The organ knows all their parts by heart."},
+  "chassis.lanternship": {"lore":"It was built to light the way for the dead. Then somebody found room for a bomb bay."},
   "chassis.nestgun": {"lore":"Bolted down by people who had never bolted down a gun. It shoots better than they do."},
   "chassis.nestflame": {"lore":"It was a bakery oven. The nozzle is new."},
   "chassis.nestlas": {"lore":"One lens, polished every evening by a child with a very serious face."},
@@ -139,6 +143,10 @@ const LIB = {
   "item.veil": {"lore":"The first ones were made for doors, to keep the weather out of a hangar. Somebody parked badly, and the weather turned out to include shells."},
   "item.aegis": {"lore":"Two generators that disagree, and a third that settles it. Pilots say the air inside tastes of coins."},
   "item.glass": {"lore":"Blown, not built, and no two take a hit alike. Standing next to one is a decision."},
+  "item.jets": {"lore":"They were made for landing on ships. Nobody has a ship, so they are used for landing on people."},
+  "item.decoy": {"lore":"A projector, a reel of film and a small motor. It walks better than you do, and it has never been afraid."},
+  "item.jammer": {"lore":"Forty old radios, each tuned to a different hymn. From outside it sounds like nothing at all."},
+  "item.mines": {"lore":"Each one is stamped with the name of a town. They were meant to be collected afterwards."},
   "item.dome": {"lore":"It was a lid for bones. The bones are still listed on the parts sheet, and nobody has found them."},
   "item.mend": {"lore":"A crab, some wire and a great deal of patience, sealed in a box. It cannot bring back what is gone, and it has been heard to try."},
   "item.case": {"lore":"A steel cupboard for the worst thing that you own. It opens outward."},
@@ -199,7 +207,7 @@ for (const k in LIB) {
 const LIB_SIG = Object.entries(LIB).flatMap(([k, e]) => Object.keys(LIB_NUM[k.split('.')[0]] || {}).filter(f => f in e).map(f => k + f + e[f])).sort().join();
 const LIBS = (() => {
   const c = f => Object.values(CHASSIS).filter(f).map(x => 'chassis.' + x.id), i = f => Object.values(ITEMS).filter(f).map(x => 'item.' + x.id), all = (t, o) => Object.keys(o).map(k => t + '.' + k);
-  return { mechs: ['Mechs', c(x => !x.npc && !x.flesh)], xenoids: ['Xenoids', c(x => x.flesh)], field: ['Vagrants and units', c(x => x.npc && !x.flesh)], weapons: ['Weapons', i(x => x.weapon)], gear: ['Equipment', i(x => !x.weapon)], places: ['Places and weather', [...all('biome', BIOMES), ...all('weather', WEATHER)]], people: ['People', Object.keys(LIB).filter(k => k.startsWith('person.'))], trinkets: ['Trinkets', all('trinket', TRINKETS)] };
+  return { mechs: ['Mechs', c(x => !x.npc && !x.flesh)], xenoids: ['Xenoids', c(x => x.flesh)], field: ['Vagrants and units', c(x => x.npc && !x.flesh && !x.bit)], weapons: ['Weapons', i(x => x.weapon)], gear: ['Equipment', i(x => !x.weapon)], places: ['Places and weather', [...all('biome', BIOMES), ...all('weather', WEATHER)]], people: ['People', Object.keys(LIB).filter(k => k.startsWith('person.'))], trinkets: ['Trinkets', all('trinket', TRINKETS)] };
 })();
 // What the library shows beside the text: [label, value].
 function libStats(k) {

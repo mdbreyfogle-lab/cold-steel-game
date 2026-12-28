@@ -307,14 +307,18 @@ Object.assign(Battle.prototype, {
     if (this.psg) { this.rideTick(dt); if (this.psg.lost) return 'loss'; } if (this.gone) dbTick(this); if (this.rec) echoTick(this); return this.me.dead ? this.cfg.mission.fall?.(this) || 'loss' : this.cfg.mission.tick(this);
   },
   // Where to point the player: the objective, or the enemies left when only they remain.
-  marks() { const a = this.cfg.mission.marks(this); return a.length ? a : this.mechs.filter(m => m.side && !m.dead); },
+  marks() { const a = this.cfg.mission.marks(this); return a.length || this.cfg.mission.unmarked ? a : this.mechs.filter(m => m.side && !m.dead); },
   pointAt(x, W, H, r, L) { const small = W < 250; for (const o of L) { const P = this.scr(o.x, o.y, 28), X = P[0] * r, Y = P[1] * r, b = clamp(Y, 74, H - 60), a = clamp(X, 12, W - (!small && !this.touch && b > H - 62 - this.me.w.length * 8 - 24 ? 132 : 12)); if (a !== X || b !== Y) { x.fillStyle = '#0d0708'; x.fillRect(a - 4 | 0, b - 4 | 0, 9, 9); x.fillStyle = '#f0c876'; x.fillRect(a - 3 | 0, b - 3 | 0, 7, 7); x.fillStyle = '#5e2a18'; x.fillRect(a - 1 | 0, b - 1 | 0, 3, 3); } if (this.t * 3 & 1 && !this.gone?.map) { x.fillStyle = '#f0c876'; x.fillRect(W - 79 + o.x / 24.9 | 0, 5 + o.y / 24.9 | 0, 3, 3); } } },
   missionHud(x, W, H, r) {
     const M = this.cfg.mission, small = W < 250; if (!this.over) text(x, M.goal(this), small ? W / 2 : 6, small ? 76 : 28, '#f0c876', small ? .5 : 0);
     // The record of an Inquest mission: green is true, bone still open, red can no longer be.
     if (!this.over && M.record) M.record.forEach(([s, f], i) => { const v = f(this), t = typeof s === 'function' ? s(this) : s, c = v > 0 ? '#a8f0c8' : v < 0 ? '#e8553a' : '#d8ccb0', Y = (small ? 86 : 38) + i * 9, X = small ? (W - textW(t)) / 2 | 0 : 13; x.fillStyle = c; x.fillRect(X - 7, Y + 1, 4, 4); if (!v) { x.fillStyle = '#0d0708'; x.fillRect(X - 6, Y + 2, 2, 2); } text(x, t, X, Y, c); });
     if (!this.over) this.pointAt(x, W, H, r, this.marks());
-    const c = this.comms[0]; if (!c) return; const w = small ? W - 8 : Math.min(210, W - 200), L = ['']; for (const q of c.s.split(' ')) { const t = L.at(-1) ? L.at(-1) + ' ' + q : q; if (textW(t) > w - 14) L.push(q); else L[L.length - 1] = t; }
-    const h = 19 + L.length * 8, X = small ? 4 : (this.touch ? W / 2 - w / 2 : 78) | 0, Y = small ? 120 + (M.record ? M.record.length * 9 + 3 : 0) : H - h - 4; this.panel(x, X, Y, w, h); text(x, c.who, X + 7, Y + 6, '#f0c876'); L.forEach((l, i) => text(x, l, X + 7, Y + 15 + i * 8));
+    this.radio(x, W, H);
+  },
+  // Whoever is speaking, in a box at the lower edge.
+  radio(x, W, H) {
+    const M = this.cfg.mission, small = W < 250, c = this.comms[0]; if (!c) return; const w = small ? W - 8 : Math.min(210, W - 200), L = ['']; for (const q of c.s.split(' ')) { const t = L.at(-1) ? L.at(-1) + ' ' + q : q; if (textW(t) > w - 14) L.push(q); else L[L.length - 1] = t; }
+    const h = 19 + L.length * 8, X = small ? 4 : (this.touch ? W / 2 - w / 2 : 78) | 0, Y = small ? 120 + (M?.record ? M.record.length * 9 + 3 : 0) : H - h - 4; this.panel(x, X, Y, w, h); const F = faceOf(c.who); if (F && !this.gone) drawFace(x, small ? X + w - 28 : X + 4, small ? Y + h + 1 : Y - 25, F.f, { ...F, talk: c.t < c.s.length * .05 && this.t * 7 & 1 }); text(x, c.who, X + 7, Y + 6, '#f0c876'); L.forEach((l, i) => text(x, l, X + 7, Y + 15 + i * 8));
   },
 });
