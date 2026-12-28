@@ -2,6 +2,15 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.32.0, Meetings (2026-12-28)
+
+- One war, part two: people from the campaigns turn up in person, depending on how you left them
+- Galactic Conquest: Old Wren, Tamsin Rook and Ansel may ask to join your team. Rook has a story about a goat
+- Skirmishes: somebody who drives like you, somebody who walks where you just walked, very polite enemies, lorries with a story, and something large passing overhead
+- Part of the Cathedral may lie on the battlefield, if you brought it down
+- A few missions have a new line on the radio. The fights in them are the same as before
+- Win a Galactic Conquest and the planets you held whole fly your flag on the Campaign page
+
 ## 1.31.0, What Happened (2026-12-28)
 
 - One war: how your campaigns ended now turns up in Galactic Conquest, Last Stand, your quarters and the hangar. Campaigns you have already finished count

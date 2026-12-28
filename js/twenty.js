@@ -105,7 +105,7 @@ Object.assign(Battle.prototype, {
   floor(col, x, y, w, h, s = 32) { for (let j = y; j < y + h; j += s) for (let i = x; i < x + w; i += s) { const a = hash(i, j, 3); this.gx.fillStyle = col[a * col.length | 0]; this.gx.fillRect(i, j, s, s); this.gx.fillStyle = '#00000050'; this.gx.fillRect(i, j, s, 1); this.gx.fillRect(i, j, 1, s); if (a > .7) { this.gx.fillStyle = '#ffffff0c'; this.gx.fillRect(i + 5, j + 9, 9, 2); } } },
   // Darkness, lit rooms and the guards' lamps, over the picture of either view.
   lamps(x) {
-    if (this.live) { this.people(x); if (this.dark) this.nightfall(x); }
+    if (this.mem) Past.paint(this, x); if (this.live) { this.people(x); if (this.dark) this.nightfall(x); }
     if (this.mode) this.modePaint(x);
     const M_ = this.cfg.mission; M_?.paint?.(this, x); if (!M_?.eat && !M_?.side) return; const S = (X, Y) => [X, Y], N = this.cfg.mission.night; const poly = P => this.outline(P).forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]));
     if (N) { x.fillStyle = N; x.beginPath(); x.rect(0, 0, this.lw, this.lh); for (const r of this.rooms || []) if (r.lit) { poly([S(r.x, r.y - 26), S(r.x, r.Y), S(r.X, r.Y), S(r.X, r.y - 26)]); x.closePath(); } x.fill('evenodd'); }

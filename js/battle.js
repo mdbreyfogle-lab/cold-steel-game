@@ -132,7 +132,7 @@ class Battle {
     // Shields for some of them (enemyShield), at most half. By the seed online, so both sides see the same. Missions, the sandbox and Conquest decide for themselves.
     const n0 = pals.length + 1 + (G && !cfg.duel ? 1 : 0), even = clamp(n0 / (foes.length || 1), .5, 1.6), sd = cfg.seed ?? Math.random() * 1e6 | 0; let cover = cfg.mission || cfg.box || cfg.cq || cfg.duel ? 0 : Math.ceil(foes.length / 2);
     const arm = (s, i) => { const id = cover > 0 && !s.lo && enemyShield(CHASSIS[s.id], cfg.diff, even, hash(sd, i, 71), hash(sd, i, 72)), lo = id && withShield(CHASSIS[s.id], stock(s.id), id); if (lo) cover--; return lo || s.lo || stock(s.id); };
-    foes.forEach((s, i) => { const m = add(s.id, arm(s, i), 1, i, foes.length, s.pal || ENEMY_PAL[i % 3], this.diff); if (s.rv) { m.name = s.name; m.rival = s.rv; } this.brain(m, this.diff); });
+    foes.forEach((s, i) => { const m = add(s.id, arm(s, i), 1, i, foes.length, s.pal || ENEMY_PAL[i % 3], this.diff); if (s.rv) { m.name = s.name; m.rival = s.rv; } if (s.me) { m.me_ = s.me; if (s.name) m.name = s.name; } this.brain(m, this.diff); });
     this.mechs.forEach(m => { for (const o of this.near(m.x, m.y, 60)) if (Math.hypot(o.x - m.x, o.y - m.y) < 60) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } });
     this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup(); if (cfg.hunt) this.warSetup(); if (cfg.mode) this.modeSetup(); if (this.live) this.liveSetup();
   }
@@ -203,7 +203,7 @@ class Battle {
   }
   // Everything that only moves on the screen.
   fx(dt) {
-    if (this.live) this.airwaves(dt);
+    if (this.live) this.airwaves(dt); if (this.mem) Past.step(this, dt);
     for (const p of this.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.vz != null) { p.z += p.vz * dt; if (p.g) { p.vz -= p.g * dt; if (p.z < 0) { p.z = 0; p.vz *= -.35; p.vx *= .5; p.vy *= .5; } } } }
     this.parts = this.parts.filter(p => p.t < p.l); if (this.parts.length > 520) this.parts.splice(0, this.parts.length - 520);
     this.beams = this.beams.filter(b => (b.t -= dt) > 0); this.floats = this.floats.filter(f => (f.t += dt) < 1.1); this.nums = this.nums.filter(f => (f.t += dt) < .85); this.toasts = this.toasts.filter(f => (f.t += dt) < 4);
