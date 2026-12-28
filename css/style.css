@@ -209,3 +209,8 @@ body.pad :focus{outline:3px solid #f0c060;outline-offset:2px}body.pad .edit{outl
 @media(min-width:700px) and (min-height:481px){.title nav:has(>button:nth-of-type(8)){grid-template-columns:1fr 1fr;width:min(640px,100%)}.title nav:has(>button:nth-of-type(8)) h2{grid-column:1/-1}}
 @media(max-width:699px) and (max-height:760px){.title nav:has(>button:nth-of-type(8)) small{display:none}}
 #gad{position:absolute;left:10px;bottom:calc(36% + 62px);font-size:22px;padding:12px 16px;min-width:104px}
+#app,#modal .win,#cap{zoom:var(--zoom,1)}
+.eye-rg{--ok:#7ab8ff;--hot:#ff9a30;--blood:#8a4200}.eye-by{--ok:#2ad0c0;--hot:#ff6a8a;--blood:#8c1a38}
+#modal .stack h3{margin:6px 0 0}
+@media (max-width:640px){.big header .sub:has(>button:nth-of-type(n)) button:nth-of-type(n){flex:1 0 auto;padding:5px 8px;font-size:16px}.big header .sub:has(>button:nth-of-type(n)){flex-wrap:wrap;gap:3px}.big main,.big .page{max-width:100%;overflow-x:clip}.big label:has(>#hDiff),.big label:has(>#hMech),.big label:has(>select){flex-wrap:wrap}.big .two:has(label){grid-template-columns:1fr}.big label>select{min-width:0}}
+.big select{max-width:100%}

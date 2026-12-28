@@ -70,9 +70,10 @@ const Snd = (() => {
     const l = act[n] ||= [], a = l.length > 5 && l.shift(), q = buf[n][Math.random() * buf[n].length | 0], s = ac.createBufferSource(), g = ac.createGain(), fight = !FLAT.includes(n); if (a) { a.g.gain.setTargetAtTime(0, t, .02); a.s.stop(t + .1); }
     s.buffer = q.b; if (fight) s.playbackRate.value = Math.min(1.6, Math.max(.55, p ** (n === 'hit' ? .35 : -.35))) * (.96 + Math.random() * .08); g.gain.value = q.g * (fight ? v : 1); s.connect(g).connect(sfx); if (fight) { const e = ac.createGain(); e.gain.value = .35; g.connect(e).connect(ec); } const me = { s, g }; l.push(me); s.onended = () => { const i = l.indexOf(me); if (i >= 0) l.splice(i, 1); }; s.start(t, q.off);
   }
+  let mood = 1, moodTo = 1; const loud = () => mode === 'fight' ? [.5, .75, 1, 1][moodTo] : 1; // how tense a battle sounds, 0 to 3 (Comfort.danger)
   function track() {
-    const q = mode && vol.mus ? buf['music-' + mode]?.[0] : null; if (song?.q === q || !song && !q) return !!q; const t = ac.currentTime; if (song) { song.g.gain.setTargetAtTime(0, t, .25); song.s.stop(t + 1.5); song = null; }
-    if (q) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = q.b; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(q.g, t + .5); s.connect(g).connect(mus); s.start(t); song = { q, s, g }; } return !!q;
+    const q = mode && vol.mus ? buf['music-' + mode]?.[0] : null; if (song?.q === q || !song && !q) { if (song && song.m !== loud()) { song.m = loud(); song.g.gain.setTargetAtTime(q.g * song.m, ac.currentTime, .8); } return !!q; } const t = ac.currentTime; if (song) { song.g.gain.setTargetAtTime(0, t, .25); song.s.stop(t + 1.5); song = null; }
+    if (q) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = q.b; s.loop = true; g.gain.setValueAtTime(0, t); const m = loud(); g.gain.linearRampToValueAtTime(q.g * m, t + .5); s.connect(g).connect(mus); s.start(t); song = { q, s, g, m }; } return !!q;
   }
   // Weather and places: quiet loops under a battle, faded in and out. want names the ones that should sound; a loop stops by itself when its recording changes.
   const beds = {}; let want = [];
@@ -93,12 +94,13 @@ const Snd = (() => {
     under();
     if (track() || !mode || !vol.mus) { next = 0; return; } if (RADIO[mode]) { if (next < ac.currentTime) next = ac.currentTime + .05; while (next < ac.currentTime + .2) next += RADIO[mode](next, step++); return; } const fight = mode === 'fight', dt = fight ? .135 : .25; if (next < ac.currentTime) next = ac.currentTime + .05;
     while (next < ac.currentTime + .2) {
-      const t = next, b = step % 16, c = CH[(step >> 4) % 4], sec = (step >> 6) % 3;
+      const t = next, b = step % 16, c = CH[(step >> 4) % 4], sec = (step >> 6) % 3; if (b === 0 || moodTo > mood && b === 8) mood = moodTo;
       if (b === 0) c.slice(1).forEach(n => tone(t, fight ? .05 : .08, dt * 16, hz(n - (fight ? 0 : 12)), hz(n - (fight ? 0 : 12)), 'sawtooth', mus, .3));
-      if (fight) { if ([0, 3, 6, 8, 10, 11, 14].includes(b)) tone(t, .3, dt * .9, hz(c[0] + (b === 14 ? 12 : 0)), hz(c[0]), 'square', mus); if (b % 8 === 0) tone(t, .8, .16, 120, 34, 'sine', mus); if (b % 8 === 4) noise(t, .35, .13, 1800, 500, 'bandpass', mus); if (b % 2) noise(t, .06, .03, 8000, 6000, 'highpass', mus); if (sec) { const n = LEAD[step % 32]; if (n) tone(t, .11, dt * 2.4, hz(n), hz(n), 'square', mus, .01); } }
+      if (fight && !mood) { if (b === 0 || b === 10) tone(t, .22, dt * 5, hz(c[0]), hz(c[0]), 'triangle', mus, .04); if (b === 0) tone(t, .5, .3, 80, 30, 'sine', mus); if (b === 8 && sec) tone(t, .035, 1.4, hz(c[3] + 12), hz(c[3] + 12), 'sine', mus, .05); }
+      else if (fight) { if (mood > 2) { if (b % 4 === 2) tone(t, .55, .12, 120, 34, 'sine', mus); if (b % 8 === 6 || b === 15) noise(t, .2, .09, 2400, 700, 'bandpass', mus); if (b % 4 === 0) tone(t, .07, dt * 3, hz(c[1 + (b >> 2) % 3] + 12), hz(c[1 + (b >> 2) % 3] + 12), 'sawtooth', mus, .02); } if ((mood > 1 ? [0, 3, 6, 8, 10, 11, 14] : [0, 6, 8, 14]).includes(b)) tone(t, .3, dt * .9, hz(c[0] + (b === 14 ? 12 : 0)), hz(c[0]), 'square', mus); if (b % 8 === 0) tone(t, .8, .16, 120, 34, 'sine', mus); if (b % 8 === 4) noise(t, .35, .13, 1800, 500, 'bandpass', mus); if (b % 2) noise(t, .06, .03, 8000, 6000, 'highpass', mus); if (mood > 2 || mood > 1 && sec) { const n = LEAD[step % 32]; if (n) tone(t, .11, dt * 2.4, hz(n), hz(n), 'square', mus, .01); } }
       else { if (b === 0) tone(t, .35, dt * 14, hz(c[0]), hz(c[0]), 'triangle', mus, .05); const n = LEAD[(step >> 1) % 32]; if (step % 2 === 0 && n && sec) { tone(t, .09, 1.6, hz(n), hz(n), 'triangle', mus); tone(t, .03, .9, hz(n + 19), hz(n + 19), 'sine', mus); } if (b === 0 && !sec) tone(t, .5, .5, 70, 28, 'sine', mus); }
       step++; next += dt;
     }
   }
-  return { init, set, play, vol, pack, put, raw, buf, beds, amb: l => { want = l; }, music: m => { if (m !== mode) { mode = m; step = 0; } }, stop: () => ac?.suspend().catch(() => { }) };
+  return { mood: v => { if (v !== undefined) moodTo = v; return moodTo; }, init, set, play, vol, pack, put, raw, buf, beds, amb: l => { want = l; }, music: m => { if (m !== mode) { mode = m; step = 0; } }, stop: () => ac?.suspend().catch(() => { }) };
 })();

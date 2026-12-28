@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.30.0, Comfort (2026-12-28)
+
+- Comfort, a new page in Options, also during a battle
+- Two color sets for eyes that mix up red and green, or blue and yellow. Enemies then also carry a wedge, and a cross on the map
+- Larger text in three sizes, in the menus and, where the screen has room, in battle
+- Assist mode: take less damage, slow the battle down, half the heat, endless ammunition, easier aim. Rewards and achievements stay the same. It is off online and in the weekly hunt
+- The battle music starts quietly and builds with the danger
+
 ## 1.29.0, The Long Game (2026-12-28)
 
 - On foot: when your mech dies in a skirmish and the cockpit is whole, you climb out and run. Press J twice to climb out by choice

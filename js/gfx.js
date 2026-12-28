@@ -574,8 +574,9 @@ function rubbleSprite(kind) {
 const GL = { A: '469f99', B: '4e9e9e', C: '478887', D: '4e999e', E: '4f8e8f', F: '4f8e88', G: '478b97', H: '499f99', I: '111111', J: '411196', K: '49aca9', L: '48888f', M: '5hrlhh', N: '49db99', O: '469996', P: '4e9e88', Q: '4699b7', R: '4e9ea9', S: '47861e', T: '372222', U: '499996', V: '5hhha4', W: '5hhlrh', X: '499699', Y: '355222', Z: '4f168f', 0: '469996', 1: '326227', 2: '4e168f', 3: '4e161e', 4: '499f11', 5: '4f8e1e', 6: '468e96', 7: '4f1244', 8: '469696', 9: '469716', '.': '100001', ',': '200012', ':': '101010', '-': '300700', '+': '302720', '/': '311244', '%': '351245', '!': '111101', "'": '111000', '(': '212221', ')': '221112', '?': '361202', '>': '342124', '<': '312421' };
 const txtCache = new Map();
 function textW(s) { let w = 0; for (const c of String(s).toUpperCase()) w += c === ' ' ? 3 : (GL[c] ? +GL[c][0] : 0) + 1; return Math.max(1, w - 1); }
+let EYE = null; const eyed = c => EYE?.[c] || c, eyedSet = o => Object.defineProperties({}, Object.fromEntries(Object.entries(o).map(([k, c]) => [k, { enumerable: true, get: () => eyed(c) }]))); // other signal colors, see comfort.js
 function text(ctx, s, x, y, col = '#d8ccb0', align = 0, shadow = true) {
-  s = String(s).toUpperCase(); const key = col + s; let c = txtCache.get(key);
+  col = eyed(col); s = String(s).toUpperCase(); const key = col + s; let c = txtCache.get(key);
   if (!c) {
     if (txtCache.size > 600) txtCache.clear();
     c = mkCanvas(textW(s) + 1, 6); const g = c.getContext('2d');

@@ -33,7 +33,7 @@ const Conq = (() => {
   const champ = (C, s) => ({ id: CHAMP[s].m[C.week < 17 ? 0 : C.week < 25 ? 1 : 2], o: s, ch: true, name: CHAMP[s].n });
   // What a planet gives to whoever holds all of it. Read with has(C, planet).
   const GIFT = ['Repairs go twice as fast.', 'Mechs that fall in a lost battle of yours are dragged home, not left behind.', 'The forges send you one part every week.', 'You always know what the Tithe House is planning.', 'New pilots cost half the influence.', 'Rivals pay a toll: 25,000 credits a week.', 'Living xenoids cost half in the Hangar.', 'You can reach every planet from anywhere.'], TALLOW = 0, BRACK = 1, ORRIN = 2, VESK = 3, CANDLE = 4, PALE = 5, MURR = 6, HULK = 7;
-  const WHO = { y: 'You', l: 'The Ninth Levy', t: 'The Tithe House', f: 'Nobody', x: 'Xenoids' }, COL = { y: '#f0b94a', l: '#e2604c', t: '#58b0c4', f: '#b9b2a6', x: '#8fc45a' };
+  const WHO = { y: 'You', l: 'The Ninth Levy', t: 'The Tithe House', f: 'Nobody', x: 'Xenoids' }, COL = eyedSet({ y: '#f0b94a', l: '#e2604c', t: '#58b0c4', f: '#b9b2a6', x: '#8fc45a' });
   const PALS = { l: ['#6a2420', '#b0a080', 'gRed'], t: ['#22505c', '#c8b070', 'gBlue'], f: ['#5e4432', '#77716a', 'gAmber'] };
   // What a level sends, in weights: light 1, medium 2, heavy 3, assault 4.5.
   const POOL = { l: 'jackal templar harrow bastion gravemaker cathedral colossus', t: 'carrion wasp penitent mortis revenant arbiter leviathan', f: 'stray jackal flagellant templar penitent bastion', x: 'stilt skulk lantern roc pede squatter tun glut' }, VAL = { L: 1, M: 2, H: 3, S: 4.5 }, BUD = [0, 1, 2, 3.5, 5.5, 8, 11], val = id => VAL[WC(CHASSIS[id])];
@@ -261,7 +261,7 @@ const Conq = (() => {
 
   // ----- the page -----
   let sel = 0; const mechs = L => { const n = {}; for (const s of L) { const k = s.ch ? `${s.name} in a ${CHASSIS[s.id].name}` : s.cap ? 'your old ' + CHASSIS[s.id].name : CHASSIS[s.id].name + (calc(CHASSIS[s.id], s.lo || stock(s.id)).shield ? ' with a shield' : ''); n[k] = (n[k] || 0) + 1; } return Object.entries(n).map(([k, c]) => (c > 1 ? c + ' x ' : '') + k).join(', '); };
-  const sq = o => `<i class="sq" style="background:${COL[o]}"></i>`, bar = v => `<span class="hpb" title="Condition ${v}%"><i style="width:${v}%;background:${v < 40 ? '#e2604c' : v < 75 ? '#f0b94a' : '#8fb86a'}"></i></span>`;
+  const sq = o => `<i class="sq" style="background:${COL[o]}"></i>`, bar = v => `<span class="hpb" title="Condition ${v}%"><i style="width:${v}%;background:${eyed(v < 40 ? '#e2604c' : v < 75 ? '#f0b94a' : '#8fb86a')}"></i></span>`;
   function place(S, i) {
     const C = S.conq, p = P[i], o = C.own[i], can = reach(C, 'y')(i), pl = C.plan.find(q => q.at === i && (q.s !== 't' || C.scout || C.uni)), G = guards(C, i), up = C.pil.filter(q => q.at === i); let t = '', b = '';
     if (o === 'y') {

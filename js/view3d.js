@@ -271,7 +271,7 @@ Object.assign(Battle.prototype, {
   gaze(X, Y) { const [F] = this.lens(), [c, s, C, S] = this.eye(), a = (X - this.lw / 2) / F, b = (this.lh / 2 - Y) / F, f = C + b * S; return [a * c + f * s, a * s - f * c, b * C - S]; },
   // Aim in first person: an enemy at the crosshair, or the ground it lies on. Sticks are less exact and get more leeway.
   look1(foes) {
-    const m = this.me, T = this.pad || this.touch || this.held(), [X, Y] = this.cross(), [F] = this.lens(), ease = T ? F * .07 : 0; if (this.pickT && (this.pickT.dead || this.pickT.side === m.side || (!this.mechs.includes(this.pickT) && !this.pickT.buried))) this.pickT = null; let t = null, s = 1e9;
+    const m = this.me, T = this.pad || this.touch || this.held(), [X, Y] = this.cross(), [F] = this.lens(), ease = T || this.aid?.aim ? F * .07 : 0; if (this.pickT && (this.pickT.dead || this.pickT.side === m.side || (!this.mechs.includes(this.pickT) && !this.pickT.buried))) this.pickT = null; let t = null, s = 1e9;
     for (const e of foes) { const [x, y, k] = this.scr(e.x, e.y), u = this.scr(e.x, e.y, e.hgt / .72)[1], d = Math.abs(X - x) * (T && e === this.pickT ? .5 : 1); if (d < (e.r + 5) * k + ease && Y > u - 10 - ease && Y < y + 10 + ease && d < s) { s = d; t = e; const o = T ? 0 : (X - x) / k, l = T ? Math.min(.6, Math.hypot(e.x - m.x, e.y - m.y) / 420) * .7 : 0, [c, n] = this.eye(); this.aim = { x: e.x + c * o + e.vx * l, y: e.y + n * o + e.vy * l }; } }
     if (!t) { const [x, y, z] = this.gaze(X, Y); let d = 30; while (d < 600 && this.eyeZ + z * d > this.land(m.x + x * d, m.y + y * d) + LIFT / .72) d += 6; this.aim = { x: m.x + x * d, y: m.y + y * d }; } return t;
   },
@@ -310,8 +310,8 @@ Object.assign(Battle.prototype, {
   },
   sight(X, Y, z) { const D = this.lh * V3.FAR, [c, s, C, S] = this.eye(), a = (X - this.lw / 2) / D, b = (this.lh / 2 - Y) / D, t = (z - D * S) / (b * C - S), dx = a * t, dy = D * C - (C + b * S) * t; return [this.vx + this.lw / 2 + dx * c - dy * s, this.vy + this.lh / 2 + dx * s + dy * c]; },
   mouse3(foes) {
-    const { x: X, y: Y } = this.mouse, [ax, ay] = this.unscr(X, Y, LIFT / .72); this.aim = { x: ax, y: ay }; let tgt = null, s = 1e9;
-    for (const e of foes) { const [x, y, k] = this.scr(e.x, e.y), t = this.scr(e.x, e.y, e.hgt / .72)[1]; if (Math.abs(X - x) < (e.r + 5) * k && Y > t - 6 && Y < y + e.r * .6 * k && Math.abs(X - x) < s) { s = Math.abs(X - x); tgt = e; const [u, v] = this.face((X - x) / k, 0); this.aim = { x: e.x + u, y: e.y + v }; } } return tgt;
+    const { x: X, y: Y } = this.mouse, [ax, ay] = this.unscr(X, Y, LIFT / .72); this.aim = { x: ax, y: ay }; let tgt = null, s = 1e9; const as = this.aid?.aim ? 22 : 0;
+    for (const e of foes) { const [x, y, k] = this.scr(e.x, e.y), t = this.scr(e.x, e.y, e.hgt / .72)[1]; if (Math.abs(X - x) < (e.r + 5 + as) * k && Y > t - 6 - as * k && Y < y + (e.r * .6 + as) * k && Math.abs(X - x) < s) { s = Math.abs(X - x); tgt = e; const [u, v] = this.face((X - x) / k, 0); this.aim = { x: e.x + u, y: e.y + v }; } } return tgt;
   },
   // Marks over the 3D picture: targets, warnings, health bars, tags. Shots and blasts are in V3 (effects).
   draw3(x) {
@@ -328,6 +328,6 @@ Object.assign(Battle.prototype, {
       if ((m.jam > 0 || m.ctrl) && !m.dead && (seen(m) || m.player)) { const p = H(m, 1); text(x, m.ctrl ? 'Puppet ' + Math.ceil(m.ctrl.t) : 'Jammed ' + Math.ceil(m.jam), p[0] | 0, p[1] - 21 | 0, '#8fd05a', .5); }
     }
     for (const s of this.sky) if (s.t > 0) { const f = clamp(s.t / 1.3, 0, 1); ring(s.x, s.y, 0, (s.k === 'rock' ? 42 : 28) * (1 + f * .5), 16, s.t, s.k === 'bolt' ? '#c8e0ff' : '#ff9a40', 2); } this.fp ? this.weather(x, this.yaw * this.lens()[0] | 0, -this.pit * this.lens()[0] | 0) : this.weather(x, ox + this.yaw * lw, oy); this.bubbles(x); this.lamps(x);
-    for (const m of this.mechs) if (!m.player && seen(m)) { const p = H(m, 1), X = p[0] | 0, Y = p[1] - 12 | 0, c = m.side ? '#e8391f' : '#58b6e8'; if (X < -20 || X > lw + 20 || Y < -20 || Y > lh + 20) continue; x.fillStyle = '#0d0708'; x.fillRect(X - 9, Y - 1, 19, 4); let a = 0, b = 0; for (const c of COMPS) { a += m.arn[c] + m.str[c]; b += m.arx[c] + m.stx[c]; } x.fillStyle = c; x.fillRect(X - 8, Y, Math.ceil(17 * a / b), 2); if (m.down) { x.fillStyle = '#f0a030'; x.fillRect(X - 1, Y - 6, 3, 3); } if (m.tag) text(x, m.tag, X, Y - (m.down ? 14 : 8), c, .5); }
+    for (const m of this.mechs) if (!m.player && seen(m)) { const p = H(m, 1), X = p[0] | 0, Y = p[1] - 12 | 0, c = m.side ? '#e8391f' : '#58b6e8'; if (X < -20 || X > lw + 20 || Y < -20 || Y > lh + 20) continue; x.fillStyle = '#0d0708'; x.fillRect(X - 9, Y - 1, 19, 4); let a = 0, b = 0; for (const c of COMPS) { a += m.arn[c] + m.str[c]; b += m.arx[c] + m.stx[c]; } x.fillStyle = c; x.fillRect(X - 8, Y, Math.ceil(17 * a / b), 2); if (EYE && m.side) this.wedge(x, X, Y - (m.tag ? 7 : 0) - (m.down ? 6 : 0)); if (m.down) { x.fillStyle = '#f0a030'; x.fillRect(X - 1, Y - 6, 3, 3); } if (m.tag) text(x, m.tag, X, Y - (m.down ? 14 : 8), c, .5); }
   },
 });
