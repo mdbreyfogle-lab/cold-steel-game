@@ -2,6 +2,12 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.40.0, No Time for the Yard (2026-12-29)
+
+- Operations in The Mercenary, if you want them: The Road to the Shore (missions 2 and 3) and What the Ice Kept (4 to 6). One mech for all of it, damage stays, and there is time for one repair in between
+- Second acts for The Toll Road, The Long Night and Blind Country: the goal is met, and then something else happens. The contract is paid even if you fall there, only the salvage is lost
+- Both are off until you choose them on the page before a drop. The missions themselves have not changed
+
 ## 1.39.0, Your Own Ship (2026-12-29)
 
 - Quarters has become a whole ship of your own: look inside and pick a room. The bridge leads to the battles, the bay holds your three most used mechs, and your old room with everything in it is now your cabin

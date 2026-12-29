@@ -134,7 +134,7 @@ class Battle {
     const arm = (s, i) => { const id = cover > 0 && !s.lo && enemyShield(CHASSIS[s.id], cfg.diff, even, hash(sd, i, 71), hash(sd, i, 72)), lo = id && withShield(CHASSIS[s.id], stock(s.id), id); if (lo) cover--; return lo || s.lo || stock(s.id); };
     foes.forEach((s, i) => { const m = add(s.id, arm(s, i), 1, i, foes.length, s.pal || ENEMY_PAL[i % 3], this.diff); if (s.rv) { m.name = s.name; m.rival = s.rv; } if (s.me) { m.me_ = s.me; if (s.name) m.name = s.name; } this.brain(m, this.diff); });
     if (cfg.own) this.ownSpots(); else this.mechs.forEach(m => { for (const o of this.near(m.x, m.y, 60)) if (Math.hypot(o.x - m.x, o.y - m.y) < 60) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } });
-    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.box) this.boxSetup(); if (cfg.hunt) this.warSetup(); if (cfg.mode) this.modeSetup(); if (this.live) this.liveSetup(); if (cfg.own) this.ownSetup();
+    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.worn) Ops.worn(this, cfg.worn); if (cfg.box) this.boxSetup(); if (cfg.hunt) this.warSetup(); if (cfg.mode) this.modeSetup(); if (this.live) this.liveSetup(); if (cfg.own) this.ownSetup();
   }
   brain(m, d) { this.tune(m);
     let s = 0, r = 0; for (const w of m.w) { const a = w.d.dmg * w.d.n / w.d.cd; s += a; r += a * w.d.rng; }
