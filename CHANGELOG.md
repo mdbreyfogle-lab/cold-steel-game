@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.38.0, Up on the Cable (2026-12-29)
+
+- The Mercenary no longer sends you through the menu between missions: your pay and salvage appear over the battlefield, the ship lifts your mech out, and you stand in its bay
+- Aboard, the crew talks about what just happened, your mech shows the damage it came home with, and one button takes you to the next drop. The Mech Lab is one step away and leads back
+- Your mech lands by drop pod in every fight you bring it to, except online. Any key skips it, and Options turns it off
+- Continue on the title takes you straight aboard
+
 ## 1.37.0, The Long Way Home (2026-12-29)
 
 - Small campaigns in The Workshop: put up to five of your maps in a row. Damage can stay with you from one map to the next, and you write the last words

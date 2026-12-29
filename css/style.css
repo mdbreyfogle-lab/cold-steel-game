@@ -229,3 +229,7 @@ body.pad :focus{outline:3px solid #f0c060;outline-offset:2px}body.pad .edit{outl
 @media(max-width:900px){#wsT,#wsO{grid-row:auto;grid-column:1}.cols.ws{grid-template-rows:none}}
 .nmini{display:block;width:100%;max-width:420px;aspect-ratio:4/3;border:2px solid #0d0708;background:#241e1c;margin-bottom:8px}#wsIn{letter-spacing:.06em}#wsCode{min-height:90px;width:100%}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .chn{padding:10px 0;border-top:1px solid #ffffff1c}.chn .row{gap:8px;flex-wrap:wrap}
+
+/* aboard: the pages laid over a drawn scene (ship.js) */
+.trip{max-width:none}.trip .win>.stack{margin:8px 0}.trip>.win{width:min(440px,100%);margin-left:auto}.chat{display:grid;gap:10px}.chat>div{display:flex;gap:10px;align-items:flex-start}.chat .face{flex:none;width:48px;height:52px;image-rendering:pixelated}.skiplift{position:fixed;left:0;right:0;bottom:18px;text-align:center;color:var(--dim)}body.drop #field{visibility:hidden}
+@media(max-aspect-ratio:105/100){.trip{padding-top:47vh!important}.trip .win>.stack{margin:8px 0}.trip>.win{width:auto;margin-left:4px}}

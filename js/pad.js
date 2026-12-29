@@ -20,7 +20,7 @@ const bindClean = (m, dev) => { const o = {}; if (m && typeof m === 'object') fo
 const tapClean = a => Array.isArray(a) ? [...new Set(a)].filter(x => typeof x === 'string' && Object.hasOwn(ACTS, x) && ACTS[x][2].includes('t')).slice(0, 4) : [];
 const STICKS = { 'ly-': 'Push the left stick up', 'lx+': 'Push the left stick right', 'ry-': 'Push the right stick up', 'rx+': 'Push the right stick right' };
 const Pad = {
-  use: BINDS.p, on(a) { return Object.keys(this.use).some(k => this.use[k] === a && this.down[k]); }, pressed(a) { return Object.keys(this.hit).some(k => this.use[k] === a); },
+  use: BINDS.p, on(a) { return Object.keys(this.use).some(k => this.use[k] === a && this.down[k]); }, struck() { return Object.keys(this.hit).length > 0; }, pressed(a) { return Object.keys(this.hit).some(k => this.use[k] === a); },
   map: null, down: {}, hit: {}, v: {}, blocked: false, active: false,
   list() { try { return [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected !== false); } catch (e) { this.blocked = true; return []; } },
   key(p) { return p.id.replace(/\|/g, ''); },
