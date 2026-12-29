@@ -69,15 +69,16 @@ const Orders = (() => {
     const [i, k] = d.split(':'); if (k === undefined) { if (d === 's') o.s = +v; else o[d] = v; m.o = clean(o); return d === 'g'; } if (k === 'del') { o.r.splice(+i, 1); return true; }
     const r = { ...o.r[+i], [k]: ['a', 'n'].includes(k) ? +v : v }; if (k === 't') delete r.x; o.r[+i] = cleanR(r); return ['w', 't'].includes(k);
   }
+  const aim = o => GOAL[o.g].toLowerCase() + (SECS[o.g] ? `, ${secs(o.s)}` : '');
   const brief = (m, e) => { const o = m.o, need = SECS[o.g] ? `, ${secs(o.s)}` : ''; return `<h2>${e(m.n)}</h2>${o.br ? `<p style="margin-top:10px">${e(o.br)}</p>` : ''}<p class="brass" style="margin-top:10px">${GOAL[o.g]}${need}.</p><p class="dim">${proof(o)}</p><div class="stack"><button class="go" data-a="ws" data-v="begin">Begin</button><button data-a="close">Not yet</button></div>`; };
   const result = (m, r, e) => `<h2>${r.win ? 'Mission complete' : 'Mission failed'}</h2><p style="margin-top:10px">${e(r.win ? m.o.won || 'It is done.' : m.o.lost || 'It is not done.')}</p><p class="dim">${r.win ? 'Won in' : 'Lost after'} ${clock(r.time | 0)}, ${r.kills} beaten.</p><div class="stack"><button class="go" data-a="ws" data-v="begin">${r.win ? 'Play it again' : 'Try again'}</button><button data-a="close">Back to the Workshop</button></div>`;
-  return { MAXP, LIVE, GOAL, WHEN, THEN, FROM, SECS, rule, cleanR, blank, clean, pack, unpack, extra, take, sum, check, panel, proof, clock, edit, brief, result, words };
+  return { MAXP, LIVE, GOAL, WHEN, THEN, FROM, SECS, rule, cleanR, blank, clean, pack, unpack, extra, take, sum, check, panel, proof, clock, edit, aim, brief, result, words };
 })();
 
 // ----- in the battle: guards on every map of the Workshop, orders where the map has them -----
 Object.assign(Battle.prototype, {
   ownSetup() {
-    const m = this.cfg.own, S = this.cfg.slots, F = this.mechs.filter(q => q !== this.me); this.beats = []; [...S.filter(s => s.ally), ...S.filter(s => !s.ally)].forEach((s, i) => { if (s.p) this.beats.push({ m: F[i], L: [s.at, ...s.p].map(Shop.mid), i: s.p.length ? 1 : 0, w: 0 }); });
+    const m = this.cfg.own, S = this.cfg.slots, F = this.mechs.filter(q => q !== this.me && q !== this.guest); this.beats = []; [...S.filter(s => s.ally), ...S.filter(s => !s.ally)].forEach((s, i) => { if (s.p) this.beats.push({ m: F[i], L: [s.at, ...s.p].map(Shop.mid), i: s.p.length ? 1 : 0, w: 0 }); });
     if (!m.o) return; const o = m.o, n = k => this.props.filter(p => p.k === k).length; this.ord = { o, t: 0, n0: F.filter(q => q.side).length, went: [], had: {}, held: 0, flag: o.f === null ? null : Shop.mid(o.f), got: false, wait: [], way: {}, home: m.u.find(u => u.s === 'me').i };
     for (const r of o.r) if (r.k) this.ord.had[r.k] = n(r.k); this.ord.prey = o.r.filter(r => r.t === 'lose' && r.k).map(r => r.k);
   },
@@ -85,12 +86,19 @@ Object.assign(Battle.prototype, {
     for (const b of this.beats) { const m = b.m, A = m.ai; if (b.off || m.dead || !A || A.flee) continue; const p = b.L[b.i]; A.goal = p; if (!A.tgt && b.L.length > 1 && Math.hypot(p[0] - m.x, p[1] - m.y) < 44 && (b.w += dt) > 1.5) { b.w = 0; b.i = (b.i + 1) % b.L.length; } }
     if (this.ord && !this.over) this.ordTick(dt);
   },
+  // The players still standing: one, or two online.
+  ordYou() { return [this.me, ...this.guest?.human ? [this.guest] : []].filter(m => !m.dead); },
+  ordSay(s, c) { this.toast(s, c); this.tell?.(s, c); },
+  ordOpen(k) { for (const o of this.props.filter(o => o.k === k)) if (o.p.solid) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); o.hp = 0; o.gone = true; this.navDirty = true; this.boom(o.x, o.y, 30); } else this.raze(o, null); },
+  // What a guest's device shows of the orders; the host alone decides.
+  ordState() { const Z = this.ord; return Z ? [Z.flag, Math.round(Z.held * 10) / 10, Z.got ? 1 : 0, Z.more ? 1 : 0, Z.o.r.map((r, i) => Z.went[i] ? 1 : 0)] : 0; },
+  ordTake(s) { const Z = this.ord; if (!Z || !Array.isArray(s)) return; const f = s[0]; Z.flag = Array.isArray(f) ? [clamp(+f[0] || 0, 0, MAPW), clamp(+f[1] || 0, 0, MAPH)] : null; Z.held = +s[1] || 0; Z.got = !!s[2]; Z.more = !!s[3]; if (Array.isArray(s[4])) Z.went = s[4].map(v => !!v); },
   ordFoes() { return this.mechs.filter(m => (m.ctrl ? m.ctrl.side : m.side) === 1 && !m.dead && !m.owner && !m.empty); },
   ordTick(dt) {
-    const Z = this.ord, o = Z.o, me = this.me, end = w => { this.over = w; Snd.play(w === 'win' ? 'win' : 'lose'); this.toast(w === 'win' ? 'Mission complete' : 'Mission failed', w === 'win' ? '#e8c36a' : '#e8553a'); this.ui.phase(w); }; if (me.dead) return end('loss');
-    const F = this.ordFoes(), near = Z.flag && Math.hypot(me.x - Z.flag[0], me.y - Z.flag[1]); if (o.g === 'hold' && near < 110 && !F.some(e => Math.hypot(e.x - Z.flag[0], e.y - Z.flag[1]) < 110)) Z.held += dt; if (near < 60) Z.got = true;
+    const Z = this.ord, o = Z.o, P = this.ordYou(), end = w => { this.over = w; Snd.play(w === 'win' ? 'win' : 'lose'); this.toast(w === 'win' ? 'Mission complete' : 'Mission failed', w === 'win' ? '#e8c36a' : '#e8553a'); this.ui.phase(w); }; if (!P.length) return end('loss');
+    const F = this.ordFoes(), near = Z.flag && Math.min(...P.map(me => Math.hypot(me.x - Z.flag[0], me.y - Z.flag[1]))); if (o.g === 'hold' && near < 110 && !F.some(e => Math.hypot(e.x - Z.flag[0], e.y - Z.flag[1]) < 110)) Z.held += dt; if (near < 60) Z.got = true;
     if ((Z.t -= dt) > 0) return; Z.t = .2; if (Z.wait.length && F.length < Orders.LIVE) { this.ordCome(...Z.wait.shift()); if (!F.length) return; }
-    const hp = COMPS.reduce((n, c) => n + me.arn[c] + me.str[c], 0) / COMPS.reduce((n, c) => n + me.arx[c] + me.stx[c], 0), left = k => this.props.filter(p => p.k === k).length, met = r => r.w === 'start' || r.w === 'time' && this.t >= r.a || r.w === 'flag' && Z.got || r.w === 'half' && Z.n0 && F.filter(e => !e.late).length <= Z.n0 / 2 || r.w === 'all' && !F.length && !Z.wait.length && this.t > 1 || r.w === 'fall' && left(r.k) < Z.had[r.k] || r.w === 'last' && !left(r.k) || r.w === 'hurt' && hp < .5;
+    const hp = Math.min(...P.map(me => COMPS.reduce((n, c) => n + me.arn[c] + me.str[c], 0) / COMPS.reduce((n, c) => n + me.arx[c] + me.stx[c], 0))), left = k => this.props.filter(p => p.k === k).length, met = r => r.w === 'start' || r.w === 'time' && this.t >= r.a || r.w === 'flag' && Z.got || r.w === 'half' && Z.n0 && F.filter(e => !e.late).length <= Z.n0 / 2 || r.w === 'all' && !F.length && !Z.wait.length && this.t > 1 || r.w === 'fall' && left(r.k) < Z.had[r.k] || r.w === 'last' && !left(r.k) || r.w === 'hurt' && hp < .5;
     const was = Z.flag, due = o.r.map((r, i) => i).filter(i => !Z.went[i] && met(o.r[i])); let wave = false;
     for (const i of due) { const r = o.r[i]; if (r.w === 'all' && r.t === 'come') { if (wave) continue; wave = true; } Z.went[i] = true; if (r.t === 'win' || r.t === 'lose') return end(r.t === 'win' ? 'win' : 'loss'); this.ordDo(r); }
     if (Z.flag !== was) { Z.got = false; Z.held = 0; return; } const more = Z.wait.length || o.r.some((r, i) => !Z.went[i] && r.t === 'come' && ['start', 'time', 'half', 'all'].includes(r.w)); Z.more = more && !F.length;
@@ -98,17 +106,17 @@ Object.assign(Battle.prototype, {
     if (Z.prey.length) for (const e of F) if (e.ai && !e.ai.tgt && !this.beats.some(b => b.m === e && !b.off)) { let b = null, d = 1e9; for (const p of this.props) if (Z.prey.includes(p.k)) { const D = Math.hypot(p.x - e.x, p.y - e.y); if (D < d) { d = D; b = p; } } e.ai.prey = b; e.ai.goal = b ? [b.x, b.y] : null; } else if (e.ai) e.ai.prey = null;
   },
   ordDo(r) {
-    const Z = this.ord; if (r.t === 'say') this.say(r.h, r.x); else if (r.t === 'wx') { this.setWx(r.x); this.toast('Weather: ' + WEATHER[r.x].name, '#9ab8d8'); } else if (r.t === 'move') { Z.flag = Shop.mid(Z.o.f2); this.toast('The flag has moved', '#f0c876'); Snd.play('lock'); }
-    else if (r.t === 'alarm') { for (const b of this.beats) { b.off = true; if (b.m.ai) b.m.ai.goal = null; } for (const e of this.ordFoes()) if (e.ai) e.ai.hunt = [this.me.x, this.me.y], e.ai.huntT = this.t + 7; this.toast('They know you are here', '#e8553a'); Snd.play('warn'); }
-    else if (r.t === 'open') { for (const o of this.props.filter(o => o.k === r.q)) if (o.p.solid) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); o.hp = 0; this.navDirty = true; this.boom(o.x, o.y, 30); } else this.raze(o, null); }
+    const Z = this.ord, you = this.ordYou()[0] || this.me; if (r.t === 'say') this.say(r.h, r.x); else if (r.t === 'wx') { this.setWx(r.x); this.ordSay('Weather: ' + WEATHER[r.x].name, '#9ab8d8'); } else if (r.t === 'move') { Z.flag = Shop.mid(Z.o.f2); this.ordSay('The flag has moved', '#f0c876'); Snd.play('lock'); }
+    else if (r.t === 'alarm') { for (const b of this.beats) { b.off = true; if (b.m.ai) b.m.ai.goal = null; } for (const e of this.ordFoes()) if (e.ai) e.ai.hunt = [you.x, you.y], e.ai.huntT = this.t + 7; this.ordSay('They know you are here', '#e8553a'); Snd.play('warn'); }
+    else if (r.t === 'open') { this.ordOpen(r.q); }
     else for (let i = 0; i < (r.n || 1); i++) Z.wait.push([r, i]);
-    if (r.t === 'come') { this.toast('Contacts inbound', '#e8553a'); Snd.play('warn'); }
+    if (r.t === 'come') { this.ordSay('Contacts inbound', '#e8553a'); Snd.play('warn'); }
   },
   // Somebody new, from an edge with a way in or out of the ground a little off.
   ordCome(r) {
-    const Z = this.ord, me = this.me, k = r.e + r.id, L = Z.way[k] ||= Shop.entry(this.cfg.own, r.e, r.id, Z.home), foe = r.t === 'come', D = p => Math.hypot(p[0] - me.x, p[1] - me.y), free = p => !this.mechs.some(m => !m.dead && Math.hypot(m.x - p[0], m.y - p[1]) < 60); let P = L.map(Shop.mid).filter(free); if (r.e === 'u') P = P.filter(p => D(p) > 170 && D(p) < 420); else if (P.some(p => D(p) > 330)) P = P.filter(p => D(p) > 330); if (!P.length) P = L.map(Shop.mid); if (!P.length) return;
+    const Z = this.ord, Y = this.ordYou(), me = Y[0] || this.me, k = r.e + r.id, L = Z.way[k] ||= Shop.entry(this.cfg.own, r.e, r.id, Z.home), foe = r.t === 'come', D = p => Math.min(...(Y.length ? Y : [me]).map(q => Math.hypot(p[0] - q.x, p[1] - q.y))), free = p => !this.mechs.some(m => !m.dead && Math.hypot(m.x - p[0], m.y - p[1]) < 60); let P = L.map(Shop.mid).filter(free); if (r.e === 'u') P = P.filter(p => D(p) > 170 && D(p) < 420); else if (P.some(p => D(p) > 330)) P = P.filter(p => D(p) > 330); if (!P.length) P = L.map(Shop.mid); if (!P.length) return;
     let p = pick(P); if (r.n > 1 && Z.near?.r === r) p = P.sort((a, b) => Math.hypot(a[0] - Z.near.p[0], a[1] - Z.near.p[1]) - Math.hypot(b[0] - Z.near.p[0], b[1] - Z.near.p[1]))[0]; Z.near = { r, p }; const m = this.join(r.id, foe ? 1 : 0, ...p, { diff: foe ? this.diff : DIFF.medium, pal: foe ? ENEMY_PAL[Math.random() * 3 | 0] : ALLY_PAL[0] }); m.late = true; if (this.dark) m.lit = true; m.leg = m.torso = m.aimA = Math.atan2(me.y - m.y, me.x - m.x);
-    if (r.e === 'u') { this.burst(m.x, m.y, 26, '#6a5a48', 90, 80, 9); this.shake = 5; } if (!foe) this.toast(m.name + ' joins you', '#8fd8f0');
+    if (r.e === 'u') { this.burst(m.x, m.y, 26, '#6a5a48', 90, 80, 9); this.shake = 5; } if (!foe) this.ordSay(m.name + ' joins you', '#8fd8f0');
   },
   // An enemy with nobody in sight breaks what must not fall.
   ownPrey(m) { const o = m.ai.prey, D = Math.hypot(o.x - m.x, o.y - m.y); if (o.hp <= 0 || D > 150) return; const b = this.los(m.x, m.y, o.x, o.y); if (b && b !== o) return; m.ix = m.iy = 0; m.ai.stuck = 0; m.aimA = Math.atan2(o.y - m.y, o.x - m.x); m.aimD = D; if (Math.abs(angDiff(m.torso, m.aimA)) < .12) for (const w of m.w) if (w.cd <= 0 && D < w.d.rng && !(w.d.min > D) && m.heat + w.d.heat < m.st.cap * .6) this.fire(m, w); },

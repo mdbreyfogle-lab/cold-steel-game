@@ -1,7 +1,7 @@
 // Online play for two. Net is the connection (WebRTC, introduced by /api/room); netHost and netGuest turn a Battle into the two ends of a match.
 // The host's device runs the battle. The guest sends sticks, aim and triggers, and shows what the host reports.
 // ev (reliable): things that happen. st (fast, may be lost): where everything is, 20 times a second.
-const NET_V = LIB_SIG ? '9 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 9;
+const NET_V = LIB_SIG ? '10 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 10;
 const Net = {
   pc: null, ch: null, fast: null, role: '', state: 'off', code: '', peer: null, on: () => { }, change: () => { }, note: '', heard: 0, run: 0,
   async api(body, q = '') { let r; try { r = await fetch(Vault.host + '/api/room' + q, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); } catch (e) { throw Error('site'); } let j = null; try { j = await r.json(); } catch (e) { throw Error('site'); } if (!r.ok) throw Error(j.error || 'site'); return j; },
@@ -60,6 +60,9 @@ function netHost(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quick
   // Skirmish modes: announcements, and the next mech of a pilot, with its number for the guest.
   wrap('modeSay', (o, a) => { ev.push(['mode', a[0], a[1], nid(a[2])]); return inside(o, a, 1); });
   wrap('modeBorn', (o, a) => { const m = o(...a); m.nid = next++; if (a[0] === g) g = m; ev.push(['born', a[0].nid, m.nid, n1(m.x), n1(m.y), m.left, COMPS.map(c => n1(m.arx[c])), COMPS.map(c => n1(m.stx[c]))]); return m; });
+  // Missions of the Workshop: weather, and walls that open by a rule.
+  // (clearAt: newcomers make room for themselves.)
+  if (B.ord) for (const f of ['setWx', 'ordOpen', 'clearAt']) wrap(f, (o, a) => { ev.push([f, ...a]); return inside(o, a, 1); });
   B.tell = (s, c) => ev.push(['toast', s, c]); B.onStrip = w => ev.push(['strip', nid(w.m)]);
   const play = Snd.play, loud = (n, v, p) => { if (!depth && v !== undefined && spot) ev.push(['s', n, spot[0], spot[1], spot[2] > .01 ? n2(Math.min(2, v / spot[2])) : 1, n2(p ?? 1)]); play(n, v, p); };
   if (B.live) { const { say, giveUp, ranOff } = B; B.say = (w, s) => { ev.push(['say', w, s]); say.call(B, w, s); }; B.giveUp = m => { if (!m.dead) ev.push(['yield', nid(m)]); giveUp.call(B, m); }; B.ranOff = m => { if (!m.dead) ev.push(['off', nid(m)]); ranOff.call(B, m); }; }
@@ -74,7 +77,7 @@ function netHost(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quick
       return [nid(m), n1(m.x), n1(m.y), n2(m.leg), n2(m.torso), n2(m.arm), n2(m.phase), n2(m.stride), n1(m.v), n1(m.crouch), Math.round(m.heat), fl, COMPS.map(c => Math.ceil(m.arn[c])), COMPS.map(c => Math.ceil(m.str[c])), m.w.map(w => Math.round(w.cd * 10)), x];
     });
     const L = B.shots.filter(s => !(s.wait > 0)).slice(-140).map(s => { s.nid ??= ++shot; const o = [s.nid, s.D.id, s.D.load || 0, n1(s.x), n1(s.y), Math.round(s.z), Math.round(s.up || 0), n2(s.a), Math.round(s.v), Math.round(s.d), Math.round(Math.min(s.rng, 5000)), s.side]; if (s.lob) o.push(Math.round(s.lob), n1(s.tx), n1(s.ty)); return o; });
-    return [++seq, n2(B.t), M, L, B.pools.map(p => [n1(p.x), n1(p.y), n1(p.r), n1(p.t)]), B.sky.map(s => [n1(s.x), n1(s.y), n2(s.t), s.k]), n2(B.bolt), round(), B.liveState(), (B.mineL || []).map(q => [n1(q.x), n1(q.y), q.side])];
+    return [++seq, n2(B.t), M, L, B.pools.map(p => [n1(p.x), n1(p.y), n1(p.r), n1(p.t)]), B.sky.map(s => [n1(s.x), n1(s.y), n2(s.t), s.k]), n2(B.bolt), round(), B.liveState(), (B.mineL || []).map(q => [n1(q.x), n1(q.y), q.side]), B.ordState()];
   };
   const step = B.step.bind(B); B.step = dt => {
     Snd.play = loud; try { step(dt); } finally { Snd.play = play; }
@@ -119,12 +122,14 @@ function netGuest(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quic
     lose: (n, c, s) => { const e = by.get(n); if (e && COMP[c]) { e.str[c] = 0; P.lose.call(B, e, c, by.get(s)); } },
     kill: (n, x, y, s) => { const e = by.get(n); if (!e) return; e.x = x; e.y = y; P.kill.call(B, e, by.get(s)); if (e.owner) B.mechs = B.mechs.filter(m => m !== e); },
     wr: (n, x, y, done) => { const e = by.get(n); if (!e) return; e.x = x; e.y = y; const w = P.leaveWreck.call(B, e); w.done = !!done; }, strip: n => { for (const w of B.wrecks) if (w.m.nid === n) w.done = true; },
+    setWx: k => { if (B.ord && Object.hasOwn(WEATHER, k)) B.setWx(k); }, ordOpen: k => { if (B.ord && Object.hasOwn(PROPS, k)) B.ordOpen(k); },
+    clearAt: (x, y, r) => { if (B.ord) B.clearAt(fin(x, 0, MAPW), fin(y, 0, MAPH), fin(r, 0, 60)); },
     raze: i => { const o = props[i]; if (!o || o.gone) return; o.gone = true; o.hp = 0; P.raze.call(B, o, null); }, half: i => { if (props[i]) props[i].hp = Math.min(props[i].hp, props[i].p.hp * .4); }, ign: i => { if (props[i] && !props[i].gone) P.ignite.call(B, props[i]); },
     num: (n, v, k, s) => { const e = by.get(n); if (e && LUCK[k] || k === 'miss' && e) P.num.call(B, e, v, k, by.get(s)); }, beam: b => { b.m = by.get(b.m); if (b.arc && !b.m) return; b.r = fin(b.r, 0, 400); b.t = b.T = fin(b.T, .01, 2, .2); B.beams.push(b); }, toast: (s, c) => B.toast(String(s).slice(0, 80), c),
-    s: (n, x, y, r, p) => Snd.play(n, B.vol({ x, y }) * r, p), over: win => { B.over = win ? 'win' : 'loss'; B.overT = B.t; Snd.play(win ? 'win' : 'lose'); B.toast(Z ? win ? 'The round is yours' : 'The round is lost' : B.war && win ? B.war.D.name + ' is dead' : duel ? win ? 'Duel won' : 'Duel lost' : win ? 'Field secured' : 'All forces lost', win ? '#e8c36a' : '#e8553a'); if (win && !duel && !g.dead) B.toast('Strip the wrecks, then extract'); B.ui.phase(B.over); }
+    s: (n, x, y, r, p) => Snd.play(n, B.vol({ x, y }) * r, p), over: win => { B.over = win ? 'win' : 'loss'; B.overT = B.t; Snd.play(win ? 'win' : 'lose'); B.toast(B.ord ? win ? 'Mission complete' : 'Mission failed' : Z ? win ? 'The round is yours' : 'The round is lost' : B.war && win ? B.war.D.name + ' is dead' : duel ? win ? 'Duel won' : 'Duel lost' : win ? 'Field secured' : 'All forces lost', win ? '#e8c36a' : '#e8553a'); if (win && !duel && !g.dead) B.toast('Strip the wrecks, then extract'); B.ui.phase(B.over); }
   };
-  const apply = ([n, t, M, L, pools, sky, bolt, R, Lv, mines]) => {
-    if (!(n > seq)) return; const gap = clamp((n - seq) * .05, .05, .4); seq = n; last = B.t; B.mineL = (Array.isArray(mines) ? mines : []).slice(0, 60).map(q => ({ x: fin(q[0], 0, MAPW), y: fin(q[1], 0, MAPH), side: F(q[2] ? 1 : 0), t: 0 }));
+  const apply = ([n, t, M, L, pools, sky, bolt, R, Lv, mines, Od]) => {
+    if (!(n > seq)) return; B.ordTake(Od); const gap = clamp((n - seq) * .05, .05, .4); seq = n; last = B.t; B.mineL = (Array.isArray(mines) ? mines : []).slice(0, 60).map(q => ({ x: fin(q[0], 0, MAPW), y: fin(q[1], 0, MAPH), side: F(q[2] ? 1 : 0), t: 0 }));
     for (const [i, x, y, leg, torso, arm, phase, stride, v, crouch, heat, fl, arn, str, cds, X] of M) {
       const m = by.get(i); if (!m || m.dead) continue; const o = m.to; m.to = { x, y, leg, torso, arm, vx: o ? clamp((x - o.x) / gap, -160, 160) : 0, vy: o ? clamp((y - o.y) / gap, -160, 160) : 0 }; if (!o || Math.hypot(x - m.x, y - m.y) > 70) Object.assign(m, { x, y, leg, torso, arm });
       Object.assign(m, { phaseT: phase, stride, v, crouch, heat, down: fl & 1, lit: !!(fl & 128), side: F(fl & 64 ? 1 : 0), depWant: !!(fl & 32), dep: X.d || 0, jam: X.j || 0, stun: X.st || 0, ice: X.i || 0, curl: X.cu || 0, hop: fin(X.ho, 0, 90, 0), jamT: X.jt ? B.t + fin(X.jt, 0, 9, 0) : 0 }); if (X.g && m.gad) { m.gad.t = X.g[0]; m.gad.n = X.g[1]; } if (m.sh && X.sh) { if (X.sh[0] < m.sh.v) m.sh.hit = B.t; m.sh.v = X.sh[0]; m.sh.t = X.sh[1]; m.sh.off = !!X.sh[2]; } if (fl & 2) m.flash = 1; if (fl & 4) m.ping = B.t + .3; if (fl & 8) m.guard = B.t + .15; if (fl & 16) m.paint = B.t + .2; m.tr = m.ch.look.legs === 'hover' ? 'air' : B.terr(m.x, m.y);

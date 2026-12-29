@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.36.0, Codes and Company (2026-12-29)
+
+- A map or mission of The Workshop travels as a code of eight letters: Share or load, then Get a code. The long text still works without a connection
+- Play your maps online with a friend. In your room under Online, choose the map at Where: missions for two, or head to head
+- In a mission for two either of you can reach or hold the flag, and it is lost only when both have fallen
+- The other player sees a picture of the ground beforehand, but not who waits there
+
 ## 1.35.0, Your Own Missions (2026-12-28)
 
 - The Workshop makes missions now: give your map a goal. Destroy everyone, reach a flag, hold it, or stay alive
