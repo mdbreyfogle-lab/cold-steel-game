@@ -348,6 +348,11 @@ function drawTrinkets(ch, tk, pal, st, gone, tz) {
     for (let i = 0; i < tk.mk[1]; i++) G.box(cx, (i % 2 ? 1 : -1) * cw * (.5 + (i > 1 ? .12 : 0)), z - (6 + i * 3.4) * k, .9, 3.4 * k, 2.6 * k, fl ? MAT.bone : i % 2 ? MAT.slate : MAT.metal, 0, .9, 1);
     for (let i = 0; i < tk.mk[0]; i++) { const r = i / 10 | 0, c = i % 10; G.box(cx + .5, (c - 4.5) * 1.35 * k + (c > 4 ? .5 : -.5) * k, z - r * 2.6 * k, .8, .8 * k, 1.9 * k, c % 5 === 4 ? MAT.red : MAT.snow); }
   }
+  // The pilot's emblem (81 noughts and ones) on a small board above the back, or lower if something flies there already.
+  if (tk.em) {
+    const u = 1.25 * k, bx = (orb ? -l * .2 : slab ? -l * .42 : -l * .54) - (tk.back ? 2.5 * k : 0), z = tk.back ? h * .45 : h + 5 * k; if (!tk.back) G.limb([bx, 0, h * .5], [bx, 0, z], 1.2 * k, 1.2 * k, MAT.brass); G.box(bx, 0, z - .8 * u, 1.2, 10.8 * u, 10.6 * u, MAT.char);
+    for (const f of tk.back ? [-1] : [-1, 1]) for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) if (tk.em[j * 9 + i] === '1') { let n = 1; while (i + n < 9 && tk.em[j * 9 + i + n] === '1') n++; G.box(bx + f * 1.5, f * (i + n / 2 - 4.5) * u, z + (8 - j) * u, 1.6, n * u, u * 1.05, MAT.snow); i += n; }
+  }
   if (!tk.shoulder && !tk.arms) return;
   const ap = armPivot(ch), c = Math.cos(st.torso), s = Math.sin(st.torso), al = orb || slab;
   for (const sd of [-1, 1]) {

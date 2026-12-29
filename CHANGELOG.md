@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.39.0, Your Own Ship (2026-12-29)
+
+- Quarters has become a whole ship of your own: look inside and pick a room. The bridge leads to the battles, the bay holds your three most used mechs, and your old room with everything in it is now your cabin
+- Refit it: three hulls, colors (your own paints too), engine fire, a name on the side, and nine bows. Each campaign you finish gives one
+- Draw your own emblem. It is on the hull and the drop pods, and can fly above your mechs
+- It is your ship that drops you, picks you up and flies across the star map in The Mercenary
+
 ## 1.38.0, Up on the Cable (2026-12-29)
 
 - The Mercenary no longer sends you through the menu between missions: your pay and salvage appear over the battlefield, the ship lifts your mech out, and you stand in its bay
