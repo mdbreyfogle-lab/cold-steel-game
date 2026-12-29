@@ -70,14 +70,16 @@ const Orders = (() => {
     const r = { ...o.r[+i], [k]: ['a', 'n'].includes(k) ? +v : v }; if (k === 't') delete r.x; o.r[+i] = cleanR(r); return ['w', 't'].includes(k);
   }
   const aim = o => GOAL[o.g].toLowerCase() + (SECS[o.g] ? `, ${secs(o.s)}` : '');
+  const goal = o => GOAL[o.g] + (SECS[o.g] ? `, ${secs(o.s)}` : '');
   const brief = (m, e) => { const o = m.o, need = SECS[o.g] ? `, ${secs(o.s)}` : ''; return `<h2>${e(m.n)}</h2>${o.br ? `<p style="margin-top:10px">${e(o.br)}</p>` : ''}<p class="brass" style="margin-top:10px">${GOAL[o.g]}${need}.</p><p class="dim">${proof(o)}</p><div class="stack"><button class="go" data-a="ws" data-v="begin">Begin</button><button data-a="close">Not yet</button></div>`; };
   const result = (m, r, e) => `<h2>${r.win ? 'Mission complete' : 'Mission failed'}</h2><p style="margin-top:10px">${e(r.win ? m.o.won || 'It is done.' : m.o.lost || 'It is not done.')}</p><p class="dim">${r.win ? 'Won in' : 'Lost after'} ${clock(r.time | 0)}, ${r.kills} beaten.</p><div class="stack"><button class="go" data-a="ws" data-v="begin">${r.win ? 'Play it again' : 'Try again'}</button><button data-a="close">Back to the Workshop</button></div>`;
-  return { MAXP, LIVE, GOAL, WHEN, THEN, FROM, SECS, rule, cleanR, blank, clean, pack, unpack, extra, take, sum, check, panel, proof, clock, edit, aim, brief, result, words };
+  return { MAXP, LIVE, GOAL, WHEN, THEN, FROM, SECS, rule, cleanR, blank, clean, pack, unpack, extra, take, sum, check, panel, proof, clock, edit, aim, goal, brief, result, words };
 })();
 
 // ----- in the battle: guards on every map of the Workshop, orders where the map has them -----
 Object.assign(Battle.prototype, {
   ownSetup() {
+    if (this.cfg.hull) COMPS.forEach((c, i) => { this.me.arn[c] *= this.cfg.hull[i][0]; this.me.str[c] *= this.cfg.hull[i][1]; }); // damage from the map before (chains.js)
     const m = this.cfg.own, S = this.cfg.slots, F = this.mechs.filter(q => q !== this.me && q !== this.guest); this.beats = []; [...S.filter(s => s.ally), ...S.filter(s => !s.ally)].forEach((s, i) => { if (s.p) this.beats.push({ m: F[i], L: [s.at, ...s.p].map(Shop.mid), i: s.p.length ? 1 : 0, w: 0 }); });
     if (!m.o) return; const o = m.o, n = k => this.props.filter(p => p.k === k).length; this.ord = { o, t: 0, n0: F.filter(q => q.side).length, went: [], had: {}, held: 0, flag: o.f === null ? null : Shop.mid(o.f), got: false, wait: [], way: {}, home: m.u.find(u => u.s === 'me').i };
     for (const r of o.r) if (r.k) this.ord.had[r.k] = n(r.k); this.ord.prey = o.r.filter(r => r.t === 'lose' && r.k).map(r => r.k);

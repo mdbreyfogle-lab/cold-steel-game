@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.37.0, The Long Way Home (2026-12-29)
+
+- Small campaigns in The Workshop: put up to five of your maps in a row. Damage can stay with you from one map to the next, and you write the last words
+- Last Stand on your own maps: the hearth burns where your map puts you, behind the walls you drew
+- Share a whole campaign with one code of eight letters
+- Four new finished maps: The Fold, made for Last Stand, The Salt Road, and the missions Two Flags and What the Crust Holds
+- The Long Way Home, a small campaign of ours: five missions in a row
+
 ## 1.36.0, Codes and Company (2026-12-29)
 
 - A map or mission of The Workshop travels as a code of eight letters: Share or load, then Get a code. The long text still works without a connection

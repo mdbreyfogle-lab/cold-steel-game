@@ -26,9 +26,10 @@ const HORDE = {
   setup(B) {
     // Firm ground as close to the middle as possible.
     let x = MAPW / 2, y = MAPH / 2 - (B.cfg.biome === 'beach' ? 110 : 0); const ok = (X, Y) => { for (let i = 0; i < 12; i++) for (const r of [0, 55, 95]) if (['water', 'lava', 'ice', 'crust', 'wet', 'slime', 'deep', 'thin', 'oil'].includes(B.terr(X + Math.cos(i / 12 * TAU) * r, Y + Math.sin(i / 12 * TAU) * r))) return false; return true; };
-    look: for (let r = 0; r < 420; r += 30) for (let i = 0; i < 16; i++) { const X = x + Math.cos(i / 16 * TAU) * r, Y = y + Math.sin(i / 16 * TAU) * r; if (Y > 260 && Y < MAPH - 260 && ok(X, Y)) { x = X; y = Y; break look; } }
-    B.clearAt(x, y, 120); const core = B.fort('hearth', x, y), m = B.me; m.x = x + 75; m.y = y + 20; m.leg = m.torso = m.aimA = 0; B.cam.x = m.x; B.cam.y = m.y;
-    B.horde = { w: 0, rest: HZ.rest, queue: [], scrap: 130, kills: 0, core, next: 0, last: 0, dirs: [0] }; B.onStrip = b => { b.loot = []; B.gain(6); };
+    const own = B.cfg.own, home = own?.u.find(u => u.s === 'me').i; if (own) [x, y] = Shop.mid(home); // on a map of the Workshop the hearth burns where you would start, inside your walls
+    else look: for (let r = 0; r < 420; r += 30) for (let i = 0; i < 16; i++) { const X = x + Math.cos(i / 16 * TAU) * r, Y = y + Math.sin(i / 16 * TAU) * r; if (Y > 260 && Y < MAPH - 260 && ok(X, Y)) { x = X; y = Y; break look; } }
+    B.clearAt(x, y, own ? 30 : 120); const core = B.fort('hearth', x, y), m = B.me, q = own && Shop.second(own, m.ch.id, m.ch.id); [m.x, m.y] = q ? Shop.mid(q) : [x + 75, y + 20]; m.leg = m.torso = m.aimA = 0; B.cam.x = m.x; B.cam.y = m.y;
+    B.horde = { w: 0, rest: HZ.rest, queue: [], scrap: 130, kills: 0, core, next: 0, last: 0, dirs: [0], ways: {}, home }; B.onStrip = b => { b.loot = []; B.gain(6); };
     B.say('Quill', 'There are people under that hearth, {n}. They have scrap and no plan. Build something.');
   },
   tick(B) {
@@ -49,7 +50,7 @@ Object.assign(Battle.prototype, {
   surge() { const z = this.horde; z.rest = 0; z.w++; z.queue = hordeOf(z.w); z.next = 0; const a = Math.random() * TAU; z.dirs = z.w < 3 ? [a] : z.w < 7 ? [a, a + $rand(1.5, 4.7)] : [a, a + 2.1, a + 4.2]; this.toast('Wave ' + z.w, '#e8553a'); Snd.play('warn'); Snd.play('roar', .7, 1.6); if (this.cfg.past) Past.wave(this, z.w); },
   // One xenoid comes over the edge of the map, or as near to it as the ground allows.
   brood1(id) {
-    const z = this.horde, w = z.w, c = z.core, fly = CHASSIS[id].fly; let x, y, n = 0; do { const a = pick(z.dirs) + $rand(-.4, .4), r = 760 - n * 8; x = clamp(c.x + Math.cos(a) * r, 70, MAPW - 70); y = clamp(c.y + Math.sin(a) * r, 90, MAPH - 70); } while (n++ < 40 && ((!fly && ['water', 'lava', 'deep'].includes(this.terr(x, y))) || Math.hypot(x - this.me.x, y - this.me.y) < 280));
+    const z = this.horde, w = z.w, c = z.core, fly = CHASSIS[id].fly, own = this.cfg.own; let x, y, n = 0; if (own) { const L = z.ways[fly ? 'fly' : WC(CHASSIS[id])] ||= Shop.ways(own, id, z.home), a = pick(z.dirs), me = this.me, F = L.filter(p => Math.hypot(p[0] - me.x, p[1] - me.y) > 280); [x, y] = pick((F.length ? F : L).slice().sort((p, q) => Math.abs(angDiff(Math.atan2(p[1] - c.y, p[0] - c.x), a)) - Math.abs(angDiff(Math.atan2(q[1] - c.y, q[0] - c.x), a))).slice(0, 6)); } else do { const a = pick(z.dirs) + $rand(-.4, .4), r = 760 - n * 8; x = clamp(c.x + Math.cos(a) * r, 70, MAPW - 70); y = clamp(c.y + Math.sin(a) * r, 90, MAPH - 70); } while (n++ < 40 && ((!fly && ['water', 'lava', 'deep'].includes(this.terr(x, y))) || Math.hypot(x - this.me.x, y - this.me.y) < 280));
     const m = this.join(id, 1, x, y, { pal: pick(HIVE_PAL), diff: crew(.19 + w * .011, .23 + w * .017) }); m.met = true; m.ai.goal = [c.x, c.y]; m.leg = m.torso = Math.atan2(c.y - y, c.x - x); return m;
   },
   // Buys something; answers with the reason when it cannot.
