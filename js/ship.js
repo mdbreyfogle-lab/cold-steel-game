@@ -177,5 +177,5 @@ const Ship = (() => {
     const L = win === false ? [['Quill', ['We found the cockpit. We always find the cockpit.', 'The crawler got to you first. I told the crew to look away while you climbed out.', 'You are in one piece. The mech was in rather more.'][Math.random() * 3 | 0]]] : st ? TALK[Math.min(st, TALK.length) - 1].map(q => [...q]) : [['Quill', 'That hook is yours, and the machine on it. The rest of the bay belongs to Drume.']];
     if (win && F) { const k = F.lost.find(c => LOST[c]); L.push(['Quill', k ? LOST[k] : F.hurt < .06 ? 'Not a scratch on you. I am almost disappointed.' : F.hurt > .45 ? 'Do not lean on anything until the welders are done.' : 'The welders are on it. It will be ready when you are.']); } return L;
   }
-  return { use, clean, html, tick, mark, mini, named, EMBLEMS, BOWS, HULLS: HULLS_, ROOMS, snap, field, lift, bay, drop, talk, TALK, get last() { return F; }, forget() { F = null; } };
+  return { stand, use, clean, html, tick, mark, mini, named, EMBLEMS, BOWS, HULLS: HULLS_, ROOMS, snap, field, lift, bay, drop, talk, TALK, get last() { return F; }, forget() { F = null; } };
 })();

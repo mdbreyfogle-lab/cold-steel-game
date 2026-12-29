@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.41.0, Seven Places to Wait (2026-12-29)
+
+- The other seven campaigns no longer send you through the menu either: the result appears over the battlefield, and Go on leads to a place of its own
+- The nest in Twenty, the desk in Debt, the yard in the rain, the open line, a ledge on the Cathedral, the courtroom and the table. What is due there, an organ or a payment, you settle there
+- One button takes you to the next mission. After a defeat, Again starts it over at once
+- Continue on the title leads back to where you were waiting
+
 ## 1.40.0, No Time for the Yard (2026-12-29)
 
 - Operations in The Mercenary, if you want them: The Road to the Shore (missions 2 and 3) and What the Ice Kept (4 to 6). One mech for all of it, damage stays, and there is time for one repair in between
