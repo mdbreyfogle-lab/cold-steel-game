@@ -454,8 +454,13 @@ const Scenes = (() => {
     [{ d: 10.6, land: 'foundry', tint: '#8890c0', cam: [-18, 26, 236, .52, 4, 26, 214, .5], props: [['yardgate', 0, 110, 0]], cast: [{ id: 'me', x: -136, z: 34, a: .4 }, { id: 'hatch', x: -98, z: 8, a: .3, pal: PUP }, { id: 'godeater', x: -48, z: 50, a: .2, pal: GOLD }, { id: 'templar', x: 6, z: 14, a: -.1, pal: ECHO_PAL }, { id: 'jackal', x: 48, z: 26, a: -.2 }, { id: 'templar', x: 92, z: 14, a: -.3 }, { id: 'bastion', x: 138, z: 36, a: -.4 }], lights: [[-100, 40, 6, 60, '#8fd8f0'], [-10, 44, 10, 70, lamp], [100, 40, 6, 60, lamp]], say: [[.6, '', 'You have been everybody at this supper. You have never been all of them.'], [5.6, 'You', 'Is everyone here? Yes. I am.']] },
     { d: 10, land: 'room', tint: '#687090', cam: [8, 9, 34, .46, 2, 9, 28, .46], props: [['table', 0, 2], ['chair', -4, 8]], cast: [{ who: 'sorrel', x: 16, z: 6, a: L - .1, pose: 'point' }], lights: [[16, 10, 4, 12, '#8fd8f0']], say: [[.6, 'Captain Sorrel', 'I missed. I know I missed. I looked at the ceiling.'], [5, 'Captain Sorrel', 'So what was that?']] }]
   );
+  // Old Light: before each chapter, from Scenes.l on.
+  const L9 = SCENES.length; SCENES.push(
+    [{ d: 10.6, land: 'room', tint: '#a8a0d8', cam: [-6, 10, 42, .48, 2, 10, 35, .48], props: [['table', 0, 2], ['fusebox', 26, 14]], cast: [{ who: 'quill', x: 3, z: 8, a: L - .1, pose: 'point' }, { who: 'wren', x: -16, z: 9, a: .3 }], lights: [[-6, 9, 3, 13, lamp], [22, 16, 8, 18, '#c8b8f0']], say: [[.6, 'Quill', 'There it is again. A harbour called Candle. Forty-one people.'], [5.6, 'Old Wren', 'In the Shoal? Then mind the light, {n}. It is late in there.']] },
+    { d: 10, land: 'orbit', tint: '#a898e0', cam: [-20, 22, 150, .5, 12, 22, 128, .5], props: [['rock', -110, 60], ['rock', 96, 34], ['module', 44, 120], ['dish', 86, 128]], cast: [{ id: 'me', x: -22, z: 14, a: .5 }], lights: [[44, 24, 112, 30, lamp], [86, 34, 124, 22, lamp], [-22, 30, 0, 26, '#c8b8f0']], say: [[.6, 'Candle Harbour', 'Any ship. Any ship. This is Candle.'], [5, 'Candle Harbour', 'The lamp is burning. We can see you. Can you see us?']] }]
+  );
   return {
-    n: N, d: D, e: E, p: P5, v: V6, q: Q7, s: S8, all: SCENES, reset, step, draw, get t() { return T; }, get over() { return i === S.length - 1 && t >= S[i].d; }, carded: false, fight: false, get amb() { const s = S[i]; return [AMB[s.wx] || LANDS[s.land].amb].filter(Boolean); },
+    l: L9, n: N, d: D, e: E, p: P5, v: V6, q: Q7, s: S8, all: SCENES, reset, step, draw, get t() { return T; }, get over() { return i === S.length - 1 && t >= S[i].d; }, carded: false, fight: false, get amb() { const s = S[i]; return [AMB[s.wx] || LANDS[s.land].amb].filter(Boolean); },
     // Who speaks now and what they say.
     get cap() { const L = (S[i].say || []).filter(q => t >= q[0]).at(-1); return L && t < S[i].d - .25 ? { who: L[1], s: L[2], k: i + ',' + L[0] } : null; }
   };

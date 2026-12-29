@@ -11,7 +11,7 @@ const Gal = (() => {
     hive: { c: '#30121e #562038 #84344c #b45a68', glow: ['#e08cff', .1], air: '#d05878' }, salt: { c: '#a89c88 #c8bca4 #e4dac4 #fff8e8', air: '#f0e0c0' },
     fungal: { c: '#1a2c38 #28505a #4c7c74 #a86c9c', glow: ['#70ffd8', .12], air: '#60d8c0' }, glass: { c: '#20303c #3a6470 #70b0b0 #d0fff4', air: '#a0fff0' }, coral: { c: '#c06858 #e09878 #f0c890 #a0d0b0', sea: [.62, '#1c5878'], air: '#80d8f0' }
   }, ONE = { echo: 'Halm', vesper: 'The Vesper\'s Road', supper: 'The Ninth Foundry' }, NEAR = 716;
-  const SPOT = { camp: [.13, .24], twenty: [.38, .19], debt: [.63, .22], echo: [.87, .25], passenger: [.13, .7], vesper: [.38, .66], inquest: [.63, .7], supper: [.87, .67] }, HUE = { camp: '#e8b050', twenty: '#90d060', debt: '#e6c25c', echo: '#a9d4ee', passenger: '#a6dc8c', vesper: '#f0a070', inquest: '#d9d2c0', supper: '#ff8a68' };
+  const SPOT = { camp: [.1, .2], twenty: [.3, .16], debt: [.5, .2], echo: [.7, .16], passenger: [.9, .2], vesper: [.2, .7], inquest: [.4, .66], supper: [.6, .7], light: [.8, .66] }, HUE = { camp: '#e8b050', twenty: '#90d060', debt: '#e6c25c', echo: '#a9d4ee', passenger: '#a6dc8c', vesper: '#f0a070', inquest: '#d9d2c0', supper: '#ff8a68', light: '#c8b8f0' };
   const n3 = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = v => v * v * (3 - 2 * v), u = f(x - X), v = f(y - Y), w = f(z - Z), h = (a, b, c) => hash((X + a) * 7 + (Z + c) * 131, (Y + b) * 13 + (Z + c) * 57); return lerp(lerp(lerp(h(0, 0, 0), h(1, 0, 0), u), lerp(h(0, 1, 0), h(1, 1, 0), u), v), lerp(lerp(h(0, 0, 1), h(1, 0, 1), u), lerp(h(0, 1, 1), h(1, 1, 1), u), v), w); };
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TW = 256, TH = 128, tex = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The surface of a world, wrapped round the ball: colour and what glows.
@@ -51,7 +51,7 @@ const Gal = (() => {
 
   let L = [], open = '', z = 0, T = 0, bg = {}, geo = null, ship = null, seen = {}, last = 0, wide = null; const Q = s => document.querySelector(s), cam = () => L.find(c => c.v === open);
   // Worlds of a campaign in the order of the first visit, and where everything goes, in page pixels.
-  const worlds = c => { if (ONE[c.v]) return [{ b: c.v, name: ONE[c.v], m: c.M.map((_, i) => i) }]; const W = []; c.M.forEach((m, i) => { let w = W.find(q => q.b === m.biome); if (!w) W.push(w = { b: m.biome, name: BIOMES[m.biome].name, m: [] }); w.m.push(i); }); return W; };
+  const worlds = c => { if (ONE[c.v]) return [{ b: c.v, name: ONE[c.v], m: c.M.map((_, i) => i) }]; const W = []; c.M.forEach((m, i) => { let w = W.find(q => q.b === m.biome); if (!w) W.push(w = { b: m.biome, name: c.v === 'light' ? 'The Shoal' : BIOMES[m.biome].name, m: [] }); w.m.push(i); }); return W; };
   function layout(W) {
     const near = W < NEAR; if (!open) { const rows = L.length + 1 >> 1, H = near ? rows * 184 : clamp(innerHeight - 130, 480, 640); return { W, H, near, spots: L.map((c, i) => near ? [c.v, i === L.length - 1 && !(i % 2) ? W / 2 : (i % 2 + .5) / 2 * W, 58 + (i >> 1) * (H - 8) / rows] : [c.v, SPOT[c.v][0] * W, SPOT[c.v][1] * H - 22]) }; }
     const c = cam(), ws = worlds(c), pins = [], n = c.M.length;

@@ -45,6 +45,10 @@ const LIB = {
   "chassis.crawler": {"lore":"Drume's crawler has carried off nine armies in pieces, and it has never been late. Quill talks to it when the channel is empty."},
   "chassis.rifles": {"lore":"Six men, five rifles and one good pair of boots. They were promised a wall to stand behind."},
   "chassis.rockets": {"lore":"Two rockets each, and orders to save the second. Nobody has met a team that had to."},
+  "chassis.myship": {"lore":"You bought it cheap from somebody who did not want to talk about it. The log begins on the day you moved in, and the pages before that have been cut out very neatly."},
+  "chassis.rcutter": {"lore":"Wreckers build them from two engines and whatever was lying between them. The crew sleeps in turns, because there is one bed."},
+  "chassis.rgunship": {"lore":"It once towed barges. Now it carries one good gun, and the crew has not told the bank."},
+  "chassis.plamp": {"lore":"Every pier in the Shoal has one. Ships steer by it for as long as its light is on the way, which can be a good deal longer than the lamp."},
   "chassis.whippet": {"lore":"Cheap, quick and painted by the crew. It is the last tank anyone builds with a window."},
   "chassis.anvil": {"lore":"Its front is a handspan of plate and its back is a door. Every crew knows which one you are walking toward."},
   "chassis.gull": {"lore":"The smugglers were hired to chase the smugglers. The fans are so loud that the crews talk with their hands, on land too."},
@@ -193,6 +197,7 @@ const LIB = {
   "person.sorrel": {"name":"Captain Sorrel","d":"First shot of the coup","lore":"Sorrel fired the first shot at supper and has slept in a cockpit ever since. The Templar is spotless. The hands on the controls are not steady."},
   "person.ashlock": {"name":"General Ashlock","d":"Last of the coup officers","lore":"A gunner who still does the ranging on paper. Ashlock knows why Vane had to die, and would rather be shelled than asked."},
   "person.assess": {"name":"The Assessor","d":"Collects for a lender nobody has met","lore":"Travels with a folding desk, a lamp and a list. The Assessor has never raised a voice or a weapon, and has taken more machines off the field than any general in this war."},
+  "person.pell": {"name":"Pell","d":"Clerk of the Lamp Office","lore":"Pell writes down when lights go out, all of them, in one book. There is one line in it with a time and no reason, and Pell has been reading that line for eleven years."},
   "person.hesk": {"name":"Major Hesk","d":"Drume's old quartermaster","lore":"Hesk counted everything that came out of the Foundry and wrote down one crate fewer. It was the first mistake in twenty years, and it was not a mistake."}
 };
 // Numbers that may be changed, with limits. Tonnage, slots and mounts stay out: they would break saved loadouts. price and cost are in thousands.

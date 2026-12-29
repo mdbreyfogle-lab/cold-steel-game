@@ -65,8 +65,9 @@ class Battle {
     const s = MAPH - 300 + Math.sin(x / 170 + this.seed) * 60 + Math.sin(x / 47) * 12; return y > s ? 'water' : y > s - 26 ? 'wet' : 'beach';
   }
   build() {
-    const b = this.cfg.biome, base = b; this.layout(); const own = this.vents || this.holes || this.plan?.deep || this.plan?.dry;
+    const b = this.cfg.biome, base = b, shoal = this.cfg.mission?.shoal; this.layout(); const own = this.vents || this.holes || this.plan?.deep || this.plan?.dry;
     this.ground = paintGround(MAPW, MAPH, (x, y, n) => {
+      if (shoal) return this.shoalAt(x, y, n);
       if (own) { const q = this.layPaint(x, y, n); if (q) return q; } const t = this.terr(x, y);
       if (b === 'waste') return ['waste', Math.sin(x / 23 + Math.sin(y / 61) * 2.4 + y / 9) * .55];
       if (b === 'mire') return t === 'water' ? ['bog', this.terr(x, y - 4) !== 'water' ? 2.2 : y % 9 < 1 && n > .55 ? 1.2 : 0] : vnoise(x / 70, y / 60, this.seed + 4) > .66 ? ['mud', .2] : ['mire', 0];
@@ -196,7 +197,7 @@ class Battle {
   // ----- update -----
   step(dt) {
     this.t += dt; this.shake = Math.max(0, this.shake - dt * 14); if ((this.senT -= dt) <= 0) this.sense();
-    for (const m of this.mechs) { if (m.dead) continue; if (m.ai) this.think(m, dt); else if (m.human) this.remote(m, dt); else if (m.tape) mime(this, m, dt); else if (m.hand) this.keep_(m); else if (m.empty) { m.ix = m.iy = 0; m.trig = 0; } else { this.control(m, dt); if (m.will) this.will(m, dt); } this.move(m, dt); this.guns(m, dt); }
+    for (const m of this.mechs) { if (m.dead) continue; if (m.ai) this.think(m, dt); else if (m.human) this.remote(m, dt); else if (m.tape) mime(this, m, dt); else if (m.hand) this.keep_(m); else if (m.empty) { m.ix = m.iy = 0; m.trig = 0; } else { if (m.ch.sail) this.sailSteer(m, dt); else this.control(m, dt); if (m.will) this.will(m, dt); } this.move(m, dt); this.guns(m, dt); }
     for (let i = 0; i < this.mechs.length; i++) for (let j = i + 1; j < this.mechs.length; j++) { const a = this.mechs[i], b = this.mechs[j]; if (a.dead || b.dead) continue; const am = a.ch.unit === 'men', bm = b.ch.unit === 'men'; if (a.ch.war || b.ch.war || a.jetT || b.jetT) continue; if (am !== bm) { this.crush(am ? b : a, am ? a : b, dt); continue; } const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, o = (a.r + b.r) * .9 - d; if (o > 0) { const k = b.ch.tons / (a.ch.tons + b.ch.tons); a.x -= dx / d * o * k; a.y -= dy / d * o * k; b.x += dx / d * o * (1 - k); b.y += dy / d * o * (1 - k); } }
     this.fly(dt); this.fires(dt); this.xeno(dt); this.broods(dt); this.hacks(dt); this.flesh(dt); this.mends(dt); this.shields(dt); this.storm(dt); if (this.live) this.living(dt); this.gadTick(dt); this.fx(dt);
     this.scope(dt); this.salvage(dt); if (this.guest?.human) this.salvage(dt, this.guest, this.guest); this.judge(dt); this.camera(dt);
@@ -301,7 +302,7 @@ class Battle {
     this.mechs.push(e); m.hatch = null; this.burst(e.x, e.y, 14, '#f0a030', 70, 60, 8); Snd.play('loot', this.vol(m) * .6); if (m.player) this.float(m.x, m.y - m.hgt - 8, KIT(m.ch)[h.id].name + (e.ai.order ? ' hunting ' + e.ai.order.name : ' ready'), '#f0c876');
   }
   think(m, dt) {
-    if (m.ch.war) return this.warMind(m, dt); if (m.ai.flee) return this.bolt_(m, dt);
+    if (m.ch.war) return this.warMind(m, dt); if (m.ch.sail) return this.sailMind(m, dt); if (m.ai.flee) return this.bolt_(m, dt);
     const A = m.ai, d = A.d; A.think -= dt; A.errT -= dt;
     if (A.errT < 0) { A.errT = $rand(.4, 1.1); A.err = (Math.random() + Math.random() - 1) * d.err * 1.5; }
     if (A.think < 0) {
@@ -325,6 +326,7 @@ class Battle {
   }
   follow(m) { const A = m.ai; while (A.path.length > 1 && Math.hypot(A.path[0][0] - m.x, A.path[0][1] - m.y) < 26) A.path.shift(); if (A.path.length) { const p = A.path[0]; A.mx = p[0] - m.x; A.my = p[1] - m.y; } }
   move(m, dt) {
+    if (m.ch.sail) return this.sailMove(m, dt);
     if (m.jetT) return this.gadFly(m, dt); if (m.ch.war) { m.flash = Math.max(0, m.flash - dt * 8); return; }
     const cl = m.cl, st = m.st, hov = m.ch.look.legs === 'hover', t = m.tr = hov ? 'air' : this.terr(m.x, m.y), q = m.legs();
     m.flash = Math.max(0, m.flash - dt * 8); m.heat = Math.max(0, m.heat - st.diss * this.bio.cool * (t === 'lava' ? 0 : t === 'water' || t === 'brine' ? 1.6 : 1) * dt * (m.down ? 2 : 1));
@@ -468,7 +470,7 @@ class Battle {
     else if (U === 'tank' && (ux || uy)) { const f = ux * Math.cos(e.leg) + uy * Math.sin(e.leg); if (f > .45) { dmg *= 1.8; if (src?.player && this.t > (e.rearT || 0)) { e.rearT = this.t + 1.5; this.float(e.x, e.y - e.hgt - 6, 'Rear hit', '#f0c060'); } } else if (f < -.6 && !ap) dmg *= .65; }
     dmg *= LUCK[luck]; if (!carry) this.num(e, dmg, luck, src);
     if (e.sh?.v > 0 && !carry) { dmg = this.absorb(e, dmg, src, px, py, quiet); if (dmg <= 0) return; }
-    if (U && !at) { const r = Math.random(), lp = (px - e.x) * -Math.sin(e.leg) + (py - e.y) * Math.cos(e.leg); at = U === 'men' ? 'CT' : r < .27 ? (lp < 0 ? 'LL' : 'RL') : r < .5 ? 'RT' : 'CT'; }
+    if (U && !at) { const r = Math.random(), lp = (px - e.x) * -Math.sin(e.leg) + (py - e.y) * Math.cos(e.leg); at = U === 'men' ? 'CT' : U === 'sail' ? this.sailRoom(e, px, py) : r < .27 ? (lp < 0 ? 'LL' : 'RL') : r < .5 ? 'RT' : 'CT'; }
     if (at) bc = e.str[at] > 0 ? at : 'CT'; else if (Math.random() < .2) { const lp = (px - e.x) * -Math.sin(e.leg) + (py - e.y) * Math.cos(e.leg); bc = lp < 0 ? 'LL' : 'RL'; if (e.str[bc] <= 0) bc = bc === 'LL' ? 'RL' : 'LL'; }
     else for (const k in L) { if (e.str[k] <= 0) continue; const [a, b, pen] = L[k], X = a * c - b * w * s, Y = a * s + b * w * c, rx = X - (px - e.x), ry = Y - (py - e.y), perp = Math.abs(rx * uy - ry * ux), along = rx * ux + ry * uy, q = perp + along * .3 + pen + Math.random() * e.r * .5; if (q < bs) { bs = q; bc = k; } }
     const by = src; if (src?.owner) src = src.owner; // squads fight in their Matriarch's name
@@ -478,6 +480,7 @@ class Battle {
     if (men0 && !e.dead) for (let i = e.n; i < men0; i++) this.burst(e.x + $rand(-8, 8), e.y + $rand(-6, 6), 5, U === 'men' && e.ch.look.bot ? '#f0a030' : '#7a1f1c', 40, 50, 6);
   }
   lose(e, c, src) {
+    if (e.ch.sail) return this.sailLose(e, c, src);
     if (e.ch.unit === 'men') return this.kill(e, src);
     if (e.ch.flesh) { Snd.play('cry', this.vol(e) * .8, .8); this.burst(e.x, e.y, 16, '#9a1f1c', 90, 90, 18); this.gore(e.x, e.y, 12); } else this.boom(e.x, e.y - 4, 16); if (e.player) { this.toast(COMP[c].name + ' destroyed', '#e8553a'); Snd.play('warn'); } else if (src?.player) this.float(e.x, e.y - e.hgt - 4, e.part(c) + ' destroyed', '#f0c060');
     for (let i = 0; i < 7; i++) this.chunk(e.x, e.y, 20, e.ch.flesh ? '#7a1f1c' : '#5a5d66'); const its = e.lo.items[c], am = its.filter(i => ITEMS[i.id].ammo); for (const i of am) { const t = ITEMS[i.id].ammo; e.ammo[t] = Math.max(0, e.ammo[t] - e.ammoX[t] / Math.max(1, e.st['ammo' + t] / CRATE)); }
@@ -486,7 +489,7 @@ class Battle {
     if ((c === 'LT' || c === 'RT')) { const a = c[0] + 'A'; if (e.str[a] > 0) { e.str[a] = 0; e.arn[a] = 0; this.lose(e, a, src); } }
   }
   kill(e, src) {
-    if (e.dead) return; if (e.fake) return this.gadFizz(e); if (e.hull) return this.warLost(e, src); if (e.ctrl) this.release(e); if (e.ch.unit === 'men') { e.dead = true; e.v = e.vx = e.vy = 0; this.burst(e.x, e.y, 12, e.ch.look.bot ? '#f0a030' : '#7a1f1c', 50, 60, 6); this.scorch(e.x, e.y, 7); if (e.owner) return; if (e.player) return this.toast('You are dead', '#e8553a'), this.ui.phase('dead'); if (src?.human && e.side !== src.side) src.stat.men++; if (src?.player && e.side) { this.stat.men = (this.stat.men || 0) + 1; this.toast(e.name + ' wiped out', '#e8c36a'); } else this.toast((e.side ? '' : 'Ally ') + e.name + ' wiped out'); return; }
+    if (e.dead) return; if (e.ch.sail) return this.sailKill(e, src); if (e.fake) return this.gadFizz(e); if (e.hull) return this.warLost(e, src); if (e.ctrl) this.release(e); if (e.ch.unit === 'men') { e.dead = true; e.v = e.vx = e.vy = 0; this.burst(e.x, e.y, 12, e.ch.look.bot ? '#f0a030' : '#7a1f1c', 50, 60, 6); this.scorch(e.x, e.y, 7); if (e.owner) return; if (e.player) return this.toast('You are dead', '#e8553a'), this.ui.phase('dead'); if (src?.human && e.side !== src.side) src.stat.men++; if (src?.player && e.side) { this.stat.men = (this.stat.men || 0) + 1; this.toast(e.name + ' wiped out', '#e8c36a'); } else this.toast((e.side ? '' : 'Ally ') + e.name + ' wiped out'); return; }
     e.dead = true; e.v = e.vx = e.vy = 0; this.shake = Math.max(this.shake, 7); const fl = e.ch.flesh; if (fl) { Snd.play('melee', this.vol(e)); Snd.play('cry', this.vol(e), 2); this.burst(e.x, e.y, 40, '#9a1f1c', 130, 120, 16); for (let i = 0; i < 7; i++) this.gore(e.x + $rand(-e.r, e.r) * 1.4, e.y + $rand(-e.r, e.r), $rand(5, e.r)); } else this.boom(e.x, e.y, 40 + e.r); for (let i = 0; i < 5 && !fl; i++) this.boom(e.x + $rand(-e.r, e.r), e.y + $rand(-e.r, e.r), $rand(12, 26), null, i * .13);
     for (let i = 0; i < 16; i++) this.chunk(e.x, e.y, 24, pick(fl ? ['#7a1f1c', '#5a1a1c', '#b9ab8a'] : ['#5a5d66', '#33333c', '#7c4a2c'])); if (!fl) this.splash(e.x, e.y, 40, 10, -1, null); const q = e.side !== src?.side && this.tally(src); if (q) { q.kills++; if (e.ch.tons > src.ch.tons) q.big++; if (e.ch.flesh) q.xk++; if (e.str.HD <= 0) q.hd++; } if (src?.player && e.side) { this.toast(e.name + ' destroyed', '#e8c36a'); } else if (!e.player && !(this.horde && e.side)) this.toast((e.side ? '' : 'Ally ') + e.name + ' destroyed'); const out = e === this.me && e.str.HD > 0 && this.footCan(), crew = this.live && !e.player && e.str.HD > 0 && !fl && !e.ch.unit && !e.ctrl && Math.random() < .45; if (crew) this.folk.push({ x: e.x + 14, y: e.y + 12, n: 1, n0: 1, a: 0, run: this.t, s: 9, cr: 0, crew: true }); if (e.player && !out) { this.toast(this.psg ? 'That body is gone' : this.cfg.mission?.eat ? 'You are dead' : 'Your mech is lost', '#e8553a'); this.ui.phase('dead'); }
     for (const s of this.brood(e)) this.kill(s, null); if (this.war?.hull === e) for (const p of this.war.parts) if (!p.dead) this.kill(p, null); this.leaveWreck(e); if (out) this.footBail(false);
@@ -594,7 +597,7 @@ class Battle {
     const o = m.dep || 0; if (m.down || m.dead) return; if (!o && !m.depWant) return; m.dep = clamp(o + (m.depWant ? dt : -dt * 1.3) / (m.ch.siege * (m.legs() < 1 ? 1.5 : 1)), 0, 1);
     if (o < 1 && m.dep >= 1) { Snd.play('melee', this.vol(m)); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (let i = 0; i < 4; i++) this.dust(m.x + a * m.r * 1.5, m.y + b * m.r); if (m.player) { this.shake = Math.max(this.shake, 4); this.toast('Outriggers down. Siege guns ready', '#f0c876'); } } if (o > 0 && !m.dep) { Snd.play('step', this.vol(m), 1.4); if (m.player) this.toast('Outriggers up'); }
   }
-  deploy(m) { if (this.cfg.mission?.eat) { this.gut = this.gut === 'heal' ? 'keep' : 'heal'; this.toast(this.gut === 'heal' ? 'Meat heals you' : 'Meat is kept for the next skin', '#f0c876'); return Snd.play('ui'); } if (!m.ch.siege || m.dead || m.down) return; m.depWant = !m.depWant; Snd.play('step', this.vol(m), 1.6); }
+  deploy(m) { if (m.ch.sail) return this.sailCrew(); if (this.cfg.mission?.eat) { this.gut = this.gut === 'heal' ? 'keep' : 'heal'; this.toast(this.gut === 'heal' ? 'Meat heals you' : 'Meat is kept for the next skin', '#f0c876'); return Snd.play('ui'); } if (!m.ch.siege || m.dead || m.down) return; m.depWant = !m.depWant; Snd.play('step', this.vol(m), 1.6); }
   // Computer artillery digs in when a siege weapon can reach, and packs up when none has for a few seconds.
   siegeAI(m, e, D, dt) {
     const A = m.ai, can = !!e && !A.passive && m.w.some(w => w.d.siege && m.str[w.comp] > 0 && !(w.d.au && m.ammo[w.d.type] < w.d.au) && w.cd < 4 && (w.d.kind === 'pulse' ? D < w.d.rng * .85 : D > w.d.min * 1.15 && D < w.d.rng * .95));
@@ -680,6 +683,7 @@ class Battle {
     const wind = m.ch.flesh || m.ch.fly || m.ch.drones ? Math.floor(this.t * (m.ch.drones ? 4 : 7)) % 6 + (m.hatch ? 6 : 0) : m.lo.tk && Object.keys(m.lo.tk).some(k => k !== 'mk' && k !== 'em') ? Math.floor(this.t * 5) % 6 : 0, key = [q(m.leg), q(m.torso), Math.round(m.arm * 8), f, dk, kk, m.crouch + (m.dep || 0) * 4 | 0, Math.round((m.dep || 0) * 8), wind, m.curl > 0 ? 'c' : m.ch.unit === 'men' ? m.n : ''].join(); if (key !== m.key) { m.key = key; const a = Math.round(m.arm * 8) / 8; m.cv = mechSprite(m.cv, m.ch, m.mts, m.pal, { n: m.n, tk: m.lo.tk, wind: wind / 6 * TAU, open: wind > 5, leg: q(m.leg) / Qz * TAU, torso: q(m.torso) / Qz * TAU, armL: a, armR: a, phase: f ? (f - 1) / 8 * TAU : 0, stride: f ? 1 : 0, dep: Math.round((m.dep || 0) * 8) / 8, crouch: m.crouch + (m.dep || 0) * 4 | 0, dmg: m.dmgState(), curl: m.curl > 0, kick: m.w.map(w => Math.round(w.kick / 2) * 2) }); } return m.cv;
   }
   draw(x) {
+    if (this.sl && !this.sl.on) return this.asSeen(() => this.draw(x)); // Old Light: ships are drawn where they were seen
     if (this.v3) return this.draw3(x);
     const { lw, lh } = this, sh = this.ui.shake() ? this.shake : 0, ox = this.vx + Math.round($rand(-sh, sh)), oy = this.vy + Math.round($rand(-sh, sh)); this.ox = ox; this.oy = oy;
     x.fillStyle = '#0d0708'; x.fillRect(0, 0, lw, lh); this.drawGround(x, ox, oy);
@@ -749,12 +753,14 @@ class Battle {
     for (let i = 0; i < n; i++) { const h = hash(i, 1), g = hash(i, 2), s = .6 + g * .8, X = ((h * 2000 + t * C[1] * s - ox * s + Math.sin(t + i) * 5) % (lw + 20) + lw + 20) % (lw + 20) - 10, Y = ((g * 3000 + t * C[2] * s - oy * s) % (lh + 20) + lh + 20) % (lh + 20) - 10; if (F) x.fillRect(X | 0, Y | 0, F[3], F[4]); else if (b === 'forest') x.fillRect(X | 0, Y | 0, 1, 5); else if (b === 'beach' || b === 'waste') x.fillRect(X | 0, Y | 0, b === 'waste' ? 6 : 3, 1); else x.fillRect(X | 0, Y | 0, g > .8 ? 2 : 1, g > .8 ? 2 : 1); } x.globalAlpha = 1;
   }
   doll(x, X, Y, m, s = 1) {
+    if (m.ch.sail) return this.sailDoll(x, X, Y, m);
     const R = { HD: [9, 0, 6, 5], CT: [8, 6, 8, 13], LT: [2, 6, 5, 11], RT: [17, 6, 5, 11], LA: [-3, 7, 4, 14], RA: [23, 7, 4, 14], LL: [4, 20, 6, 13], RL: [14, 20, 6, 13] };
     for (const c in R) { const [a, b, w, h] = R[c], ar = m.arn[c] / (m.arx[c] || 1), st = m.str[c] / m.stx[c]; x.fillStyle = '#0d0708'; x.fillRect(X + a - 1, Y + b - 1, w + 2, h + 2); x.fillStyle = m.str[c] <= 0 ? '#241c1c' : st < .5 ? '#c02a1c' : ar < .05 ? '#d8641e' : ar < .4 ? '#d8a030' : ar < .75 ? '#a8a060' : '#7f9a78'; x.fillRect(X + a, Y + b, w, h); if (m.str[c] > 0) { x.fillStyle = '#ffffff33'; x.fillRect(X + a, Y + b, w, 1); x.fillRect(X + a, Y + b, 1, h); } }
   }
   wedge(x, X, Y) { for (const [c, w, d] of [['#0d0708', 9, 0], [x.fillStyle, 7, 1]]) { x.fillStyle = c; for (let i = 0; i < 4; i++) x.fillRect(X - (w >> 1) + i, Y - 9 + d + i, Math.max(1, w - i * 2), d ? 1 : 2); } }
   panel(x, X, Y, w, h) { x.fillStyle = '#0d0708'; x.fillRect(X, Y, w, h); x.fillStyle = '#5a5046'; x.fillRect(X + 1, Y + 1, w - 2, h - 2); x.fillStyle = '#1c1416'; x.fillRect(X + 2, Y + 2, w - 4, h - 4); x.fillStyle = '#a57c3a'; for (const [a, b] of [[1, 1], [w - 3, 1], [1, h - 3], [w - 3, h - 3]]) x.fillRect(X + a, Y + b, 2, 2); }
   hud(x, W, H, r) {
+    if (this.sl && !this.sl.on) return this.asSeen(() => this.hud(x, W, H, r));
     // r = game pixels to HUD pixels
     x.clearRect(0, 0, W, H); const m = this.me, T = this.touch, small = W < 250; const wisp = this.psg?.spark; if (this.fp && !m.dead && !wisp && !m.ch.solo) this.cockpit(x, W, H); if (!m.dead && !wisp) {
       const by = H - 50; this.panel(x, 4, by, 66, 46); if (this.gone?.doll) text(x, 'Sold', 25, by + 20, '#6e625c', .5); else this.doll(x, 12, by + 6, m); const hf = this.gone?.heat ? 0 : clamp(m.heat / m.st.cap, 0, 1), hh = 34; x.fillStyle = '#0d0708'; x.fillRect(47, by + 5, 9, hh + 2); for (let i = 0; i < hh; i += 2) if (i / hh < hf) { x.fillStyle = i / hh > .8 ? '#ffe9b8' : i / hh > .5 ? '#f0a030' : '#b0381c'; x.fillRect(48, by + 5 + hh - i - 1, 7, 1); } if (hf > .8 && this.t * 4 & 1) text(x, 'Heat', 4, by - 8, '#f0a030'); text(x, Math.round(m.v), 59, by + 34, '#a09888'); x.fillStyle = '#a57c3a'; const vh = Math.round(clamp(m.v / m.st.speed, 0, 1) * 26); x.fillRect(60, by + 31 - vh, 5, vh);
@@ -788,10 +794,10 @@ class Battle {
       if (m.jam > 0) text(x, 'Weapons jammed', W / 2, H * .52 | 0, '#8fd05a', .5); if (m.stun > 0) text(x, 'Legs locked', W / 2, H * .56 | 0, '#58b6e8', .5); if (m.down) text(x, m.ch.flesh ? 'Exhausted' : 'Reactor shutdown', W / 2, H * .6 | 0, this.t * 4 & 1 ? '#f0a030' : '#b0381c', .5);
     }
     // minimap
-    const mw = 76, X = W - mw - 4, Y = 4; this.panel(x, X, Y, mw, 58); if (this.gone?.map) text(x, this.cfg.mission?.dark || 'Sold', X + mw / 2, Y + 26, '#6e625c', .5); else { x.drawImage(this.mm, X + 2, Y + 2); x.globalAlpha = this.spec ? 0 : .8; x.drawImage(this.fogM, X + 2, Y + 2); x.globalAlpha = 1; for (const w of this.wrecks) if (!w.done) { x.fillStyle = '#e8c36a'; x.fillRect(X + 1 + w.x / 24.9 | 0, Y + 1 + w.y / 24.9 | 0, 2, 2); } for (const e of this.mechs) if (!e.dead && (e.vis || this.spec || !e.side)) { x.fillStyle = e.player ? '#ffffff' : e.side ? '#ff4a2c' : '#58b6e8'; const u = X + 1 + e.x / 24.9 | 0, v = Y + 1 + e.y / 24.9 | 0; if (EYE && e.side) { x.fillRect(u + 1, v - 1, 1, 5); x.fillRect(u - 1, v + 1, 5, 1); } else x.fillRect(u, v, 3, 3); } }
+    const mw = 76, X = W - mw - 4, Y = 4; this.panel(x, X, Y, mw, 58); if (this.gone?.map || m.ch.sail && m.str.HD <= 0) text(x, this.cfg.mission?.dark || 'Sold', X + mw / 2, Y + 26, '#6e625c', .5); else { x.drawImage(this.mm, X + 2, Y + 2); x.globalAlpha = this.spec ? 0 : .8; x.drawImage(this.fogM, X + 2, Y + 2); x.globalAlpha = 1; for (const w of this.wrecks) if (!w.done) { x.fillStyle = '#e8c36a'; x.fillRect(X + 1 + w.x / 24.9 | 0, Y + 1 + w.y / 24.9 | 0, 2, 2); } for (const e of this.mechs) if (!e.dead && (e.vis || this.spec || !e.side)) { x.fillStyle = e.player ? '#ffffff' : e.side ? '#ff4a2c' : '#58b6e8'; const u = X + 1 + e.x / 24.9 | 0, v = Y + 1 + e.y / 24.9 | 0; if (EYE && e.side) { x.fillRect(u + 1, v - 1, 1, 5); x.fillRect(u - 1, v + 1, 5, 1); } else x.fillRect(u, v, 3, 3); } }
     if (this.gone?.heat && !m.dead) text(x, '?', 49, H - 32, '#6e625c'); if (this.v3 && this.yaw && !this.gone?.map) { const c = this.spec ? this.cam : m, [u, v] = this.face(0, -1); x.fillStyle = '#ffffff'; for (let i = 4; i < 12; i += 2) x.fillRect(clamp(X + 2 + c.x / 24.9 + u * i, X + 2, X + mw - 3) | 0, clamp(Y + 2 + c.y / 24.9 + v * i, Y + 2, Y + 55) | 0, 1, 1); } // where the turned camera looks
     const A = this.mechs.filter(e => !e.side && !e.dead && !e.owner && !(this.mode && e.fix)).length, B = this.mechs.filter(e => e.side && !e.dead && !e.owner && !(this.mode && e.fix)).length; text(x, 'Allied ' + A, X + 2, Y + 61, '#58b6e8'); text(x, 'Foe ' + B, X + mw - 2, Y + 61, '#ff6a4a', 1);
-    if (this.cfg.box) this.boxHud(x, W); if (this.cfg.mission) this.missionHud(x, W, H, r); if (this.mode) this.modeHud(x, W, H, r); if (this.live) this.liveHud(x, W, H); if (this.ord) this.ordHud(x, W, H, r); if (this.war) this.huntHud(x, W, H); this.gadHud(x, W, H);
+    if (m.ch.sail) this.sailHud(x, W, H); if (this.cfg.box) this.boxHud(x, W); if (this.cfg.mission) this.missionHud(x, W, H, r); if (this.mode) this.modeHud(x, W, H, r); if (this.live) this.liveHud(x, W, H); if (this.ord) this.ordHud(x, W, H, r); if (this.war) this.huntHud(x, W, H); this.gadHud(x, W, H);
     this.toasts.forEach((f, i) => text(x, f.s, small ? W / 2 : 6, (this.mode ? small ? 105 : 57 : this.war ? small ? 104 : 54 : small ? 86 : this.cfg.mission || this.ord ? 40 : 28) + (this.cfg.mission?.record ? this.cfg.mission.record.length * 9 + 3 : 0) + i * 9, f.c, small ? .5 : 0));
     this.drawNums(x, r); for (const f of this.floats) text(x, f.s, this.scr(f.x, f.y)[0] * r, this.scr(f.x, f.y)[1] * r - f.t * 14, f.c, .5);
     if (T) for (const s of [T.l, T.r]) if (s) { const c = (X, Y, R, a) => { x.globalAlpha = a; x.drawImage(puff('#d8ccb0', R), X - R | 0, Y - R | 0); x.globalAlpha = 1; }; c(s.x0, s.y0, 24, .16); c(s.x0 + s.dx * 20, s.y0 + s.dy * 20, 10, .5); }

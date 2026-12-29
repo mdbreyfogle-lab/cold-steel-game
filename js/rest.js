@@ -2,6 +2,7 @@
 // Rest.draw(k, x, W, H, dt, o) paints the place behind the page: o = ch, lo, pal of the machine (or none), n missions done. Rest.line(k, part) what is said, part 0 to 1 of the campaign. Pages done and rest in ui.js.
 const Rest = (() => {
   const LINES = {
+    light: [['Quill', 'I have asked them how many they are. Forty-one. I have asked twice. The same words, both times.'], ['Old Wren', 'You look out of the window here and see yesterday, if you look far enough.'], ['', 'Somewhere behind you is a lamp you put out an hour ago. It is still on.']],
     twenty: [['', 'It is dark here, and it smells of you. Nothing has found this place yet.'], ['', 'The walls are closer than they were. You have grown again.'], ['', 'Above you they are driving slowly, with the hatches open. They are listening.']],
     debt: [['The Assessor', 'Do sit. No, the machine stays outside. It is leaning on my wall.'], ['The Assessor', 'You are ahead of the schedule. People always hurry at this point.'], ['The Assessor', 'There is very little left to write down. I find that restful.']],
     echo: [['', 'The cup is still cold. You have stopped checking.'], ['', 'You know which drop of rain comes next. You move your hand before it lands.'], ['', 'Someone in the yard is humming a song you have not thought of yet.']],
@@ -49,7 +50,13 @@ const Rest = (() => {
     },
   };
   // What moves, behind (0) and in front of (1) the machine.
+  // The bridge of the ship, the Shoal in the windows.
+  PLACE.light = (x, R, W, H, cx, fl) => {
+    R(0, 0, W, H, '#100c1a'); const t = fl - 150, b = fl - 38; for (let j = t; j < b; j++) for (let i = 0; i < W; i++) { const a = vnoise(i / 60, j / 34, 41) * .7 + vnoise(i / 18, j / 12, 42) * .3, h = hash(i, j, 8); R(i, j, 1, 1, h > .997 ? '#e8f0ff' : a > .62 ? '#5a3c5e' : a > .54 ? '#3a274a' : a > .46 ? '#231834' : '#0c0914'); }
+    for (let i = -4; i <= 4; i++) R(cx + i * 64 - 4, t, 8, b - t, '#2a2230'), R(cx + i * 64 - 4, t, 2, b - t, '#4a3e52'); R(0, t - 14, W, 14, '#2a2230'); R(0, t - 3, W, 3, '#6a5660'); R(0, b, W, 40, '#241c28'); R(0, b, W, 3, '#7a6450'); for (let i = 0; i < W; i += 22) { R(i + 3, b + 9, 15, 9, '#120d16'); R(i + 4 + hash(i, 3) * 9, b + 11, 3, 2, ['#f0a030', '#8fe0c8', '#c8b8f0'][i % 3]); } R(0, fl, W, H - fl, '#19131e'); for (let j = fl; j < H; j += 12) R(0, j, W, 1, '#2c2432');
+  };
   const MOVE = {
+    light(x, R, W, H, cx, fl, n, f) { if (f) return; const q = T * 6 % (W + 120) - 60; R(W - q, fl - 104 + Math.sin(T * .3) * 6, 3, 2, '#ffe9b8'); R(W - q - 26, fl - 104 + Math.sin(T * .3) * 6, 2, 1, '#8a7ab0'); if (T % 2 < 1) R(cx + 70, fl - 28, 3, 3, '#ff7a50'); },
     twenty(x, R, W, H, cx, fl, n, f) { if (f) return; for (const [i, a] of [[0, -66], [1, -52], [2, 74]]) { const g = .5 + .5 * Math.sin(T * 1.6 + i * 2); oval(x, cx + a, fl + 4 + i % 2 * 5, 7, 9, '#5a4a30'); oval(x, cx + a, fl + 5 + i % 2 * 5, 4, 5, `rgba(214,170,90,${.25 + .4 * g})`); } },
     debt(x, R, W, H, cx, fl, n, f) { if (f) return; const X = (W > H ? cx + 92 : cx + 46) + 14, a = .1 + .015 * Math.sin(T * 7) * (hash(T * 4 | 0) > .8); x.globalCompositeOperation = 'lighter'; for (let q = 0; q < 46; q++) R(X - 9 - q * .7, fl - 32 + q, 18 + q * 1.4, 1, `rgba(255,220,150,${a * (1 - q / 46) * 1.6})`); x.globalCompositeOperation = 'source-over'; },
     echo(x, R, W, H, cx, fl, n, f) { if (!f) { x.globalAlpha = .16; for (let i = Math.min(4, n); i > 0; i--) if (me) { const z = me.z; x.drawImage(me.cv, cx - me.cv.width * z / 2 + (i % 2 ? 1 : -1) * (22 + i * 16) | 0, fl + 14 - me.cv.height * z * .62 | 0, me.cv.width * z, me.cv.height * z); } x.globalAlpha = 1; return; } for (let i = 0; i < 90; i++) { const v = 210 + hash(i, 4) * 90, Y = (hash(i, 2) * H + T * v) % H, X = (hash(i, 1) * W - Y * .12 + W) % W; R(X, Y, 1, 7, '#aebccc66'); if (i < 26) { const u = (T * 1.7 + hash(i, 6)) % 1; R(hash(i, 7) * W - u * 3, fl + hash(i, 8) * (H - fl), 1 + u * 6, 1, `rgba(190,204,220,${.5 * (1 - u)})`); } } },

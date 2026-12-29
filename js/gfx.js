@@ -131,7 +131,7 @@ const G = (() => {
 // ---------- mechs ----------
 // Weapon mounts: where each fitted weapon sits, in torso space (or arm space for arm weapons).
 function mounts(ch, lo) {
-  const { w, l, h, unit } = ch.look, k = CLS[WC(ch)].guns, out = []; if (unit === 'war') return lo.items.CT.filter(i => ITEMS[i.id].weapon).map((it, j, L) => { const d = ITEMS[it.id], g = d.g * (ch.war === 'engine' ? 1.4 : k); return { comp: 'CT', it, d, len: 6 + g * 2.6, g, x: l * (ch.war === 'engine' ? .5 : .32), y: (j - (L.length - 1) / 2) * (ch.war === 'engine' ? 18 : 6), z: h * .45 }; });
+  const { w, l, h, unit } = ch.look, k = CLS[WC(ch)].guns, out = []; if (unit === 'sail') return sailMounts(ch, lo); if (unit === 'war') return lo.items.CT.filter(i => ITEMS[i.id].weapon).map((it, j, L) => { const d = ITEMS[it.id], g = d.g * (ch.war === 'engine' ? 1.4 : k); return { comp: 'CT', it, d, len: 6 + g * 2.6, g, x: l * (ch.war === 'engine' ? .5 : .32), y: (j - (L.length - 1) / 2) * (ch.war === 'engine' ? 18 : 6), z: h * .45 }; });
   for (const c of COMPS) {
     const ws = lo.items[c].filter(i => ITEMS[i.id].weapon); let mi = 0, oi = 0;
     const nO = ws.filter(i => ITEMS[i.id].type !== 'M').length;
@@ -376,7 +376,7 @@ function drawTrinkets(ch, tk, pal, st, gone, tz) {
 // Squads, tanks and hovercraft. st.n: how many of a squad still stand.
 const SQUAD = [[8, 0], [2, -9], [1, 8], [-7, -3], [-9, 7], [-6, -12]];
 function meshUnit(ch, mts, pal, st, D, gone) {
-  if (ch.war) return meshWar(ch, mts, pal, st, D);
+  if (ch.war) return meshWar(ch, mts, pal, st, D); if (ch.unit === 'sail') return meshSail(ch, mts, pal, st, D);
   const L = ch.look, k = CLS[ch.cls].guns, { w, l, h, hip } = L, c = Math.cos(st.leg), s = Math.sin(st.leg), ph = st.phase || 0;
   if (L.bot) {
     const spot = L.bot[0] === 'd' && ch.drone ? [[0, 0]] : L.bot === 'breaker' ? [[1, -8], [-1, 8]] : L.bot === 'mender' ? [[5, 0], [-4, -7], [-4, 7]] : L.bot === 'burr' ? SQUAD.slice(0, 5) : L.bot === 'lancer' ? [[6, -4], [2, 8], [-6, -9], [-8, 4]] : SQUAD;
@@ -600,7 +600,7 @@ const GROUND = {
   waste: ['#6a3524', '#7c412b', '#8f4e33', '#a15e3e', '#b4714c'], mire: ['#20251c', '#292f22', '#343a29', '#404630', '#50553a'], bog: ['#141d17', '#19251b', '#203021', '#2a3c27', '#3f5533'],
   necro: ['#2b2830', '#36323b', '#423d47', '#4f4a54', '#5e5862'], pave: ['#57545c', '#625f67', '#6d6a71', '#79767c', '#87848a'],
   caldera: ['#1b1719', '#241e20', '#2e2728', '#3a3130', '#483c39'], crust: ['#2a1512', '#3c1a13', '#542214', '#742d15', '#9a3d17'], lava: ['#a83212', '#cc4814', '#e8691c', '#f7932e', '#ffcf62'],
-  foundry: ['#25262b', '#2e2f35', '#383940', '#44454c', '#54555c'], hive: ['#2a1418', '#371a1e', '#462226', '#582c2e', '#6e3a38'], slime: ['#27301a', '#34411f', '#445525', '#5a6d2c', '#7f9440'], bile: ['#1f2a10', '#2f3f14', '#465c18', '#66821e', '#9ab83a'], salt: ['#8f8b80', '#a8a497', '#bfbbad', '#d2cebf', '#e6e2d4'], thin: ['#68797c', '#7f9294', '#94a8a8', '#a9bcba', '#c4d4d0'], brine: ['#1d3a40', '#28505a', '#356a72', '#4c8a90', '#a8d4d0'], orbit: ['#23272f', '#2f353f', '#3c434e', '#4b5360', '#69727f'], void: ['#020205', '#040409', '#07070e', '#3a4668', '#e8f0ff'], coolant: ['#14262e', '#1c3640', '#264854', '#356472', '#6ab0b8'], fungal: ['#11181b', '#182327', '#202e33', '#2a3d42', '#3a5458'], yard: ['#2a2420', '#352d27', '#41372f', '#4e4238', '#5f5144'], oil: ['#08080c', '#0d0d14', '#14141e', '#22222f', '#48465e'], glass: ['#16262a', '#1d3336', '#264244', '#315452', '#4a7a70'], grit: ['#5a5348', '#6a6254', '#7a7162', '#8a8172', '#9c9384'], glow: ['#0e2c30', '#14474a', '#1d6a68', '#35a092', '#8ae8c8'],
+  foundry: ['#25262b', '#2e2f35', '#383940', '#44454c', '#54555c'], hive: ['#2a1418', '#371a1e', '#462226', '#582c2e', '#6e3a38'], slime: ['#27301a', '#34411f', '#445525', '#5a6d2c', '#7f9440'], bile: ['#1f2a10', '#2f3f14', '#465c18', '#66821e', '#9ab83a'], salt: ['#8f8b80', '#a8a497', '#bfbbad', '#d2cebf', '#e6e2d4'], thin: ['#68797c', '#7f9294', '#94a8a8', '#a9bcba', '#c4d4d0'], brine: ['#1d3a40', '#28505a', '#356a72', '#4c8a90', '#a8d4d0'], orbit: ['#23272f', '#2f353f', '#3c434e', '#4b5360', '#69727f'], shoal: ['#0b0814', '#150f22', '#221834', '#352444', '#4e3452'], void: ['#020205', '#040409', '#07070e', '#3a4668', '#e8f0ff'], coolant: ['#14262e', '#1c3640', '#264854', '#356472', '#6ab0b8'], fungal: ['#11181b', '#182327', '#202e33', '#2a3d42', '#3a5458'], yard: ['#2a2420', '#352d27', '#41372f', '#4e4238', '#5f5144'], oil: ['#08080c', '#0d0d14', '#14141e', '#22222f', '#48465e'], glass: ['#16262a', '#1d3336', '#264244', '#315452', '#4a7a70'], grit: ['#5a5348', '#6a6254', '#7a7162', '#8a8172', '#9c9384'], glow: ['#0e2c30', '#14474a', '#1d6a68', '#35a092', '#8ae8c8'],
   pit: ['#060508', '#0b090d', '#121015', '#2a262c', '#48434a'], plank: ['#2f2a28', '#3f3935', '#524b45', '#665d55', '#7e7368'],
   beach: ['#8a6d4a', '#9c7f57', '#ae9166', '#bfa376', '#ceb488'], ice: ['#4c7488', '#5a869a', '#6b99ab', '#7dabba', '#98c1cb'],
   water: ['#182c38', '#1d3542', '#23404e', '#2b4d5b', '#38606c'], wet: ['#5d4a37', '#6a553f', '#776148', '#856d51', '#93795b'], mud: ['#2a2119', '#352a1f', '#403326', '#4b3d2d', '#584836'],

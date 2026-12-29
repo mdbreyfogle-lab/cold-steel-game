@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.42.0, Old Light (2026-12-29)
+
+- A ninth campaign, and you fly it in your own ship. The first of its five chapters is here, Eleven Years Late: a harbour called Candle asks for help, in a cloud where light is slower than you are
+- Every ship is drawn where it was, not where it is. Dots show how far it may have come: shoot in front of it, or get close. They see you late too, so never be where they saw you
+- The ship is heavy and full of rooms. An engine out makes it slow, the bay out keeps you from landing, the bridge out takes the map, and the crew mends one room at a time: you say which
+- Lights out: engines and lamps go off, you drift, and they shoot at the place you left
+- The chapter is one trip. You fly in, drop onto the pier in your own mech, mark targets for the ship above you, and walk up to the lit windows, without a menu on the way. Every part is saved
+
 ## 1.41.0, Seven Places to Wait (2026-12-29)
 
 - The other seven campaigns no longer send you through the menu either: the result appears over the battlefield, and Go on leads to a place of its own
