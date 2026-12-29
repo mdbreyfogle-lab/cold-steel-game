@@ -1,7 +1,7 @@
 {
- "v": "1.42.0",
- "t": 1798573764732,
- "id": "f18ecaec3237",
+ "v": "1.42.1",
+ "t": 1798581217561,
+ "id": "350a1506f1e7",
  "files": {
   "index.html": "08576607664f52bbbb7dd86185e01fa1205056433b1e2cbf3be6dc584e40950a",
   "css/style.css": "56ca04d4498ec331a18e7324008f1a194853cc5cf4f99d066710df3b846de43c",
@@ -10,7 +10,7 @@
   "js/battle.js": "769355a7eb4a18847735ec35ae1cf6352dadcfb0d06b260ff2538498dc134cdc",
   "js/campaign.js": "2d7c2e106e6654d328addcb9b8404042afc0aa1520a751414f42aea20be3bfa9",
   "js/chains.js": "bcc8160ac810cb16c3cc83ce7419de7a3b85f6f61681a5306f84110af5635a8c",
-  "js/changes.js": "27fb8f7eda7d1937bebc8a0fdfaee99a2761b29ae015e390c16500bd1c2e6b20",
+  "js/changes.js": "9349a132c461d65944e59b5fc1824251f09deda968ea0e8eb478165a2c05f6bb",
   "js/comfort.js": "2c424b8d450707bc0ce709e6ff119c75910a7ec24e16688e9fb91b56b9d911f9",
   "js/conquest.js": "8bbed8c27adc11565c645c4c9fae54d72641a85bc3aa514634af0b31fc121e17",
   "js/crew.js": "31295e4ac144ee50d1cc2f783fa11b45284f16d43736cb5c6ba30ad6d2dc8f87",
@@ -26,7 +26,7 @@
   "js/inquest.js": "3326d2da9839451f4fe5b7159da8b106471e3e9957f0da09ecf2febca2376b22",
   "js/intro.js": "8cc77c0ac5a03197af51db75cb271b734499f17e23ff98b3d439762fb893a1ab",
   "js/library.js": "6b2cfe64300dc0dc1b68b5b5e9b59f7572c65c810bbafb78403635ef20ab75ae",
-  "js/light.js": "40e7d0d2ffc9cdce76aa90961656f345a2b21c8499677de5a165fdb351eec4ec",
+  "js/light.js": "b2f72123c07570c8bd7972eaf6e708c877f84808e215c6bc57753e4b833b8dd0",
   "js/living.js": "c24e5c37cae7717f302ddd93c77d31b4dd5458534bf7243c4a46aa161d4b349b",
   "js/maps.js": "6447d1056c3a981e182b82ffac8f599acd46ae85baf93d0453a292c9d34eb237",
   "js/modes.js": "6985b39125aab6ee2ab1898ac0b8fea50ecac593654c67ad0bf8c9de63fdde46",

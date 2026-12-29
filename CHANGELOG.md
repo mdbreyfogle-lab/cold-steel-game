@@ -2,6 +2,10 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.42.1, Gone Is Gone (2026-12-29)
+
+- Old Light: a ship you destroy now disappears once its explosion has reached you. Before, it stayed where it was, as if nothing had happened
+
 ## 1.42.0, Old Light (2026-12-29)
 
 - A ninth campaign, and you fly it in your own ship. The first of its five chapters is here, Eleven Years Late: a harbour called Candle asks for help, in a cloud where light is slower than you are

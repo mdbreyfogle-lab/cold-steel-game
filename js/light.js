@@ -34,7 +34,7 @@ Object.assign(Battle.prototype, {
     const L = m.trk, T = this.t; if (!L?.length) return null; let b = L[L.length - 1];
     for (let i = L.length - 1; i >= 0; i--) { const s = L[i], age = T - s.t; if (Math.hypot(s.x - x, s.y - y) <= SL.c * age || age >= SL.cap) return { ...s, age }; b = s; } return L.length < 10 ? { ...b, age: T - b.t, new: true } : { ...b, age: T - b.t };
   },
-  asSeen(f) { const S = this.sl, bk = []; if (S.on) return f(); S.on = true; for (const m of this.mechs) if (m.img && m !== this.me) { bk.push([m, m.x, m.y, m.vx, m.vy, m.leg, m.torso, m.dead, m.vis]); const i = m.img; m.x = i.x; m.y = i.y; m.vx = i.vx; m.vy = i.vy; m.leg = i.leg; m.torso = i.torso; if (m.dead) { m.dead = this.t - i.age >= m.fell; m.vis = !m.dead; } } try { return f(); } finally { S.on = false; for (const [m, ...v] of bk) [m.x, m.y, m.vx, m.vy, m.leg, m.torso, m.dead, m.vis] = v; } },
+  asSeen(f) { const S = this.sl, bk = []; if (S.on) return f(); S.on = true; for (const m of this.mechs) if (m.img && m !== this.me) { bk.push([m, m.x, m.y, m.vx, m.vy, m.leg, m.torso, m.dead, m.vis]); const i = m.img; m.x = i.x; m.y = i.y; m.vx = i.vx; m.vy = i.vy; m.leg = i.leg; m.torso = i.torso; if (m.dead) { m.dead = this.t - i.age >= m.fell - .001; m.vis = !m.dead; } } try { return f(); } finally { S.on = false; for (const [m, ...v] of bk) [m.x, m.y, m.vx, m.vy, m.leg, m.torso, m.dead, m.vis] = v; } },
   sailTick(dt) {
     const S = this.sl, me = this.me; S.n++; for (const m of this.mechs) if (m.trk) { if (!m.dead && S.n % 3 === 0) { m.trk.push({ t: this.t, x: m.x, y: m.y, vx: m.vx, vy: m.vy, leg: m.leg, torso: m.torso, lit: !m.dk || m.shone > this.t }); if (m.trk.length > 76) m.trk.shift(); } if (m !== me) m.img = this.picture(m, me.x, me.y); }
     for (const q of S.due || []) if ((q.t -= dt) <= 0) q.f(); if (S.due) S.due = S.due.filter(q => q.t > 0); this.sailMend(dt);
@@ -76,7 +76,7 @@ Object.assign(Battle.prototype, {
     Snd.play('warn'); this.toast({ HD: 'Bridge out: no map', LT: 'Main gun out', RT: 'Drop bay out: no landing', LL: 'Port engine out', RL: 'Starboard engine out' }[c], '#e8553a'); (e.fixing ||= {})[c] = 0; if (!this.crewAt) this.crewAt = c;
   },
   sailKill(e, src) {
-    e.dead = true; e.fell = this.t; e.v = 0; const go = () => { for (let i = 0; i < 6; i++) this.boom(e.x + $rand(-e.r, e.r), e.y + $rand(-e.r, e.r) * .7, $rand(14, 26) + e.r * .5, null, i * .14); for (let i = 0; i < 18; i++) this.chunk(e.x, e.y, 20, pick(['#5a5d66', '#33333c', '#7c4a2c'])); };
+    e.dead = true; e.fell = this.t; e.v = 0; e.trk?.push?.({ t: this.t, x: e.x, y: e.y, vx: 0, vy: 0, leg: e.leg, torso: e.torso, lit: true }); /* the last picture: without it the ship would stay in the sky */ const go = () => { for (let i = 0; i < 6; i++) this.boom(e.x + $rand(-e.r, e.r), e.y + $rand(-e.r, e.r) * .7, $rand(14, 26) + e.r * .5, null, i * .14); for (let i = 0; i < 18; i++) this.chunk(e.x, e.y, 20, pick(['#5a5d66', '#33333c', '#7c4a2c'])); };
     if (e.player) { go(); this.shake = 9; this.toast('Your ship is lost', '#e8553a'); return this.ui.phase('dead'); } const q = e.side !== src?.side && this.tally(src); if (q) { q.kills++; }
     (this.sl.due ||= []).push({ t: e.img?.age || .01, f: () => { go(); this.toast(e.name + ' destroyed', '#e8c36a'); } });
   },
