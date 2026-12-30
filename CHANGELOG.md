@@ -2,6 +2,15 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.43.0, Faster Than the News (2026-12-29)
+
+- Old Light, chapter two, The Snuffers: ships without a single light. You find them by the stars they cover. Keep three old lamps burning, and each one that survives will matter at the very end
+- They board you. You fight through your own ship in your mech, room by room, while it flies on and tilts. What they break stays broken on the next flight
+- Then follow the last of them home with your own lamps out. It looks back every ten seconds, and your light needs time to get there: go dark before it looks
+- Chapter three, Faster Than the News: burn faster than the light, and the evening the star died plays backwards behind you. Hold still under fire while the lens records
+- Go down onto a wreck that rolls through light and dark, where nobody sees anybody until somebody shoots, and bring back a pane of glass
+- If you have finished The Mercenary, the crew remembers it
+
 ## 1.42.1, Gone Is Gone (2026-12-29)
 
 - Old Light: a ship you destroy now disappears once its explosion has reached you. Before, it stayed where it was, as if nothing had happened
