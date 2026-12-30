@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.44.0, After the Light (2026-12-30)
+
+- Old Light, chapter four, Seen Again: the light of your own flight in chapter three arrives, exactly as you flew it, and the enemy flagship shoots at it. Fly beside your past, then get behind the ship while it is busy. The steadier you held for the lens, the longer it is fooled
+- Then walk along the flagship's hull to its bridge. Its guns were made for ships: they turn slowly, show their line before they fire, and stop at anything thick
+- Old Light, chapter five, The Edge of the Dark: race the place where the light ends, scrape the paint off a name, and fight the last battle with a lantern. With the lamp on you see them, and they see you
+- Three endings. The third is only there if all three lamps of chapter two still burn
+- Finishing Old Light gives your ship a tenth bow, the Snuffer. How it ended turns up in What Happened, and on the radio in The Mercenary
+
 ## 1.43.0, Faster Than the News (2026-12-29)
 
 - Old Light, chapter two, The Snuffers: ships without a single light. You find them by the stars they cover. Keep three old lamps burning, and each one that survives will matter at the very end

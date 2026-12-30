@@ -50,6 +50,8 @@ const LIB = {
   "chassis.rgunship": {"lore":"It once towed barges. Now it carries one good gun, and the crew has not told the bank."},
   "chassis.rhood": {"lore":"There is no switch for the lamps on board, because there are no lamps. The crew finds the way to the galley by counting steps."},
   "chassis.rbell": {"lore":"It carries a brass bell the size of a house, lined with felt. It makes no sound at all, and that is the point of it."},
+  "chassis.rcurfew": {"lore":"The flagship of the Snuffers has two hundred windows, and somebody goes round every evening to make sure that none of them is lit."},
+  "chassis.pturr": {"lore":"A gun made for ships, on a mount made for ships. It has never had to look at anything as small as you, and it needs a moment."},
   "chassis.pbuoy": {"lore":"The Lamp Office set them out two hundred years ago and has forgotten the way to most of them. They burn all the same."},
   "chassis.plamp": {"lore":"Every pier in the Shoal has one. Ships steer by it for as long as its light is on the way, which can be a good deal longer than the lamp."},
   "chassis.whippet": {"lore":"Cheap, quick and painted by the crew. It is the last tank anyone builds with a window."},
