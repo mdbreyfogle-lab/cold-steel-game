@@ -2,6 +2,15 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.45.0, Hold Still (2026-12-30)
+
+- Photo mode: in the pause window, or with N. The battle stands still and the camera is yours, in all campaigns and battles except online
+- In the 3D view the camera can stand on the ground and look up at your mech, in front of the sky. It works in the flat view too
+- Five frames, seven looks, dark edges, more light for night pictures, and a caption with your mech and the place
+- Pose your machine: turn it, let it look round, move its arms, stop it in the middle of a step. Afterwards everything is exactly where it was
+- Save the picture as a file, or share it from a phone. The Ship page has a photo button as well
+- Old Light, The Name: once the last letter is free, any Snuffers still on the dock are marked and come for you, so nobody has to be searched for
+
 ## 1.44.0, After the Light (2026-12-30)
 
 - Old Light, chapter four, Seen Again: the light of your own flight in chapter three arrives, exactly as you flew it, and the enemy flagship shoots at it. Fly beside your past, then get behind the ship while it is busy. The steadier you held for the lens, the longer it is fooled
