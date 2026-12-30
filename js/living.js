@@ -56,9 +56,9 @@ Object.assign(Battle.prototype, {
   // The pilot climbs out and the machine stands there whole, for whoever strips it. Counts as beaten by the player.
   giveUp(m) { if (m.dead) return; m.gaveUp = true; m.dead = true; m.v = m.vx = m.vy = 0; if (m.ctrl) this.release(m); for (const s of this.brood(m)) this.kill(s, null); this.stat.kills++; if (m.ch.tons > this.me.ch.tons) this.stat.big++; this.chat('yield', m, 1); this.toast(m.name + ' gives up', '#8fd8f0'); this.leaveWreck(m); this.folk?.push({ x: m.x + 14, y: m.y + 12, n: 1, n0: 1, a: 0, run: 1, s: 9, cr: 0, crew: true }); },
   // Off the field for good: no wreck, nothing to strip.
-  ranOff(m) { if (m.dead) return; m.ranOff_ = true; m.dead = true; m.wept = true; m.v = m.vx = m.vy = 0; for (const s of this.brood(m)) this.kill(s, null); this.toast(m.name + ' got away', '#a09888'); this.chat('gone', null, .8); },
+  ranOff(m) { if (m.dead) return; m.ranOff_ = true; m.dead = true; m.wept = true; m.v = m.vx = m.vy = 0; for (const s of this.brood(m)) this.kill(s, null); this.toast(m.name + (m.side ? ' got away' : ' is off the field'), '#a09888'); if (m.side) this.chat('gone', null, .8); },
   bolt_(m, dt) {
-    const A = m.ai, x = m.x > MAPW / 2 ? MAPW : 0; m.ping = this.t + .5; m.tgt = A.tgt = null; if (this.t - A.flee > 28 && m.vis) return this.giveUp(m); if (x ? m.x > MAPW - 52 : m.x < 52) return this.ranOff(m);
+    const A = m.ai, x = m.x > MAPW / 2 ? MAPW : 0; m.ping = this.t + .5; m.tgt = A.tgt = null; if (this.t - A.flee > 28 && m.vis) { if (m.side) return this.giveUp(m); A.flee = 0; return; } if (x ? m.x > MAPW - 52 : m.x < 52) return this.ranOff(m);
     if ((A.think -= dt) < 0) { A.think = 1; A.path = this.path(m, x ? MAPW - 20 : 20, m.y); } this.follow(m); if (m.v < 5) { A.stuck += dt; if (A.stuck > 2) { A.stuck = 0; A.path = []; const a = Math.random() * TAU; A.mx = Math.cos(a); A.my = Math.sin(a); A.think = .8; } } else A.stuck = 0; m.ix = A.mx; m.iy = A.my; m.aimA = m.leg;
   },
   // ----- bystanders -----
