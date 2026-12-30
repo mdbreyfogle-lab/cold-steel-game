@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.46.0, Nobody Stays Down (2026-12-30)
+
+- The Mercenary has five more second acts, still only if you switch them on. The Timetable: Sorrel is dead, but nobody can tell the battery to stop, so find the gap in every row of shells
+- The Fourth Mast: it is not on the map because it is walking. A Seat for Everyone: the guests of that supper get up again until you burn them out of their wrecks
+- Everybody Out: the Door was a plug, and the mountain comes up after it. Run. It Follows: the last hatchling thinks you are its mother, and it wanders off
+- Two more operations in one mech: A Dead Man's Errand (missions 8 to 10) and Three Nights Falling (12 to 14)
+- Fixed: winning Fallen Stock, mission 12, always lost you the salvage. It is yours again
+
 ## 1.45.0, Hold Still (2026-12-30)
 
 - Photo mode: in the pause window, or with N. The battle stands still and the camera is yours, in all campaigns and battles except online
