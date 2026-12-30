@@ -1,7 +1,7 @@
 // Online play for two. Net is the connection (WebRTC, introduced by /api/room); netHost and netGuest turn a Battle into the two ends of a match.
 // The host's device runs the battle. The guest sends sticks, aim and triggers, and shows what the host reports.
 // ev (reliable): things that happen. st (fast, may be lost): where everything is, 20 times a second.
-const NET_V = LIB_SIG ? '10 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 10;
+const NET_V = LIB_SIG ? '11 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 11;
 const Net = {
   pc: null, ch: null, fast: null, role: '', state: 'off', code: '', peer: null, on: () => { }, change: () => { }, note: '', heard: 0, run: 0,
   async api(body, q = '') { let r; try { r = await fetch(Vault.host + '/api/room' + q, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); } catch (e) { throw Error('site'); } let j = null; try { j = await r.json(); } catch (e) { throw Error('site'); } if (!r.ok) throw Error(j.error || 'site'); return j; },
@@ -39,7 +39,7 @@ const Net = {
 };
 setInterval(() => Net.beat(), 2000);
 const n1 = v => Math.round(v * 10) / 10, n2 = v => Math.round(v * 100) / 100, fin = (v, a, b, d = 0) => Number.isFinite(v) ? clamp(v, a, b) : d;
-const NET_FX = ['burst', 'chunk', 'gore', 'scorch', 'dust', 'flash', 'boom', 'float', 'smoke', 'part', 'crack'];
+const NET_FX = ['burst', 'chunk', 'gore', 'scorch', 'dust', 'flash', 'boom', 'float', 'smoke', 'part', 'crack', 'kindle', 'spanGo', 'spanOut'];
 
 // ---------- the host's end ----------
 function netHost(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quick(...d)) {
@@ -152,7 +152,7 @@ function netGuest(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quic
     for (const m of B.mechs) { if (m.dead) continue; const o = m.to; if (o) { if (quiet < .3) { o.x += o.vx * dt; o.y += o.vy * dt; } m.x += (o.x - m.x) * k; m.y += (o.y - m.y) * k; m.leg += angDiff(o.leg, m.leg) * k; m.torso += angDiff(o.torso, m.torso) * k; m.arm += (o.arm - m.arm) * k; m.phase += clamp((m.phaseT - m.phase), -3, 3) * k; m.vx = o.vx; m.vy = o.vy; } m.flash = Math.max(0, m.flash - dt * 8); for (const w of m.w) { w.cd = Math.max(0, w.cd - dt); w.kick = Math.max(0, w.kick - dt * 18); w.beam = Math.max(0, w.beam - dt); } }
     if (Z) { const q = Z.flag; if (q?.by) { q.x = q.by.x; q.y = q.by.y; } if (g.dead && g.left > 0) g.wait = Math.max(0, (g.wait ?? MODE_.back) - dt); }
     if (B.war) B.warPose(dt); if (!g.dead) B.control(g, dt); for (const s of B.shots) { const c = s.v * dt; s.x += Math.cos(s.a) * c; s.y += Math.sin(s.a) * c; s.d += c; if (s.lob) { const f = Math.min(1, s.d / s.lob); s.up = Math.sin(f * Math.PI) * Math.min(190, 40 + s.lob * .4); s.z = lerp(LIFT, 0, f); } if ((s.D.kind === 'missile' || s.lob) && Math.random() < .5) B.smoke(s.x, s.y, s.z + s.up, s.D.g > 3 ? 5 : 2, '#6a6462'); }
-    B.fires(dt); B.fx(dt); for (const s of B.sky) s.t -= dt; B.bolt = Math.max(0, B.bolt - dt * 4); let n = null; if (!g.dead) for (const w of B.wrecks) if (!w.done && Math.hypot(w.x - g.x, w.y - g.y) < w.r + g.r + 24) n = w; B.near_ = n; B.scope(dt); B.camera(dt);
+    B.fires(dt); if (B.live) B.groundTick(dt); B.fx(dt); for (const s of B.sky) s.t -= dt; B.bolt = Math.max(0, B.bolt - dt * 4); let n = null; if (!g.dead) for (const w of B.wrecks) if (!w.done && Math.hypot(w.x - g.x, w.y - g.y) < w.r + g.r + 24) n = w; B.near_ = n; B.scope(dt); B.camera(dt);
     if ((acc += dt) >= 1 / 30) { acc = 0; if (!g.dead) quick('in', [++inN, n2(g.ix || 0), n2(g.iy || 0), n1(B.aim?.x ?? g.x + 100), n1(B.aim?.y ?? g.y), g.tgt ? g.tgt.nid : -1, g.trig | 0, want, B.keys.KeyF || B.keys.KeyE || B.touch || B.pad ? 1 : 0]); want = 0; }
   };
 }

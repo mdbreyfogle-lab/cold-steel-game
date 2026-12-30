@@ -63,7 +63,7 @@ Object.assign(Battle.prototype, {
   },
   // The trench and its bridges: 'deep', 'bridge', 'head' for the ground in front of a bridge, or ''.
   trench(x, y) {
-    const L = this.plan; if (!L?.deep) return ''; if (L.map) { const v = this.ownAt(x, y); return v === 3 ? 'deep' : v === 4 ? 'bridge' : ''; } if (L.pit) { const p = L.pit, X = Math.abs(x - p.x), Y = Math.abs(y - L.bridge[0]); if (X > p.a + 170 || Math.abs(y - p.y) > p.b + 60) return ''; const q = (X / p.a) ** 2 + ((y - p.y) / p.b) ** 2 + (vnoise(x / 60, y / 52, this.seed + 2) - .5) * .45; return q < 1 ? Y < 64 ? 'bridge' : 'deep' : Y < 84 && X < p.a + 150 ? 'head' : ''; } if (Math.abs(x - MAPW / 2) > 310) return ''; const d = Math.abs(x - MAPW / 2 - Math.sin(y / 170 + L.wob) * 85 - Math.sin(y / 53) * 9), on = L.bridge.some(b => Math.abs(y - b) < 64); if (d < 74) return on ? 'bridge' : L.end && y > MAPH - 372 + Math.sin(x / 170 + this.seed) * 60 ? '' : 'deep'; return d < 240 && L.bridge.some(b => ((d - 60) / 150) ** 2 + ((y - b) / 86) ** 2 < .75 + vnoise(x / 26, y / 22, this.seed + 6) * .5) ? 'head' : '';
+    const L = this.plan; if (!L?.deep) return ''; if (L.map) { const v = this.ownAt(x, y); return v === 3 ? 'deep' : v === 4 ? 'bridge' : ''; } if (L.pit) { const p = L.pit, X = Math.abs(x - p.x), Y = Math.abs(y - L.bridge[0]); if (X > p.a + 170 || Math.abs(y - p.y) > p.b + 60) return ''; const q = (X / p.a) ** 2 + ((y - p.y) / p.b) ** 2 + (vnoise(x / 60, y / 52, this.seed + 2) - .5) * .45; return q < 1 ? Y < 64 && !L.out?.[0] ? 'bridge' : 'deep' : Y < 84 && X < p.a + 150 ? 'head' : ''; } if (Math.abs(x - MAPW / 2) > 310) return ''; const d = Math.abs(x - MAPW / 2 - Math.sin(y / 170 + L.wob) * 85 - Math.sin(y / 53) * 9), on = L.bridge.some((b, i) => Math.abs(y - b) < 64 && !L.out?.[i]); if (d < 74) return on ? 'bridge' : L.end && y > MAPH - 372 + Math.sin(x / 170 + this.seed) * 60 ? '' : 'deep'; return d < 240 && L.bridge.some(b => ((d - 60) / 150) ** 2 + ((y - b) / 86) ** 2 < .75 + vnoise(x / 26, y / 22, this.seed + 6) * .5) ? 'head' : '';
   },
   isDeep(x, y) { return this.trench(x, y) === 'deep' || !!this.holes && this.hole(x, y); },
   // Shallows of the Islands.
@@ -118,6 +118,6 @@ Object.assign(Battle.prototype, {
   // Legs stop at the edge of the trench, sliding along it. Anything that got into it anyway climbs out on the nearest side.
   bank(m, px, py) {
     if (!this.isDeep(m.x, m.y)) return; if (!this.isDeep(m.x, py)) { m.y = py; m.v *= .93; } else if (!this.isDeep(px, m.y)) { m.x = px; m.v *= .93; } else if (!this.isDeep(px, py)) { m.x = px; m.y = py; m.v = m.vx = m.vy = 0; }
-    else for (let r = 8; r < 240; r += 8) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; if (!this.isDeep(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r)) { m.x += Math.cos(a) * Math.min(r, 4); m.y += Math.sin(a) * Math.min(r, 4); return; } }
+    else for (let r = 8; r < (this.plan?.out ? 480 : 240); r += 8) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; if (!this.isDeep(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r)) { m.x += Math.cos(a) * Math.min(r, 4); m.y += Math.sin(a) * Math.min(r, 4); return; } }
   },
 });

@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.47.0, Scorched, Drowned, Broken (2026-12-30)
+
+- The ground now changes for good, in skirmishes, contracts, Conquest and online. Grass in the Forest, growth in the Fungal Deep and oil in the Breakers' Yard catch fire, and the fire runs with the wind. It heats your reactor, eats your legs and leaves ash that will not burn again
+- Rain fills rivers, bog pools and shallows while you fight, and on the Beach the tide may come in. The water does not go down again
+- Bridges break: blasts crack them, heavy mechs finish them, and there is a moment to get off. One way across always stays
+- The campaigns, Last Stand, Boss Hunts and maps of the Workshop are as they were
+
 ## 1.46.0, Nobody Stays Down (2026-12-30)
 
 - The Mercenary has five more second acts, still only if you switch them on. The Timetable: Sorrel is dead, but nobody can tell the battery to stop, so find the gap in every row of shells
