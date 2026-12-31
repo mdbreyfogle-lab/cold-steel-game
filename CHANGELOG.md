@@ -2,6 +2,17 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.52.0, Odd Jobs (2026-12-31)
+
+- Each of the crew has a second job, stranger and harder than the first. It opens on the Crew page once the first is done
+- Two Quills: two voices on the radio, and one of them lies about where you are
+- The Good Chain: no guns, only a boiler on a chain. Walk in circles until it flies
+- Thunder Only: see the flash, count, and fire when the thunder covers the shot
+- Open Wide: pull six bad teeth from the inside of a sleeping mouth, and be out before it bites
+- There Is No Cat: there are four. They like a warm engine that stands still, and once aboard they press things
+- Five new things to wear on any mech, one per job. One of them is a cat
+- Old Light, chapter two: nobody gets stuck on either side of a wall inside the ship any more
+
 ## 1.51.0, Two More to Hunt (2026-12-31)
 
 - Two new war machines under Boss Hunts, alone or online with a friend
