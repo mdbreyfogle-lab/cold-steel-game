@@ -66,7 +66,7 @@ const Rest = (() => {
     supper(x, R, W, H, cx, fl, n, f) { if (f) return; for (let i = 0; i < 8; i++) { const X = cx - 78 + i * 26 - 13, on = i < n; R(X, fl - 24, 2, 10, '#efe4cc'); if (!on) continue; const h = (T * 7 + i * 3 | 0) % 2; R(X, fl - 28 - h, 2, 4 + h, '#ffc860'); oval(x, X, fl - 27, 9, 9, '#ffc86022'); } const t = T % 60 / 60 * TAU; oval(x, cx, fl - 150 < 12 ? 12 : fl - 150, 9, 9, '#c8a050'); const Y = fl - 150 < 12 ? 12 : fl - 150; oval(x, cx, Y, 7, 7, '#efe4cc'); for (let q = 0; q < 6; q++) R(cx + Math.sin(t) * q, Y - Math.cos(t) * q, 1, 1, '#1a0d10'); R(cx - 3, Y, 4, 1, '#1a0d10'); },
   };
   function draw(k, x, W, H, dt, o) {
-    T += dt; const [cx, fl] = at(W, H), K = [k, W, H].join(); if (K !== stillK) { stillK = K; still = mkCanvas(W, H); const c = still.getContext('2d'); PLACE[k](c, pen(c), W, H, cx, fl); } const R = pen(x); x.drawImage(still, 0, 0);
+    T += dt; const [cx, fl] = at(W, H), K = [k, W, H].join(); if (K !== stillK) { stillK = K; still = mkCanvas(W, H); const c = still.getContext('2d'); PLACE[k](c, pen(c), W, H, cx, fl); Decks.finish(still); } const R = pen(x); x.drawImage(still, 0, 0);
     const q = o.ch ? o.ch.id + JSON.stringify([o.lo, o.pal]) : ''; if (q !== meK) { meK = q; me = q ? { cv: Ship.stand(o.ch, o.lo, o.pal, {}) } : null; } if (me) me.z = Math.min(2, Math.max(1, (fl - 6) / (me.cv.height * .55) | 0));
     MOVE[k](x, R, W, H, cx, fl, o.n, 0); if (me) { const w = me.cv.width * me.z, h = me.cv.height * me.z, was = x.imageSmoothingEnabled; x.imageSmoothingEnabled = false; oval(x, cx, fl + 14, 40, 7, '#0007'); x.drawImage(me.cv, cx - w / 2 | 0, fl + 15 - h * .62 | 0, w, h); x.imageSmoothingEnabled = was; } MOVE[k](x, R, W, H, cx, fl, o.n, 1);
   }

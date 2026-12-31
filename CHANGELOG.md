@@ -2,6 +2,21 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.54.0, Paint and Iron (2026-12-31)
+
+- Every page of Battle, Garage and Archive is a place now: a map room, a hangar, a firing range, a wall of books. One of your crew stands in it and has something to say
+- Windows, buttons and the head of the page are iron, brass and riveted plate, and your mechs stand in a lit bay
+- The ship, your cabin, the title and the places where you wait between missions have worn steel, stains, edges that catch the light and lamps that glow. The scenes between missions glow too
+- Rich picture, in Options, now works in the flat view as well: grass, stones, cracks and stains on the ground, shade beside buildings, and light that spreads from fire. It is off until you switch it on
+- Panels in battle have bevelled frames
+
+## 1.53.0, Bring a Friend (2026-12-31)
+
+- The weekly hunt for two: take the machine of the week apart online with a friend, in two borrowed mechs, the same pair for everybody
+- Photo mode: closing it at the very moment a picture is made no longer causes an error
+- Pairs have a list of their own on the Boss Hunts page. Either of you can put your best time on it, and it stands there once, with both names
+- To start: Battle, Online, Co-op, and pick the weekly hunt under Against. Both devices need this version
+
 ## 1.52.0, Odd Jobs (2026-12-31)
 
 - Each of the crew has a second job, stranger and harder than the first. It opens on the Crew page once the first is done

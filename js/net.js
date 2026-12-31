@@ -1,7 +1,7 @@
 // Online play for two. Net is the connection (WebRTC, introduced by /api/room); netHost and netGuest turn a Battle into the two ends of a match.
 // The host's device runs the battle. The guest sends sticks, aim and triggers, and shows what the host reports.
 // ev (reliable): things that happen. st (fast, may be lost): where everything is, 20 times a second.
-const NET_V = LIB_SIG ? '13 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 13;
+const NET_V = LIB_SIG ? '14 ' + LIB_SIG.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) : 14;
 const Net = {
   pc: null, ch: null, fast: null, role: '', state: 'off', code: '', peer: null, on: () => { }, change: () => { }, note: '', heard: 0, run: 0,
   async api(body, q = '') { let r; try { r = await fetch(Vault.host + '/api/room' + q, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); } catch (e) { throw Error('site'); } let j = null; try { j = await r.json(); } catch (e) { throw Error('site'); } if (!r.ok) throw Error(j.error || 'site'); return j; },
@@ -82,7 +82,7 @@ function netHost(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quick
   const step = B.step.bind(B); B.step = dt => {
     Snd.play = loud; try { step(dt); } finally { Snd.play = play; }
     for (const m of B.mechs) nid(m); for (const b of B.beams) if (!b.sent) { b.sent = true; ev.push(['beam', { ...b, m: b.m ? nid(b.m) : -1 }]); }
-    if (B.over && B.over !== over) { over = B.over; ev.push(['over', B.cfg.duel ? over !== 'win' : over === 'win']); } if (B.done) return; if ((acc += dt) >= .049) { acc = 0; flush(); quick('st', state()); }
+    if (B.over && B.over !== over) { over = B.over; B.overT ??= B.t; ev.push(['over', B.cfg.duel ? over !== 'win' : over === 'win', B.overT]); } if (B.done) return; if ((acc += dt) >= .049) { acc = 0; flush(); quick('st', state()); }
   };
   const finish = B.finish.bind(B); B.finish = () => { if (B.done) return; flush(); const w = B.over === 'win'; if (g.human) send('end', { win: B.cfg.duel ? !w : w, loot: B.cfg.duel ? [] : B.loot, ...g.stat, time: B.overT ?? B.t, survived: !g.dead }); finish(); };
   // The guest's stick, aim and triggers, and its orders. Everything is checked: it comes from another device.
@@ -126,7 +126,7 @@ function netGuest(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quic
     clearAt: (x, y, r) => { if (B.ord) B.clearAt(fin(x, 0, MAPW), fin(y, 0, MAPH), fin(r, 0, 60)); },
     raze: i => { const o = props[i]; if (!o || o.gone) return; o.gone = true; o.hp = 0; P.raze.call(B, o, null); }, half: i => { if (props[i]) props[i].hp = Math.min(props[i].hp, props[i].p.hp * .4); }, ign: i => { if (props[i] && !props[i].gone) P.ignite.call(B, props[i]); },
     num: (n, v, k, s) => { const e = by.get(n); if (e && LUCK[k] || k === 'miss' && e) P.num.call(B, e, v, k, by.get(s)); }, beam: b => { b.m = by.get(b.m); if (b.arc && !b.m) return; b.r = fin(b.r, 0, 400); b.t = b.T = fin(b.T, .01, 2, .2); B.beams.push(b); }, toast: (s, c) => B.toast(String(s).slice(0, 80), c),
-    s: (n, x, y, r, p) => Snd.play(n, B.vol({ x, y }) * r, p), over: win => { B.over = win ? 'win' : 'loss'; B.overT = B.t; Snd.play(win ? 'win' : 'lose'); B.toast(B.ord ? win ? 'Mission complete' : 'Mission failed' : Z ? win ? 'The round is yours' : 'The round is lost' : B.war && win ? B.war.D.name + ' is dead' : duel ? win ? 'Duel won' : 'Duel lost' : win ? 'Field secured' : 'All forces lost', win ? '#e8c36a' : '#e8553a'); if (win && !duel && !g.dead) B.toast('Strip the wrecks, then extract'); B.ui.phase(B.over); }
+    s: (n, x, y, r, p) => Snd.play(n, B.vol({ x, y }) * r, p), over: (win, t) => { B.over = win ? 'win' : 'loss'; B.overT = Number.isFinite(t) ? t : B.t; Snd.play(win ? 'win' : 'lose'); B.toast(B.ord ? win ? 'Mission complete' : 'Mission failed' : Z ? win ? 'The round is yours' : 'The round is lost' : B.war && win ? B.war.D.name + ' is dead' : duel ? win ? 'Duel won' : 'Duel lost' : win ? 'Field secured' : 'All forces lost', win ? '#e8c36a' : '#e8553a'); if (win && !duel && !g.dead) B.toast('Strip the wrecks, then extract'); B.ui.phase(B.over); }
   };
   const apply = ([n, t, M, L, pools, sky, bolt, R, Lv, mines, Od]) => {
     if (!(n > seq)) return; B.ordTake(Od); const gap = clamp((n - seq) * .05, .05, .4); seq = n; last = B.t; B.mineL = (Array.isArray(mines) ? mines : []).slice(0, 60).map(q => ({ x: fin(q[0], 0, MAPW), y: fin(q[1], 0, MAPH), side: F(q[2] ? 1 : 0), t: 0 }));

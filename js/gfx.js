@@ -568,9 +568,9 @@ const PROPS = {
 };
 const propCache = {};
 function propSprite(kind, v, broken) {
-  const key = kind + v + broken; if (propCache[key]) return propCache[key];
+  const key = kind + v + broken + (propSprite.fine ? 'f' : ''); if (propCache[key]) return propCache[key];
   const p = PROPS[kind], pad = p.tree ? 26 : 12, w = p.w + pad * 2, h = Math.ceil(p.d + (p.h + 26) * .72 + pad), oy = h - p.d / 2 - pad / 2;
-  G.begin(w, h, w / 2, oy); G.dmg(broken ? .5 : 0, v * 13 + 1); G.cut(broken === 2 ? p.h * .55 : 0); p.draw(0, v); G.cut(0); return propCache[key] = { cv: G.end(null), ox: w / 2, oy };
+  G.begin(w, h, w / 2, oy); G.dmg(broken ? .5 : 0, v * 13 + 1); G.cut(broken === 2 ? p.h * .55 : 0); p.draw(0, v); G.cut(0); const cv = G.end(null); return propCache[key] = { cv: propSprite.fine ? Decks.finish(cv, .7) : cv, ox: w / 2, oy };
 }
 function rubbleSprite(kind) {
   const key = 'rub' + kind; if (propCache[key]) return propCache[key];

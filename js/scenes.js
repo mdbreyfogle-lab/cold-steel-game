@@ -255,7 +255,7 @@ const Scenes = (() => {
     else if (o.k === 'bit') { x.fillStyle = o.c; const q = Math.max(1, r | 0); x.fillRect(p[0] | 0, p[1] | 0, q, q); } else { x.globalAlpha = (o.k === 'smoke' ? .5 : .42) * (1 - u); disc(x, p[0], p[1], r * (.5 + u), o.k === 'smoke' ? '#2c2220' : dustC); x.globalAlpha = 1; }
   }
   let dustC = '#9a6a48';
-  function draw(x, w, h) { const k = Math.max(1, Math.round(Math.min(w, h) / 235)); if (k < 2) return paint(x, w, h); const a = Math.ceil(w / k), b = Math.ceil(h / k); if (!half || half.width !== a || half.height !== b) half = mkCanvas(a, b); paint(half.getContext('2d'), a, b); x.imageSmoothingEnabled = false; x.drawImage(half, 0, 0, a * k, b * k); }
+  function draw(x, w, h) { const k = Math.max(1, Math.round(Math.min(w, h) / 235)); if (k < 2) return paint(x, w, h); const a = Math.ceil(w / k), b = Math.ceil(h / k); if (!half || half.width !== a || half.height !== b) half = mkCanvas(a, b); const y = half.getContext('2d'); paint(y, a, b); Decks.air(y, a, b, .22); x.imageSmoothingEnabled = false; x.drawImage(half, 0, 0, a * k, b * k); }
   function paint(x, w, h) {
     const s = S[i], D = LANDS[s.land]; W = w; H = h; port = h > w; f = port ? w * 1.3 : h * 1.12; x.imageSmoothingEnabled = false; if (bg !== s.land + W + ',' + H) backdrop(s.land); dustC = { arctic: '#d8e4f0', city: '#6a6470', necro: '#6a6a78', forest: '#5a5e44', mire: '#5a5e44' }[s.land] || '#a8744e';
     const c = s.cam, u = ez(t / s.d), v = k => lerp(c[k], c[k + 4], u); cam = { x: v(0), h: v(1), z: -v(2) * (port ? 1.28 : 1), hor: H * (v(3) + (port ? .02 : 0)), sx: shake > .3 ? rnd(-shake, shake) : 0, sy: shake > .3 ? rnd(-shake, shake) : 0 };

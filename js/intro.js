@@ -90,7 +90,7 @@ const Intro = (() => {
   // Tall phone canvases have finer pixels, so the scene is drawn at half size there and doubled: chunkier, and a quarter of the work.
   let half = null;
   function draw(x, w, h) {
-    const k = Math.max(1, Math.round(Math.min(w, h) / 235)); if (k < 2) return paint(x, w, h); const a = Math.ceil(w / k), b = Math.ceil(h / k); if (!half || half.width !== a || half.height !== b) half = mkCanvas(a, b); paint(half.getContext('2d'), a, b); x.imageSmoothingEnabled = false; x.drawImage(half, 0, 0, a * k, b * k);
+    const k = Math.max(1, Math.round(Math.min(w, h) / 235)); if (k < 2) return paint(x, w, h); const a = Math.ceil(w / k), b = Math.ceil(h / k); if (!half || half.width !== a || half.height !== b) half = mkCanvas(a, b); const y = half.getContext('2d'); paint(y, a, b); Decks.air(y, a, b, .22); x.imageSmoothingEnabled = false; x.drawImage(half, 0, 0, a * k, b * k);
   }
   function paint(x, w, h) {
     if (w !== W || h !== H) size(w, h); x.imageSmoothingEnabled = false; if (t > CARD) { card(x); return; } camera();

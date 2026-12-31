@@ -90,7 +90,7 @@ const Photo = (() => {
   function take() { if (shown()) return; keys.clear(); pts.clear(); let c; try { c = shoot(); } catch (e) { console.error(e); return; } Snd.init(); Snd.play('ok'); show(c); }
   function show(c) {
     const b = $('.shotbox'), n = 'cold-steel-' + new Date().toISOString().slice(0, 19).replace(/\D/g, '') + '.png'; c.toBlob(q => {
-      if (!on() || !q) return; blob = q; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(q); const file = window.File && new File([q], n, { type: 'image/png' }); let share = false; try { share = !!(file && navigator.canShare?.({ files: [file] })); } catch (e) { }
+      if (!on() || !q || b !== $('.shotbox')) return; blob = q; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(q); const file = window.File && new File([q], n, { type: 'image/png' }); let share = false; try { share = !!(file && navigator.canShare?.({ files: [file] })); } catch (e) { }
       b.innerHTML = `<div class="win"><img alt="Your picture" src="${url}"><p class="dim">${c.width} x ${c.height}. If Save does nothing here, hold a finger on the picture or click it with the right button.</p><div class="row"><button class="go" id="phSave">Save</button>${share ? '<button id="phShare">Share</button>' : ''}<button id="phBack">${B ? 'Back to the camera' : 'Close'}</button></div></div>`; b.hidden = false;
       $('#phSave').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = n; a.click(); }; $('#phBack').onclick = unshow; if (share) $('#phShare').onclick = () => navigator.share({ files: [file] }).catch(() => { }); $('#phSave').focus({ preventScroll: true });
     }, 'image/png');
