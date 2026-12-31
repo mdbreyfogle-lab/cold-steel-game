@@ -2,6 +2,15 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.50.0, Rich (2026-12-31)
+
+- A Rich picture for the 3D view: Options, under 3D view. Sunlight with soft shadows, drifting clouds and their shadows, ground with relief, haze in the distance, and lights that glow
+- Water moves and mirrors, rain leaves puddles that mirror lit windows, and lava lights up what stands beside it
+- At night the headlights throw real light on the ground, and explosions light up the dark
+- In first person: clouds, mountains and stars. Explosions throw sparks and embers
+- It changes only how things look, and it needs a good graphics card, so it is off until you switch it on. Motion blur on heavy hits has its own switch. The flat view and the normal 3D view are as they were
+- Fixed: on maps with a pit, a mech could be left stuck at the edge, or on a rock in the pit after the bridge fell, and the battle never ended
+
 ## 1.49.0, Out You Get (2026-12-31)
 
 - On foot in Galactic Conquest: when your mech dies and the cockpit is whole, you climb out and the battle for the place goes on. Take an empty or badly worn machine, win, and it stands in your Conquest garage, as worn as it is

@@ -185,14 +185,16 @@ class Battle {
     if (this.gHot) for (const h of this.gHot) if (g[h.k]) g[h.k] = Math.max(6, g[h.k]);
     return this.nav[ci] = g;
   }
-  path(m, tx, ty) {
-    const g = this.grid(m.cl.i), s = (clamp(m.y / CELL | 0, 0, GH - 1)) * GW + clamp(m.x / CELL | 0, 0, GW - 1), e = (clamp(ty / CELL | 0, 0, GH - 1)) * GW + clamp(tx / CELL | 0, 0, GW - 1);
+  path(m, tx, ty, g = this.grid(m.cl.i), again = false) {
+    const s = (clamp(m.y / CELL | 0, 0, GH - 1)) * GW + clamp(m.x / CELL | 0, 0, GW - 1), e = (clamp(ty / CELL | 0, 0, GH - 1)) * GW + clamp(tx / CELL | 0, 0, GW - 1);
     const D = new Float32Array(GW * GH).fill(1e9), F = new Int32Array(GW * GH).fill(-1), H = [[0, s]]; D[s] = 0; const ex = e % GW, ey = e / GW | 0; let best = s, bh = 1e9;
     const push = v => { let i = H.push(v) - 1; while (i) { const p = i - 1 >> 1; if (H[p][0] <= v[0]) break; H[i] = H[p]; i = p; } H[i] = v; }, pop = () => { const t = H[0], v = H.pop(); if (H.length) { let i = 0; for (; ;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= v[0]) break; H[i] = H[c]; i = c; } H[i] = v; } return t; };
     for (let it = 0; H.length && it < 2600; it++) {
       const [, k] = pop(), x = k % GW, y = k / GW | 0, h = Math.hypot(x - ex, y - ey); if (h < bh) { bh = h; best = k; } if (k === e) break;
       for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { if (!i && !j) continue; const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= GW || Y >= GH) continue; const q = Y * GW + X; if (!g[q] || (i && j && (!g[y * GW + X] || !g[Y * GW + x]))) continue; const c = D[k] + g[q] * (i && j ? 1.41 : 1); if (c < D[q] - .001) { D[q] = c; F[q] = k; push([c + Math.hypot(X - ex, Y - ey), q]); } }
     }
+    // Boxed in between a pit and a rock, so that no step leads nearer: whatever is no pit counts as open, only dear, and so do the squares beside it (bank keeps the legs out), or it would stand there for good. Not in missions.
+    if (!again && this.live && best !== e && (this.plan?.deep || this.holes) && Math.hypot(best % GW - s % GW, (best / GW | 0) - (s / GW | 0)) < 2) { const G = g.slice(); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (!G[j * GW + i] && (Math.max(Math.abs(i - s % GW), Math.abs(j - (s / GW | 0))) < 3 || !this.isDeep(i * CELL + 16, j * CELL + 16))) G[j * GW + i] = 20; return this.path(m, tx, ty, G, true); }
     const o = []; for (let k = best; k !== s && k >= 0; k = F[k]) o.push([k % GW * CELL + 16, (k / GW | 0) * CELL + 16]); return o.reverse();
   }
   // ----- update -----

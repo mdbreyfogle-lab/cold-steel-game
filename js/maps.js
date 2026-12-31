@@ -116,7 +116,11 @@ Object.assign(Battle.prototype, {
   },
   layCheck() { if (!this.plan && !this.holes) return; if (!this.linked()) { for (const o of this.props.filter(o => !o.p.tree && !o.p.lay && o.x > 200 && o.x < MAPW - 200)) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } this.props.forEach((o, i) => { o.id = i; }); } this.nav = {}; this.navDirty = true; },
   // Legs stop at the edge of the trench, sliding along it. Anything that got into it anyway climbs out on the nearest side.
+  // Solid ground: no speck of rock left standing in the pit.
+  footing(x, y) { if (this.isDeep(x, y)) return false; let n = 0; for (let i = 0; i < 8; i++) n += !this.isDeep(x + Math.cos(i * TAU / 8) * 34, y + Math.sin(i * TAU / 8) * 34); return n > 2; },
   bank(m, px, py) {
+    // With a bridge down, whoever stands on such a speck or in the pit is brought to the nearest solid ground.
+    if (this.live && this.plan?.out?.some(Boolean) && !this.footing(px, py)) for (let r = 4; r < 480; r += 8) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; if (this.footing(px + Math.cos(a) * r, py + Math.sin(a) * r)) { m.x = px + Math.cos(a) * Math.min(r, 4); m.y = py + Math.sin(a) * Math.min(r, 4); return; } }
     if (!this.isDeep(m.x, m.y)) return; if (!this.isDeep(m.x, py)) { m.y = py; m.v *= .93; } else if (!this.isDeep(px, m.y)) { m.x = px; m.v *= .93; } else if (!this.isDeep(px, py)) { m.x = px; m.y = py; m.v = m.vx = m.vy = 0; }
     else for (let r = 8; r < (this.plan?.out ? 480 : 240); r += 8) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; if (!this.isDeep(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r)) { m.x += Math.cos(a) * Math.min(r, 4); m.y += Math.sin(a) * Math.min(r, 4); return; } }
   },
