@@ -60,6 +60,10 @@ const LIB = {
   "chassis.skitters": {"lore":"They arrive like spilled cutlery. If you can count them, more are on the way."},
   "chassis.lancers": {"lore":"The shards go in without a sound and come out again an hour later. She makes them from windows, when there are windows."},
   "chassis.breakers": {"lore":"They do not aim. They walk up to the thing in the way and take it personally."},
+  "chassis.caller": {"lore":"It is about as heavy as a held breath. Crews who have shot one say that the light goes out politely, like a lamp in somebody else's house."},
+  "chassis.lodger": {"lore":"The controls move without hands. When a salvage crew cut one open they found the seat dusted, the dead pilot's boots side by side, and the kettle still warm."},
+  "chassis.quilt": {"lore":"Three regiments have claimed parts of the same machine. It wears all three badges and keeps them polished."},
+  "chassis.landlord": {"lore":"Every window belongs to somebody. The rent is not money, and nobody who has asked about it has moved out again."},
   "chassis.burrs": {"lore":"Small, fast and very fond of you. What they do when they arrive they only do once."},
   "chassis.menders": {"lore":"They repair what she points at. They were once seen repairing a church, and nobody has decided what that means."},
   "chassis.dgun": {"lore":"A gun with an opinion about where you should be standing."},
@@ -217,13 +221,13 @@ for (const k in LIB) {
 const LIB_SIG = Object.entries(LIB).flatMap(([k, e]) => Object.keys(LIB_NUM[k.split('.')[0]] || {}).filter(f => f in e).map(f => k + f + e[f])).sort().join();
 const LIBS = (() => {
   const c = f => Object.values(CHASSIS).filter(f).map(x => 'chassis.' + x.id), i = f => Object.values(ITEMS).filter(f).map(x => 'item.' + x.id), all = (t, o) => Object.keys(o).map(k => t + '.' + k);
-  return { mechs: ['Mechs', c(x => !x.npc && !x.flesh)], xenoids: ['Xenoids', c(x => x.flesh)], field: ['Vagrants and units', c(x => x.npc && !x.flesh && !x.bit)], weapons: ['Weapons', i(x => x.weapon)], gear: ['Equipment', i(x => !x.weapon)], places: ['Places and weather', [...all('biome', BIOMES), ...all('weather', WEATHER)]], people: ['People', Object.keys(LIB).filter(k => k.startsWith('person.'))], trinkets: ['Trinkets', all('trinket', TRINKETS)] };
+  return { mechs: ['Mechs', c(x => !x.npc && !x.flesh)], xenoids: ['Xenoids', c(x => x.flesh)], tenants: ['Tenants', c(x => x.ten)], field: ['Vagrants and units', c(x => x.npc && !x.flesh && !x.bit && !x.ten)], weapons: ['Weapons', i(x => x.weapon)], gear: ['Equipment', i(x => !x.weapon)], places: ['Places and weather', [...all('biome', BIOMES), ...all('weather', WEATHER)]], people: ['People', Object.keys(LIB).filter(k => k.startsWith('person.'))], trinkets: ['Trinkets', all('trinket', TRINKETS)] };
 })();
 // What the library shows beside the text: [label, value].
 function libStats(k) {
   const [t, id] = k.split('.'), o = libOf(k), r = v => +(+v).toFixed(1), cr = n => (n * 1000).toLocaleString('en-US') + ' cr';
   if (t === 'chassis') {
-    const q = calc(o, stock(id)), sq = o.unit === 'men'; return [['Class', o.unit ? { men: o.drone ? 'Drone' : 'Squad', tank: 'Tank', skim: 'Hovercraft', fort: 'Emplacement', sail: o.sail && 'Ship' }[o.unit] || 'Emplacement' : CLS[o.cls].name], ['Weight', o.tons + ' tons'], ['Top speed', Math.round(o.spd)], ...(o.unit ? [] : [['Armour', q.armour], ['Damage a second', r(q.dps)], ['Sensors', Math.round(q.sens) + ' m']]), ...(sq && o.size ? [['Size', o.size]] : []), ['Carries', [...new Set(Object.values(stock(id).items).flat().map(x => ITEMS[x.id]).filter(x => x.weapon).map(x => x.name))].join(', ') || 'Nothing'], ...(o.npc ? [] : [['Price', o.price ? cr(o.price) : 'Standard issue']])];
+    const q = calc(o, stock(id)), sq = o.unit === 'men'; return [['Class', o.unit ? { men: o.ten ? 'Without a body' : o.drone ? 'Drone' : 'Squad', tank: 'Tank', skim: 'Hovercraft', fort: 'Emplacement', sail: o.sail && 'Ship' }[o.unit] || 'Emplacement' : CLS[o.cls].name], ['Weight', o.tons + ' tons'], ['Top speed', Math.round(o.spd)], ...(o.unit ? [] : [['Armour', q.armour], ['Damage a second', r(q.dps)], ['Sensors', Math.round(q.sens) + ' m']]), ...(sq && o.size ? [['Size', o.size]] : []), ['Carries', [...new Set(Object.values(stock(id).items).flat().map(x => ITEMS[x.id]).filter(x => x.weapon).map(x => x.name))].join(', ') || 'Nothing'], ...(o.npc ? [] : [['Price', o.price ? cr(o.price) : 'Standard issue']])];
   }
   if (t === 'item') return [...(o.type ? [['Type', TYPES[o.type]]] : []), ...(o.t ? [['Weight', o.t + (o.t === 1 ? ' ton' : ' tons')]] : []), ...(o.s ? [['Slots', o.s]] : []), ...(o.weapon ? [['Damage', o.dmg + (o.n > 1 ? ' x ' + o.n : '')], ['Reload', o.cd + ' s'], ['Damage a second', r(o.dmg * o.n / o.cd)], ['Heat', o.heat], ['Range', o.rng + ' m']] : []), ...(o.cost ? [['Price', cr(o.cost)]] : [])];
   if (t === 'biome') return [['Cooling', Math.round(o.cool * 100) + '%'], ['Sensors', Math.round((o.sens || 1) * 100) + '%'], ['Likely weather', o.wx.split(' ').map(w => WEATHER[w].name).join(', ')]];

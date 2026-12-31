@@ -5,17 +5,19 @@ const SOUNDS = [
   ['arc', 'Electric arc', 'Lightning weapons, stuns, sparks, hacking', .5, .6], ['flame', 'Flamethrower', 'Repeats quickly while a flamer burns', .4, .25], ['miss', 'Missile launch', 'Each missile or rocket leaving its rack', 1.2, .6], ['melee', 'Melee blow', 'Claws, blades, rams, bites', .8, .85], ['hit', 'Hit on armour', 'Each shot that strikes a mech', .4, .5], ['boom', 'Explosion', 'Shells, missiles, wrecks, barrels; lower for bigger ones', 2.5, 1], ['crash', 'Collapse', 'Buildings and walls falling, parts torn off', 2, .9],
   ['down', 'Mech destroyed', 'A mech dies', 2.5, 1], ['warn', 'Warning', 'Heat, ammunition and damage alarms', .6, .35], ['lock', 'Target lock', 'A target is locked', .2, .2], ['loot', 'Salvage', 'A part is picked up', .6, .3], ['ui', 'Button press', 'Menus', .1, .22], ['ok', 'Confirmed', 'Buying, selling, saving', .4, .3], ['no', 'Refused', 'Something is not possible', .3, .3], ['win', 'Victory', 'The end of a won battle', 4, .5], ['lose', 'Defeat', 'The end of a lost battle', 4, .5],
   ['music-menu', 'Menu music', 'Loops in the menus', 120, 1], ['music-fight', 'Battle music', 'Loops during battles', 120, 1],
-  ['thunder', 'Thunder', 'Each lightning strike in a thunderstorm', 3, .9], ['roar', 'Xenoid roar', 'A xenoid attacks, now and then; lower for heavy ones', 2, .75], ['cry', 'Xenoid cry', 'A xenoid loses a limb or dies', 2, .8], ['radio', 'Radio static', 'Under each new radio message', .9, .16],
+  ['thunder', 'Thunder', 'Each lightning strike in a thunderstorm', 3, .9], ['roar', 'Xenoid roar', 'A xenoid attacks, now and then; lower for heavy ones', 2, .75], ['cry', 'Xenoid cry', 'A xenoid loses a limb or dies', 2, .8], ['babble', 'Tenant talk', 'A Tenant insults you on the radio', 2, .7], ['knock', 'Knocking', 'A Tenant moves into a wreck', 2, .8], ['lodge', 'Lights on', 'A wreck gets up with a Tenant in it', 2, .8], ['radio', 'Radio static', 'Under each new radio message', .9, .16],
   ['amb-rain', 'Rain', 'Loops in acid rain and thunderstorms', 30, 1], ['amb-wind', 'Wind', 'Loops in blizzards, gales and sandstorms', 30, .9], ['amb-factory', 'Factory hum', 'Loops in the city and the necropolis', 30, .5]];
 const LOOPS = /^(music|amb)-/, FLAT = 'warn lock loot ui ok no win lose radio'.split(' '); // FLAT: menu and radio sounds, always at one level and pitch
 // Which sound a file is for, from its name: gun.mp3, gun-2.wav, Gun (3).ogg
 const soundOf = n => { const s = n.toLowerCase().replace(/^.*[\\/]/, '').replace(/\.\w+$/, '').replace(/[\s_-]*\(?\d*\)?$/, '').replace(/[\s_]+/g, '-'); return SOUNDS.find(q => q[0] === s || q[1].toLowerCase().replace(/ /g, '-') === s)?.[0]; };
 const Snd = (() => {
-  let ac, sfx, mus, big, ec, nz, timer, live = 0, mode = '', step = 0, next = 0; const vol = { sfx: .7, mus: .5 };
+  let ac, out, tape_, sfx, mus, big, ec, nz, timer, live = 0, mode = '', step = 0, next = 0; const vol = { sfx: .7, mus: .5 };
+  // Everything that is heard, for a clip.
+  const tap = () => { if (!ac) return null; if (!tape_) { tape_ = ac.createMediaStreamDestination(); out.connect(tape_); } return tape_.stream; };
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => { }); return; }
     try {
-      ac = new (window.AudioContext || window.webkitAudioContext)(); const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 8; cp.release.value = .18; cp.connect(ac.destination);
+      ac = new (window.AudioContext || window.webkitAudioContext)(); const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 8; cp.release.value = .18; cp.connect(ac.destination); out = cp;
       sfx = ac.createGain(); mus = ac.createGain(); sfx.connect(cp); mus.connect(cp); set();
       nz = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       // Battle sounds go through 'big': an overdriven stage, so low notes also carry on small speakers, and a dark echo off the ruins. Menu sounds stay dry.
@@ -49,7 +51,7 @@ const Snd = (() => {
     boom: (t, v, p) => { noise(t, .5 * v, .04, 4200, 1500); noise(t, 1 * v, .6 * p, 1200, 48); thump(t, 1 * v, .6 * p, 105, 23); noise(t + .06, .45 * v, 1.3 * p, 230, 38); if (p > .6) bits(t + .15, .16 * v, .6 * p, 5); },
     crash: (t, v) => { noise(t, .7 * v, .6, 1500, 90); thump(t, .8 * v, .4, 90, 26); noise(t + .14, .5 * v, .7, 600, 60); ring(t + .02, .12 * v, .6, 97); bits(t + .1, .22 * v, .6, 6); },
     step: (t, v, p) => { thump(t, .6 * v, .17 * p, 98 / p, 27); noise(t, .24 * v, .1 * p, 620, 90); ring(t + .01, .035 * v, .16, 260 / p); if (p > 1) noise(t + .1, .035 * v, .12, 3200, 1800, 'bandpass'); }, ui: t => dry(t, .12, .05, 440, 330), ok: t => { dry(t, .13, .08, 330, 330); dry(t + .07, .13, .14, 495, 495); }, no: t => dry(t, .15, .16, 130, 90), warn: t => { dry(t, .16, .1, 620, 620); dry(t + .14, .16, .1, 620, 620); },
-    thunder: (t, v) => { FX.arc(t, v); FX.boom(t, v * .7, .5); }, roar: (t, v, p) => { tone(t, .3 * v, .9, 150 / p, 55 / p, 'sawtooth', big, .08); noise(t, .3 * v, .9, 900, 200, 'bandpass'); }, cry: (t, v) => { tone(t, .25 * v, 1, 620, 170, 'sawtooth', big, .04); noise(t, .2 * v, .8, 2600, 700, 'bandpass'); }, radio: t => noise(t, .2, .35, 1500, 1300, 'bandpass', sfx),
+    thunder: (t, v) => { FX.arc(t, v); FX.boom(t, v * .7, .5); }, roar: (t, v, p) => { tone(t, .3 * v, .9, 150 / p, 55 / p, 'sawtooth', big, .08); noise(t, .3 * v, .9, 900, 200, 'bandpass'); }, cry: (t, v) => { tone(t, .25 * v, 1, 620, 170, 'sawtooth', big, .04); noise(t, .2 * v, .8, 2600, 700, 'bandpass'); }, babble: t => { for (let i = 0; i < 9; i++) { const f = 160 + Math.random() * 420; tone(t + i * .075, .07, .07, f, f * (.6 + Math.random() * .9), i % 3 ? 'square' : 'sawtooth', sfx); } noise(t, .07, .7, 1700, 900, 'bandpass', sfx); }, knock: (t, v, p) => [0, .17, .34].forEach(d => { thump(t + d, .6 * v, .12, 210 * p, 90 * p); noise(t + d, .16 * v, .06, 1500, 500, 'bandpass'); }), lodge: (t, v, p) => { tone(t, .16 * v, 1.2, 70 * p, 210 * p, 'sawtooth', big, .3); tone(t + .7, .1 * v, .5, 420 * p, 420 * p, 'sine', big, .05); }, radio: t => noise(t, .2, .35, 1500, 1300, 'bandpass', sfx),
     lock: t => dry(t, .09, .06, 1250, 1250), loot: t => [392, 523, 659].forEach((f, i) => dry(t + i * .07, .13, .12, f, f)), down: (t, v) => { tone(t, .3 * v, 1.1, 260, 32, 'sawtooth'); tone(t, .2 * v, 1.1, 174, 27, 'square'); thump(t + .85, .9 * v, .6, 85, 24); noise(t + .85, .5 * v, .9, 700, 50); }, win: t => [220, 277, 330, 440].forEach((f, i) => dry(t + i * .16, .16, .5, f, f)), lose: t => [220, 208, 165, 110].forEach((f, i) => dry(t + i * .24, .16, .6, f, f)),
   };
   function play(n, v = 1, p = 1, plain) { if (!ac || v < .03) return; const t = ac.currentTime, gap = n === 'hit' || n === 'step' ? .05 : .025; if (t - (last[n] || 0) < gap) return; last[n] = t; if (buf[n]?.length && !plain) return sample(n, t, v, p); FX[n]?.(t, v, p * (.93 + Math.random() * .14)); /* never twice the same */ }
@@ -103,5 +105,5 @@ const Snd = (() => {
       step++; next += dt;
     }
   }
-  return { mood: v => { if (v !== undefined) moodTo = v; return moodTo; }, init, set, play, vol, pack, put, raw, buf, beds, amb: l => { want = l; }, music: m => { if (m !== mode) { mode = m; step = 0; } }, stop: () => ac?.suspend().catch(() => { }) };
+  return { mood: v => { if (v !== undefined) moodTo = v; return moodTo; }, init, tap, set, play, vol, pack, put, raw, buf, beds, amb: l => { want = l; }, music: m => { if (m !== mode) { mode = m; step = 0; } }, stop: () => ac?.suspend().catch(() => { }) };
 })();

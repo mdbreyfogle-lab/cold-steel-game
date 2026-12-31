@@ -2,6 +2,22 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.57.0, The Light Is On (2026-12-31)
+
+- A third race: the Tenants. They have no bodies. They move into wrecks, yours included, put the light on and get up
+- Four of them for your skirmish roster and the sandbox: Callers, small lights that look for an empty wreck; the Lodger, a wreck that has got up; the Quilt, sewn from three machines, which fetches a new arm when you shoot one off; and the Landlord, a house on legs that pulls wrecks to your feet on threads of light
+- Strip a wreck, burn it or break it before its windows are lit. Shoot or walk through a thread to cut it
+- They leave your other battles alone: campaigns, modes, Conquest and online play are as they were
+- They have no manners. They insult you on the radio in a script of their own, and Quill's decoder translates some of it. One symbol always stands for one letter, if you want to learn to read it
+- Library entries, sounds and replays for all four
+
+## 1.56.0, Seen Again (2026-12-31)
+
+- Replays: watch your last battle again, from above, from the ground or from behind any mech in it, in the flat view or in 3D. Slow it down, speed it up, wind back and forth
+- Record a clip of up to a minute, with sound, and save or share it. Pictures work there too, with all frames and looks
+- Up to ten replays can be kept on this device. They are under Archive, and after a battle there is a button for it
+- It works for skirmishes, Conquest, Boss Hunts and maps of the Workshop
+
 ## 1.55.0, Fire and Faces (2026-12-31)
 
 - Rich picture in the flat view: light falls on every mech, metal edges catch it, and each walking mech casts a shadow in its own shape

@@ -384,8 +384,9 @@ function meshUnit(ch, mts, pal, st, D, gone) {
   if (ch.war) return meshWar(ch, mts, pal, st, D); if (ch.unit === 'sail') return meshSail(ch, mts, pal, st, D);
   const L = ch.look, k = CLS[ch.cls].guns, { w, l, h, hip } = L, c = Math.cos(st.leg), s = Math.sin(st.leg), ph = st.phase || 0;
   if (L.bot) {
-    const spot = L.bot[0] === 'd' && ch.drone ? [[0, 0]] : L.bot === 'breaker' ? [[1, -8], [-1, 8]] : L.bot === 'mender' ? [[5, 0], [-4, -7], [-4, 7]] : L.bot === 'burr' ? SQUAD.slice(0, 5) : L.bot === 'lancer' ? [[6, -4], [2, 8], [-6, -9], [-8, 4]] : SQUAD;
+    const spot = L.bot[0] === 'd' && ch.drone || L.bot === 'caller' ? [[0, 0]] : L.bot === 'breaker' ? [[1, -8], [-1, 8]] : L.bot === 'mender' ? [[5, 0], [-4, -7], [-4, 7]] : L.bot === 'burr' ? SQUAD.slice(0, 5) : L.bot === 'lancer' ? [[6, -4], [2, 8], [-6, -9], [-8, 4]] : SQUAD;
     for (let i = 0; i < (st.n ?? spot.length); i++) { const [a, b] = spot[i], sw = Math.sin(ph + i * 1.7) * (st.stride || 0) * 1.6; G.at(st.torso, a * c - b * s, a * s + b * c, 0);
+      if (L.bot === 'caller') { meshCaller(ph, st.wind || 0); continue; }
       if (ch.drone) { // each kind hovers on two rotor pods and carries its tool underneath
         const z = 16 + Math.sin(st.wind || 0), T = L.bot, m = T === 'dweld' ? MAT.bone : T === 'dflame' ? pal.b : pal.a, a = (st.wind || 0) * 3; G.tube([0, 0, z - 2], [0, 0, z + 2], 4.6, 3.4, lit(m), 9); G.limb([3.6, 0, z], [5.2, 0, z], 2.4, 2, T === 'dweld' ? MAT.gGreen : T === 'dshield' ? MAT.gWhite : MAT.gRed);
         for (const q of [-1, 1]) { G.limb([-1, q * 3, z], [-1.5, q * 7.5, z + 1], 1.6, 1.6, MAT.metal); G.tube([-1.5, q * 8.5, z], [-1.5, q * 8.5, z + 1.6], 3.4, 3.4, MAT.metal, 9); G.limb([-1.5 - Math.cos(a) * 3.8, q * 8.5 - Math.sin(a) * 3.8, z + 2.2], [-1.5 + Math.cos(a) * 3.8, q * 8.5 + Math.sin(a) * 3.8, z + 2.2], 1, .6, MAT.bone); }
@@ -487,14 +488,14 @@ function meshMech(ch, mts, pal, st) {
   for (const sd of [-1, 1]) {
     const cp = sd < 0 ? 'LA' : 'RA'; if (gone(cp)) continue;
     G.at(st.torso + (sd < 0 ? st.armL || 0 : st.armR || 0), -s * sd * ap.y, c * sd * ap.y, tz); D(cp);
-    const aw = w * .15; if (LM) { hullArm(LM[0], sd, { w, l, h, k, z: ap.z }, pal, () => mts.forEach((m, i) => { if (m.comp === cp) drawGun({ ...m, y: m.y + sd * aw * .4 }, pal, st.kick?.[i] || 0); })); continue; }
+    const aw = w * .15; if (LM) { hullArm(sd > 0 && LM[3] || LM[0], sd, { w, l, h, k, z: ap.z }, sd > 0 && LM[3] ? { ...pal, a: pal.b, b: pal.a } : pal, () => mts.forEach((m, i) => { if (m.comp === cp) drawGun({ ...m, y: m.y + sd * aw * .4 }, pal, st.kick?.[i] || 0); })); continue; }
     G.limb([0, sd * aw * .3, ap.z], [-l * .08, sd * aw * .5, h * .2], aw, aw * 1.1, MAT.dark, 't'); G.box(l * .14, sd * aw * .4, h * .02, l * .52, aw * 1.5, h * .36, pal.a, 'p', .9, .85);
     mts.forEach((m, i) => { if (m.comp === cp) drawGun({ ...m, y: m.y + sd * aw * .4 }, pal, st.kick?.[i] || 0); });
     const ps = w * .26; if (L.rag && sd > 0) { G.box(0, ps * .1, ap.z - h * .1, l * .5, ps * .8, h * .22, MAT.rust, 't'); G.box(-l * .1, ps * .5, ap.z - h * .7, l * .5, 1.2, h * .7, MAT.cloth, 't'); continue; }
     G.box(0, sd * ps * .16, ap.z - h * .16, l * .72, ps, h * .5, pal.a, 'r', .62, .55); G.box(0, sd * ps * .18, ap.z - h * .24, l * .78, ps * 1.1, h * .12, pal.b);
     if (X.includes('spikes')) for (const j of [-.18, .12]) G.tube([l * j, sd * ps * .2, ap.z + h * .28], [l * j, sd * ps * .5, ap.z + h * .72], 1.2 * k, .1, MAT.bone, 5);
   }
-  G.dmg(0); if (st.tk) drawTrinkets(ch, st.tk, pal, st, gone, tz);
+  G.dmg(0); if (st.ten || L.ten) tenLights(L, k, st.ten || L.ten, gone, tz, st.torso); if (st.tk) drawTrinkets(ch, st.tk, pal, st, gone, tz);
 }
 // Sprite size: wide enough for the hull, tall enough for its spines and for anything flown from the back.
 const spriteBox = (ch, tk) => { if (ch.look.box) return ch.look.box; const { w, l, h, hip } = ch.look, k = CLS[WC(ch)].guns, up = tk?.back ? (hip + h + 25 * k) * .72 + l * .54 + 15 * k + 4 : (hip + h * 1.3) * .72 + l * .65 + 4, s = Math.ceil(Math.max(w * 2.3 + 34, l * 2.2 + hip + 30, up / .62)); const q = s + (ch.look.body === 'bird' ? 60 : ch.siege ? 24 : ch.war === 'leg' ? 56 : ch.war ? 40 : 0); return q + (q & 1); };

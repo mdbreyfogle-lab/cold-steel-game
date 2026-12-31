@@ -18,17 +18,17 @@ const Photo = (() => {
   const drop = () => { keys.clear(); pts.clear(); };
 
   function open(b, host) {
-    if (on() || b.net || b.done) return false; B = b; H = host; prev = document.activeElement; const m = B.me; was = { cam: { ...B.cam }, vx: B.vx, vy: B.vy, yaw: B.yaw, pit: B.pit, fp: B.fp, one: B.one, tail: B.tail, level: B.level, spec: B.spec, zoom: B.zoom, mag: B.mag, eyeZ: B.eyeZ, shake: B.shake, m: [m, m.leg, m.torso, m.arm, m.phase, m.stride, m.crouch] };
-    B.pic = Photo; B.shake = 0; B.tail = false; pose = can(m) ? { leg: 0, torso: 0, arm: 0, step: 0 } : null;
-    mount(`<div class="catch"></div><div class="frame"><canvas></canvas></div><div class="win panel"><div class="row"><button class="go" id="phTake">Take picture</button><button id="phHide" aria-expanded="true">Hide</button><button id="phDone">Done</button></div><div class="set">${B.v3 ? cs('phCam', 'Camera', { up: ['From above'], low: ['On the ground'] }, 'up') : ''}${cs('phFrame', 'Frame', FRAMES, set.frame)}${cs('phLook', 'Look', LOOKS, set.look)}<label>Dark edges<input id="phEdge" type="checkbox" ${set.edge ? 'checked' : ''}></label><label>Caption<input id="phCap" type="checkbox" ${set.cap ? 'checked' : ''}></label>${sl('phLight', 'Brighter', 0, 60, 5, set.light)}${B.v3 ? sl('phTurn', 'Turn camera', -180, 180, 2, 0) : ''}${sl('phZoom', 'Closer', 0, 100, 1, 50)}${B.v3 ? sl('phHigh', 'Camera height', 0, 100, 1, 40) : ''}${pose ? `<h3>Your machine</h3>${sl('phLeg', 'Turn', -180, 180, 5, 0)}${sl('phTorso', 'Look round', -120, 120, 5, 0)}${sl('phArm', 'Arms', -30, 30, 5, 0)}${sl('phStep', 'Stride', 0, 8, 1, 0)}` : ''}<p class="dim">${hint()}</p></div></div><div class="shotbox" hidden></div>`);
-    $('#phTake').onclick = take; $('#phDone').onclick = close; $('#phHide').onclick = () => fold(wide); fold(innerWidth <= 700);
-    $('#phCam')?.addEventListener('change', e => low(e.target.value === 'low')); $('#phFrame').onchange = e => { set.frame = e.target.value; W0 = ''; }; $('#phLook').onchange = e => { set.look = e.target.value; W0 = ''; }; $('#phEdge').onchange = e => { set.edge = e.target.checked; W0 = ''; }; $('#phCap').onchange = e => { set.cap = e.target.checked; W0 = ''; };
+    if (on() || b.net && !host.film || b.done) return false; B = b; H = host; prev = document.activeElement; const m = B.me; was = { cam: { ...B.cam }, vx: B.vx, vy: B.vy, yaw: B.yaw, pit: B.pit, fp: B.fp, one: B.one, tail: B.tail, level: B.level, spec: B.spec, zoom: B.zoom, mag: B.mag, eyeZ: B.eyeZ, shake: B.shake, m: [m, m.leg, m.torso, m.arm, m.phase, m.stride, m.crouch] };
+    B.pic = Photo; B.shake = 0; B.tail = false; const film = H.film; pose = !film && can(m) ? { leg: 0, torso: 0, arm: 0, step: 0 } : null;
+    mount(`<div class="catch"></div><div class="frame"><canvas></canvas></div><div class="win panel"><div class="row"><button class="go" id="phTake">Take picture</button><button id="phHide" aria-expanded="true">Hide</button><button id="phDone">Done</button></div><div class="set">${film ? film.extra() : ''}${B.v3 ? cs('phCam', 'Camera', { up: ['From above'], low: ['On the ground'], ...film ? { back: ['Behind a mech'] } : {} }, 'up') : ''}${cs('phFrame', 'Frame', FRAMES, set.frame)}${cs('phLook', 'Look', LOOKS, set.look)}<label>Dark edges<input id="phEdge" type="checkbox" ${set.edge ? 'checked' : ''}></label><label>Caption<input id="phCap" type="checkbox" ${set.cap ? 'checked' : ''}></label>${sl('phLight', 'Brighter', 0, 60, 5, set.light)}${B.v3 ? sl('phTurn', 'Turn camera', -180, 180, 2, 0) : ''}${sl('phZoom', 'Closer', 0, 100, 1, 50)}${B.v3 ? sl('phHigh', 'Camera height', 0, 100, 1, 40) : ''}${pose ? `<h3>Your machine</h3>${sl('phLeg', 'Turn', -180, 180, 5, 0)}${sl('phTorso', 'Look round', -120, 120, 5, 0)}${sl('phArm', 'Arms', -30, 30, 5, 0)}${sl('phStep', 'Stride', 0, 8, 1, 0)}` : ''}<p class="dim">${hint()}</p></div></div>${film ? film.html() : ''}<div class="shotbox" hidden></div>`);
+    $('#phTake').onclick = take; $('#phDone').onclick = close; $('#phHide').onclick = () => fold(wide); fold(innerWidth <= 700 || !!film); el.classList.toggle('reeling', !!film); film?.bind();
+    $('#phCam')?.addEventListener('change', e => low(e.target.value)); $('#phFrame').onchange = e => { set.frame = e.target.value; W0 = ''; }; $('#phLook').onchange = e => { set.look = e.target.value; W0 = ''; }; $('#phEdge').onchange = e => { set.edge = e.target.checked; W0 = ''; }; $('#phCap').onchange = e => { set.cap = e.target.checked; W0 = ''; };
     const S = (id, f) => $(id)?.addEventListener('input', e => { f(+e.target.value); strike(); }); S('#phLight', v => { set.light = v; }); S('#phTurn', v => { B.yaw = v / D; }); S('#phZoom', v => zoomTo(v / 100)); S('#phHigh', v => { if (B.fp) high = 5 + v * v / 100 * 1.75; else B.pit = .56 + v / 100 * .87; });
     if (pose) { S('#phLeg', v => { pose.leg = v / D; }); S('#phTorso', v => { pose.torso = v / D; }); S('#phArm', v => { pose.arm = v / D; }); S('#phStep', v => { pose.step = v; }); }
     const c = $('.catch'); c.addEventListener('pointerdown', e => { e.preventDefault(); document.activeElement?.blur?.(); pts.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch (q) { } }); c.addEventListener('pointermove', drag); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, e => pts.delete(e.pointerId)); c.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0015)); }, { passive: false });
-    B.fp = false; B.one = false; B.mag = 1; if (was.fp) { B.pit = Battle.prototype.pit; B.zoom = 1; } B.pit = clamp(B.pit, .56, 1.43); B.zoom = clamp(B.zoom, .3, 2); H.view(B.zoom); if (was.fp || was.tail) { B.cam.x = m.x; B.cam.y = m.y; } W0 = ''; step(0); gauge(); $('#phTake').focus({ preventScroll: true }); return true;
+    B.fp = false; B.one = false; B.mag = 1; if (film) { B.pit = clamp(B.pit, .56, 1.43); $('#flPlay').focus({ preventScroll: true }); B.zoom = 1; H.view(1); W0 = ''; step(0); gauge(); return true; } if (was.fp) { B.pit = Battle.prototype.pit; B.zoom = 1; } B.pit = clamp(B.pit, .56, 1.43); B.zoom = clamp(B.zoom, .3, 2); H.view(B.zoom); if (was.fp || was.tail) { B.cam.x = m.x; B.cam.y = m.y; } W0 = ''; step(0); gauge(); $('#phTake').focus({ preventScroll: true }); return true;
   }
-  const hint = () => matchMedia('(pointer:coarse)').matches ? 'One finger moves the camera, on the ground it looks round. Two fingers move, zoom and turn.' : `Drag, or W A S D, to move. ${B.v3 ? 'Right button or Z and C to turn, Q and E for the height. ' : ''}Wheel to zoom, Enter to take the picture, H hides this box, Esc ends.`;
+  const hint = () => matchMedia('(pointer:coarse)').matches ? 'One finger moves the camera, on the ground it looks round. Two fingers move, zoom and turn.' : `Drag, or W A S D, to move. ${B.v3 ? 'Right button or Z and C to turn, Q and E for the height. ' : ''}Wheel to zoom, Enter to take the picture, H hides this box, Esc ends.${H.film ? ' Space plays and stops, comma and point jump five seconds.' : ''}`;
   function close() {
     if (!on()) return; const b = B, h = H; unmount(); if (!b) { prev?.focus?.({ preventScroll: true }); return; } const w = was, m = w.m[0]; for (const k of ['yaw', 'pit', 'fp', 'one', 'tail', 'level', 'spec', 'zoom', 'mag', 'eyeZ', 'shake', 'vx', 'vy']) b[k] = w[k]; b.cam.x = w.cam.x; b.cam.y = w.cam.y; [, m.leg, m.torso, m.arm, m.phase, m.stride, m.crouch] = w.m; b.pic = null; B = H = was = pose = null; h.view(b.zoom); b.vx = w.vx; b.vy = w.vy; h.back();
   }
@@ -38,7 +38,7 @@ const Photo = (() => {
   let high = 20;
   // On the ground: in front of the machine, a little to one side, wherever nothing stands between.
   function low(yes) {
-    if (!B.v3 || yes === !!B.fp) return; const m = B.me; if (yes) { const r = 62 + m.hgt * 1.25; let a = m.torso + .25, best = null; for (const d of [.25, -.25, .9, -.9, 1.6, -1.6, 2.4, -2.4, 3.1]) { const x = m.x + Math.cos(m.torso + d) * r, y = m.y + Math.sin(m.torso + d) * r; if (x > 24 && y > 24 && x < MAPW - 24 && y < MAPH - 24 && !B.propAt(x, y) && !B.los(m.x, m.y, x, y)) { best = m.torso + d; break; } } a = best ?? a; B.cam.x = m.x + Math.cos(a) * r; B.cam.y = m.y + Math.sin(a) * r; B.yaw = a + Math.PI + Math.PI / 2; high = 16; B.pit = -.12; B.mag = 1; B.zoom = 1; B.fp = true; H.view(1); }
+    if (yes === 'low') yes = true; else if (yes === 'up') yes = false; const film = H.film, back = yes === 'back'; if (film) film.F.at = null; if (film?.F.behind && !back) { film.behind(false); if (yes) { $('#phCam').value = 'low'; return; } } if (!B.v3 || !back && yes === !!B.fp) return; if (back) { B.fp = true; B.mag = B.zoom = 1; H.view(1); film.behind(true); $('#phCam').value = 'back'; step(0); return gauge(); } const m = film?.F.who || B.me; if (yes) { const r = 62 + m.hgt * 1.25; let a = m.torso + .25, best = null; for (const d of [.25, -.25, .9, -.9, 1.6, -1.6, 2.4, -2.4, 3.1]) { const x = m.x + Math.cos(m.torso + d) * r, y = m.y + Math.sin(m.torso + d) * r; if (x > 24 && y > 24 && x < MAPW - 24 && y < MAPH - 24 && !B.propAt(x, y) && !B.los(m.x, m.y, x, y)) { best = m.torso + d; break; } } a = best ?? a; B.cam.x = m.x + Math.cos(a) * r; B.cam.y = m.y + Math.sin(a) * r; B.yaw = a + Math.PI + Math.PI / 2; high = 16; B.pit = -.12; B.mag = 1; B.zoom = 1; B.fp = true; H.view(1); }
     else { B.fp = false; B.mag = 1; B.pit = Battle.prototype.pit; B.cam.x = m.x; B.cam.y = m.y; } $('#phCam').value = yes ? 'low' : 'up'; step(0); gauge();
   }
   // The sliders follow the hand.
@@ -55,13 +55,23 @@ const Photo = (() => {
   }
   // Called for every picture of the main loop while the battle stands still.
   function step(dt) {
-    if (!B) return; if (B.fp && !B.v3) { B.fp = false; B.pit = Battle.prototype.pit; } if (!shown()) {
+    if (!B) return; if (H.film && !shown()) H.film.step(dt); if (B.fp && !B.v3) { B.fp = false; B.pit = Battle.prototype.pit; } if (!shown()) {
       const k = c => keys.has(c) ? 1 : 0, P = Pad.v, L = P?.lx || 0, M = P?.ly || 0, x = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft') + L, y = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp') + M, v = (B.fp ? 90 : 300 * B.zoom) * dt; if (x || y) pan(x * v, y * v); const a = k('KeyC') - k('KeyZ') + (P?.rx || 0), b = P?.ry || 0; if (a || b) look(a * 1.5 * dt / B.mag, b * dt / B.mag); const u = k('KeyE') - k('KeyQ'); if (u) { if (B.fp) high = clamp(high + u * 50 * dt, 5, 180); else look(0, u * dt); }
       const z = k('Minus') + k('NumpadSubtract') - k('Equal') - k('NumpadAdd') + (Pad.down.zl ? 1 : 0) - (Pad.down.zr ? 1 : 0); if (z) zoom(Math.exp(z * dt * 1.2)); if (a || b || u) gauge();
     }
     B.vx = B.cam.x - B.lw / 2; B.vy = B.cam.y - B.lh / 2; if (!B.v3) { B.vx = Math.round(B.vx); B.vy = Math.round(B.vy); } if (B.fp) B.eyeZ = B.land(B.cam.x, B.cam.y) + high;
     if (pose) { const m = B.me, o = was.m; m.leg = o[1] + pose.leg; m.torso = o[2] + pose.leg + pose.torso; m.arm = o[3] + pose.arm; if (pose.step) { m.stride = 1; m.phase = (pose.step - .5) / 8 * TAU; } else { m.stride = o[5]; m.phase = o[4]; } }
     const f = [innerWidth, innerHeight, set.frame, set.look, set.edge, set.cap, set.light].join(); if (f !== W0) { W0 = f; lay(); }
+  }
+
+  // For replays: another battle takes the place of this one under the same camera, the view changes between flat and 3D, how high the eye is, the finished clip.
+  function swap(b, use) { const o = B; for (const k of ['yaw', 'pit', 'fp', 'one', 'tail', 'level', 'spec', 'zoom', 'mag', 'eyeZ', 'shake']) b[k] = o[k]; b.cam = { ...o.cam }; b.pic = Photo; o.pic = null; B = b; use(b); H.view(b.zoom); b.vx = b.cam.x - b.lw / 2; b.vy = b.cam.y - b.lh / 2; W0 = ''; }
+  function turn(flip) { const b = B, h = H, w = $('#phHide').getAttribute('aria-expanded') === 'true'; unmount(); b.pic = null; b.fp = false; b.pit = Battle.prototype.pit; b.yaw = 0; B = H = was = pose = null; flip(); open(b, h); fold(!w); $('#fl3')?.focus({ preventScroll: true }); }
+  const rise = v => { high = v; };
+  function film(q) {
+    if (!B) return; const b = $('.shotbox'), n = 'cold-steel-' + new Date().toISOString().slice(0, 19).replace(/\D/g, '') + (q.type.includes('mp4') ? '.mp4' : '.webm'); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(q); const file = window.File && new File([q], n, { type: q.type.split(';')[0] }); let share = false; try { share = !!(file && navigator.canShare?.({ files: [file] })); } catch (e) { }
+    b.innerHTML = `<div class="win"><video src="${url}" controls loop playsinline></video><p class="dim">Your clip, ${(q.size / 1048576).toFixed(1)} MB.</p><div class="row"><button class="go" id="phSave">Save</button>${share ? '<button id="phShare">Share</button>' : ''}<button id="phBack">Back to the replay</button></div></div>`; b.hidden = false;
+    $('#phSave').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = n; a.click(); }; $('#phBack').onclick = unshow; if (share) $('#phShare').onclick = () => navigator.share({ files: [file] }).catch(() => { }); $('#phSave').focus({ preventScroll: true });
   }
 
   // ----- the frame on the screen -----
@@ -82,12 +92,18 @@ const Photo = (() => {
     const s = H.scale(), [X, Y, W, h] = rect().map(v => v / s), k = clamp(Math.floor(2560 / Math.max(W, h)), 1, 8), g = document.querySelector('#gl'), f = document.querySelector('#game'), c = mkCanvas(Math.round(W * k), Math.round(h * k)), x = c.getContext('2d'); step(0);
     if (B.v3) { const q = Math.min(k, 4096 / Math.max(B.lw, B.lh)); V3.size(Math.round(B.lw * q), Math.round(B.lh * q), f.style.width, f.style.height); }
     try { B.draw(f.getContext('2d')); x.imageSmoothingEnabled = false; if (B.v3) { const r = g.width / B.lw; x.drawImage(g, X * r, Y * r, W * r, h * r, 0, 0, c.width, c.height); } x.drawImage(f, X, Y, W, h, 0, 0, c.width, c.height); } finally { if (B.v3) H.view(B.zoom); }
+    return finish(c, x);
+  }
+  // Look, dark edges and caption, on a picture or on one frame of a clip.
+  function finish(c, x) {
     for (const [col, m, a] of layers()) { x.globalCompositeOperation = m; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); } x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
     if (set.edge) { x.save(); x.translate(c.width / 2, c.height / 2); x.scale(c.width / 2 * Math.SQRT2, c.height / 2 * Math.SQRT2); const e = x.createRadialGradient(0, 0, 0, 0, 0, 1); e.addColorStop(0, '#0d070800'); e.addColorStop(.5, '#0d070800'); e.addColorStop(1, '#0d0708cc'); x.fillStyle = e; x.fillRect(-1, -1, 2, 2); x.restore(); }
     if (set.cap) { const p = plate(H.words), r = rect(), q = capK(r[2], r[3]) * c.width / r[2]; x.drawImage(p, 6 * q, c.height - (p.height + 6) * q, p.width * q, p.height * q); } return c;
   }
+  // The picture on the screen as it is, cut to the frame.
+  function copy(c, x) { const s = H.scale(), [X, Y, W, h] = rect().map(v => v / s), g = document.querySelector('#gl'), f = document.querySelector('#game'); x.imageSmoothingEnabled = false; if (B.v3) { const r = g.width / B.lw; x.drawImage(g, X * r, Y * r, W * r, h * r, 0, 0, c.width, c.height); } x.drawImage(f, X, Y, W, h, 0, 0, c.width, c.height); finish(c, x); }
   const shown = () => !!el && !$('.shotbox').hidden;
-  function take() { if (shown()) return; keys.clear(); pts.clear(); let c; try { c = shoot(); } catch (e) { console.error(e); return; } Snd.init(); Snd.play('ok'); show(c); }
+  function take() { if (shown()) return; H.film?.stop(); keys.clear(); pts.clear(); let c; try { c = shoot(); } catch (e) { console.error(e); return; } Snd.init(); Snd.play('ok'); show(c); }
   function show(c) {
     const b = $('.shotbox'), n = 'cold-steel-' + new Date().toISOString().slice(0, 19).replace(/\D/g, '') + '.png'; c.toBlob(q => {
       if (!on() || !q || b !== $('.shotbox')) return; blob = q; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(q); const file = window.File && new File([q], n, { type: 'image/png' }); let share = false; try { share = !!(file && navigator.canShare?.({ files: [file] })); } catch (e) { }
@@ -103,9 +119,9 @@ const Photo = (() => {
   const back = () => shown() ? unshow() : close();
   function key(e) {
     const a = document.activeElement, own = el.contains(a) && a.matches('button,input,select'); e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code; if (c === 'Escape') { e.preventDefault(); if (!e.repeat) back(); return; } if (shown()) return;
-    if (c === 'KeyH' && !e.repeat) return fold(wide); if ((c === 'Enter' || c === 'Space') && !(own && a.matches('button,select,[type=checkbox]'))) { e.preventDefault(); if (!e.repeat) take(); return; }
+    if (c === 'KeyH' && !e.repeat) return fold(wide); if (H.film && !(own && c === 'Space' && a.matches('button,select,[type=checkbox]')) && H.film.key(c)) { e.preventDefault(); return; } if ((c === 'Enter' || c === 'Space') && !(own && a.matches('button,select,[type=checkbox]'))) { e.preventDefault(); if (!e.repeat) take(); return; }
     if (MOVE.test(c)) { if (own && c.startsWith('Arrow') && !a.matches('button')) return; e.preventDefault(); keys.add(c); }
   }
   function unkey(e) { keys.delete(e.code); e.stopImmediatePropagation(); }
-  return { FRAMES, LOOKS, set, open, close, back, step, still, shoot, rect, get on() { return on(); }, get el() { return el; }, get shown() { return on() && shown(); }, low };
+  return { FRAMES, LOOKS, set, open, close, back, step, swap, turn, rise, film, copy, drawn: () => H?.film?.drawn(), still, shoot, rect, get on() { return on(); }, get el() { return el; }, get shown() { return on() && shown(); }, low };
 })();

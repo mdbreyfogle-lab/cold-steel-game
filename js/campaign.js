@@ -318,7 +318,7 @@ Object.assign(Battle.prototype, {
   },
   // Whoever is speaking, in a box at the lower edge.
   radio(x, W, H) {
-    const M = this.cfg.mission, small = W < 250, c = this.comms[0]; if (!c) return; const w = small ? W - 8 : Math.min(210, W - 200), L = ['']; for (const q of c.s.split(' ')) { const t = L.at(-1) ? L.at(-1) + ' ' + q : q; if (textW(t) > w - 14) L.push(q); else L[L.length - 1] = t; }
+    const M = this.cfg.mission, small = W < 250, c0 = this.comms[0], c = c0 && TEN_WHO.test(c0.who) ? { ...c0, s: rune(c0.s) } : c0; if (!c) return; const w = small ? W - 8 : Math.min(210, W - 200), L = ['']; for (const q of c.s.split(' ')) { const t = L.at(-1) ? L.at(-1) + ' ' + q : q; if (textW(t) > w - 14) L.push(q); else L[L.length - 1] = t; }
     const h = 19 + L.length * 8, X = small ? 4 : (this.touch ? W / 2 - w / 2 : 78) | 0, Y = small ? 120 + (M?.record ? M.record.length * 9 + 3 : 0) : H - h - 4; this.panel(x, X, Y, w, h); const F = faceOf(c.who); if (F && !this.gone) drawFace(x, small ? X + w - 28 : X + 4, small ? Y + h + 1 : Y - 25, F.f, { ...F, talk: c.t < c.s.length * .05 && this.t * 7 & 1 }); text(x, c.who, X + 7, Y + 6, '#f0c876'); L.forEach((l, i) => text(x, l, X + 7, Y + 15 + i * 8));
   },
 });

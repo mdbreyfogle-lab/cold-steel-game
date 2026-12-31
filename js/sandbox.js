@@ -3,7 +3,7 @@ const BOX = { targets: ['whippet', 'gull', 'rifles', 'jackal', 'tatters', 'rocke
 // Everything with a chassis, grouped for menus.
 // Ships and war machines only work in fights made for them.
 const boxFits = id => !!CHASSIS[id] && !['sail', 'war'].includes(CHASSIS[id].unit);
-const boxGroups = () => { const A = Object.values(CHASSIS).filter(x => boxFits(x.id)), G = Object.keys(CLS).map(c => [CLS[c].name, A.filter(x => x.cls === c && !x.npc)]); G.push(['Vagrants', A.filter(x => x.npc && !x.unit)], ['Ground units', A.filter(x => x.unit && !x.look.bot)], ['Squads and drones', A.filter(x => x.look.bot)]); return G; };
+const boxGroups = () => { const A = Object.values(CHASSIS).filter(x => boxFits(x.id)), G = Object.keys(CLS).map(c => [CLS[c].name, A.filter(x => x.cls === c && !x.npc)]); G.push(['Tenants', A.filter(x => x.ten)], ['Vagrants', A.filter(x => x.npc && !x.unit && !x.ten)], ['Ground units', A.filter(x => x.unit && !x.look.bot)], ['Squads and drones', A.filter(x => x.look.bot && !x.ten)]); return G; };
 Object.assign(Battle.prototype, {
   boxSetup() { this.box = { t: 0, boomT: 0, deadT: 0, log: [], dps: 0 }; for (let i = 0; i < BOX.props; i++) this.boxProp(); for (let i = 0; i < BOX.live; i++) this.boxAdd(pick(BOX.targets), 'target'); },
   // A free spot r0 to r1 away from the player.
@@ -15,11 +15,11 @@ Object.assign(Battle.prototype, {
   // kind: 'target' wanders and never shoots, 'foe' fights you, 'ally' fights for you.
   boxAdd(id, kind) {
     if (this.mechs.filter(m => !m.dead).length > 24) { this.toast('The range is full'); return null; } const [x, y] = this.boxSpot(130, 330, 40) || [clamp(this.me.x + 160, 60, MAPW - 60), this.me.y], side = kind === 'ally' ? 0 : 1, d = kind === 'target' ? { ...DIFF.medium, dmg: 0, arm: 1 } : DIFF.medium;
-    this.clearAt(x, y, 26); const m = new Mech(CHASSIS[id], stock(id), side, x, y, side ? kind === 'target' ? RAG_PAL[1] : pick(ENEMY_PAL) : pick(ALLY_PAL), d); this.brain(m, d); m.met = true; if (kind === 'target') { m.target = m.ai.passive = true; m.gain = 0; m.alloy = 0; } this.mechs.push(m); this.burst(x, y, 12, '#c8e0ff', 60, 60, 8); return m;
+    this.clearAt(x, y, 26); const lodge = id === 'lodger'; if (lodge) id = tenHouse(Math.random()); const m = new Mech(CHASSIS[id], stock(id), side, x, y, side ? kind === 'target' ? RAG_PAL[1] : pick(ENEMY_PAL) : pick(ALLY_PAL), d); this.brain(m, d); m.met = true; if (kind === 'target') { m.target = m.ai.passive = true; m.gain = 0; m.alloy = 0; } if (lodge) m.ten = 1; this.mechs.push(m); if (isTen(m)) this.tenJoin(m); this.burst(x, y, 12, '#c8e0ff', 60, 60, 8); return m;
   },
   boxSwap(id, lo) {
     const o = this.me; for (const s of this.brood(o)) this.kill(s, null); for (const e of this.mechs) if (e.ctrl?.by === o) this.release(e); this.mechs = this.mechs.filter(m => m !== o && !(m.owner === o)); this.clearAt(o.x, o.y, 30);
-    const m = this.me = new Mech(CHASSIS[id], lo, 0, o.x, o.y, paintPal(lo.paint || 0), null); m.player = true; m.leg = m.torso = m.aimA = o.torso; this.tune(m); m.st.sens = Math.max(m.st.sens, 200); this.mechs.push(m); Object.assign(this.cfg, { me: id, lo }); this.mark = null; this.lockT = 0; this.box.log = []; this.burst(m.x, m.y, 20, '#c8e0ff', 80, 80, 14);
+    const m = this.me = new Mech(CHASSIS[id], lo, 0, o.x, o.y, paintPal(lo.paint || 0), null); m.player = true; m.leg = m.torso = m.aimA = o.torso; this.tune(m); m.st.sens = Math.max(m.st.sens, 200); this.mechs.push(m); if (m.ch.ten) this.tenJoin(m); Object.assign(this.cfg, { me: id, lo }); this.mark = null; this.lockT = 0; this.box.log = []; this.burst(m.x, m.y, 20, '#c8e0ff', 80, 80, 14);
   },
   boxClear() { this.mechs = this.mechs.filter(m => m === this.me || m.owner === this.me); this.wrecks = []; this.shots = []; this.box.t = 3; this.box.hold = true; },
   setWx(k) { const W = WEATHER[k] || WEATHER.clear, q = (W.sens || 1) / (this.wx.sens || 1); for (const m of this.mechs) m.st.sens *= q; this.bio.sens *= q; this.bio.cool *= (W.cool || 1) / (this.wx.cool || 1); this.wx = W; this.sky = []; },

@@ -72,8 +72,8 @@ const Past = (() => {
   function words(S, M) { if (!S.past.on || !M) return null; const L = { camp: MISSIONS, twenty: TWENTY, debt: DEBT, echo: ECHO, passenger: PASS, vesper: VESP, inquest: INQ, supper: SUPPER, light: LIGHT }, w = WORDS.find(q => L[q[0]][q[1]] === M && q[2](S)); return w ? { word: [w[3], w[4](S)] } : null; }
   // Puts the wreck down: a foot of the Cathedral, away from everybody and only where every class still gets past.
   function setup(B) {
-    const p = B.mem; if (p.wreck && !B.mode && (p.wreck === 'foundry' ? B.cfg.biome === 'foundry' : B.cfg.map === 'isle')) for (let i = 0; i < 60; i++) {
-      const x = 380 + Math.random() * (MAPW - 760), y = 260 + Math.random() * (MAPH - 520), P = PROPS.vfoot; if (B.mechs.some(m => Math.hypot(m.x - x, m.y - y) < 260) || B.convoy?.length && Math.abs(y - B.convoy[0].y) < 150 || [-90, 0, 90].some(a => [-45, 45].some(b => ['deep', 'lava'].includes(B.terr(x + a, y + b))))) continue;
+    const p = B.mem, luck = (i, k) => hash(i, B.seed % 9973, k); /* by the seed, so that a replay finds it again */ if (p.wreck && !B.mode && (p.wreck === 'foundry' ? B.cfg.biome === 'foundry' : B.cfg.map === 'isle')) for (let i = 0; i < 60; i++) {
+      const x = 380 + luck(i, 61) * (MAPW - 760), y = 260 + luck(i, 62) * (MAPH - 520), P = PROPS.vfoot; if (B.mechs.some(m => Math.hypot(m.x - x, m.y - y) < 260) || B.convoy?.length && Math.abs(y - B.convoy[0].y) < 150 || [-90, 0, 90].some(a => [-45, 45].some(b => ['deep', 'lava'].includes(B.terr(x + a, y + b))))) continue;
       const near = B.props.filter(q => Math.abs(q.x - x) < (q.w + P.w) / 2 && Math.abs(q.y - y) < (q.d + P.d) / 2); if (near.some(q => q.p.lay || q.gate || q.home || q.k === 'truck')) continue; for (const q of near) { B.idx(q, false); B.props.splice(B.props.indexOf(q), 1); }
       const o = { k: 'vfoot', p: P, x, y, w: P.w, d: P.d, hp: P.hp, v: 0, fire: 0, up: 0, keep: true, id: B.props.length + 9000 }; B.props.push(o); B.idx(o, true); if (B.linked()) { B.wreck_ = o; break; } B.idx(o, false); B.props.splice(B.props.indexOf(o), 1); B.linked();
     }

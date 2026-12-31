@@ -108,8 +108,8 @@ Object.assign(Battle.prototype, {
   },
   // ----- radio -----
   // k a line of CHAT, m who speaks, p how likely. One voice at a time, and quiet in between; the important ones (p = 1) may push in.
-  chat(k, m, p) { if (this.ord) return; const V = m?.rival && RIVALS[m.rival].say[k.replace(/A$/, '')]; if (V && k !== 'yield' && this.net !== 'guest' && this.once('rv' + k + m.n)) return this.say(m.name, pick(V)); if (this.net === 'guest' || this.comms.length > (p === 1 ? 1 : 0) || this.t < this.airT && p < 1 || Math.random() > p) return; const [who, L] = CHAT[k], a = L.filter(s => !this.lines.includes(s)), s = pick(a.length ? a : L); this.lines.push(s); this.airT = this.t + 9; this.say(who || (m.player ? 'You' : m.name), s); },
-  airwaves(dt) { const c = this.comms[0]; if (c && !c.t) Snd.play('radio'); if (c && (c.t += dt) > 1.6 + c.s.length * .045) this.comms.shift(); },
+  chat(k, m, p) { if (this.ord || m && isTen(m)) return; const V = m?.rival && RIVALS[m.rival].say[k.replace(/A$/, '')]; if (V && k !== 'yield' && this.net !== 'guest' && this.once('rv' + k + m.n)) return this.say(m.name, pick(V)); if (this.net === 'guest' || this.comms.length > (p === 1 ? 1 : 0) || this.t < this.airT && p < 1 || Math.random() > p) return; const [who, L] = CHAT[k], a = L.filter(s => !this.lines.includes(s)), s = pick(a.length ? a : L); this.lines.push(s); this.airT = this.t + 9; this.say(who || (m.player ? 'You' : m.name), s); },
+  airwaves(dt) { const c = this.comms[0]; if (c && !c.t) Snd.play(TEN_WHO.test(c.who) ? 'babble' : 'radio'); if (c && (c.t += dt) > 1.6 + c.s.length * .045) this.comms.shift(); },
   liveHud(x, W, H) { if (!this.over) this.radio(x, W, H); if (this.dark && !this.me.dead) { const m = this.me, y = (m.ch.menu ? H - 92 : H - 66) - (m.rig ? 8 : 0) - (m.sh ? 8 : 0) - (W < 250 ? 20 : 0); text(x, m.lit ? 'Lights on' : 'Lights off', 5, y, m.lit ? '#ffe9a8' : '#a09888'); } },
   // ----- online -----
   // What the guest needs besides the mechs, and how it is taken in there.
