@@ -16,22 +16,22 @@ const Gal = (() => {
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TW = 256, TH = 128, tex = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The surface of a world, wrapped round the ball: colour and what glows.
   function skin(b) {
-    if (tex[b]) return tex[b]; const L = LOOK[b] || LOOK.waste, road = b === 'road', R = road ? LOOK.waste : L, C = R.c.split(' ').map(rgb), sea = road ? rgb('#1f6478') : L.sea && rgb(L.sea[1]), col = new Uint8Array(TW * TH * 3), gl = new Uint8Array(TW * TH), s = b.length * 9 + b.charCodeAt(0);
+    if (tex[b]) return tex[b]; const L = LOOK[b] || LOOK.waste, road = b === 'road', R = road ? LOOK.waste : L, C = R.c.split(' ').map(rgb), sea = road ? rgb('#1f6478') : L.sea && rgb(L.sea[1]), col = new Uint8Array(TW * TH * 3), gl = new Uint8Array(TW * TH), hi = new Uint8Array(TW * TH), sea_ = new Uint8Array(TW * TH), cl = new Uint8Array(TW * TH), cloudy = road || !!(L.sea || L.cap), s = b.length * 9 + b.charCodeAt(0);
     for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
       const la = (y / TH - .5) * Math.PI, lo = x / TW * TAU, r = Math.cos(la), X = Math.cos(lo) * r * 2.2 + s, Y = Math.sin(la) * 2.2 + 9, Z = Math.sin(lo) * r * 2.2 + 9, a = n3(X, Y, Z), h = a * .55 + n3(X * 2.3, Y * 2.3, Z * 2.3) * .3 + n3(X * 5, Y * 5, Z * 5) * .15, d = n3(X * 9, Y * 9, Z * 9), i = y * TW + x;
       const lv = road ? clamp((x / TW - .425) * 3.4, -1, 1) : L.sea ? L.sea[0] : 0, wet = h < lv, ice = R.cap && Math.abs(la) > (R.cap > 1 ? 1 : 1.28) + (h - .5) * .7;
-      const v = clamp((h - Math.max(lv, .22)) / .5 * 4 + (d - .5) * .9, 0, 3.99) | 0, q = ice ? [232, 240, 248] : wet ? sea.map(k => k * (.75 + h * .6)) : C[v]; col.set(q, i * 3);
+      const v = clamp((h - Math.max(lv, .22)) / .5 * 4 + (d - .5) * .9, 0, 3.99) | 0, q = ice ? [232, 240, 248] : wet ? sea.map(k => k * (.6 + h * .9 + (lv - h < .035 ? .45 : 0))) : C[v]; const sh = ice || wet ? .94 + d * .12 : .84 + d * .34; col.set(q.map(k => Math.min(255, k * sh)), i * 3); hi[i] = wet ? lv * 255 : h * 255 | 0; sea_[i] = wet && !ice ? 1 : 0; if (cloudy) { const w = n3(X * 1.5 + 40, Y * 3.4 + n3(X * 2, Y * 2, Z * 2) * 1.6, Z * 1.5 + 40) * .66 + n3(X * 5, Y * 9, Z * 5) * .34; cl[i] = clamp((w - .54) * 900, 0, 200) | 0; }
       if (R.glow && !ice && !wet) { const g = R.glow[2] ? d > .58 && h > .5 - R.glow[1] && hash(x, y) > .45 : Math.abs(a - .5) < R.glow[1] * .16 + (d - .5) * .03; gl[i] = g ? 1 : 0; }
     }
-    return tex[b] = { col, gl, g: R.glow && rgb(R.glow[0]), night: R.glow?.[2], air: rgb(R.air), belt: R.belt };
+    return tex[b] = { col, gl, hi, sea: sea_, cl, g: R.glow && rgb(R.glow[0]), night: R.glow?.[2], air: rgb(R.air), belt: R.belt };
   }
   // One ball of radius r on its own canvas; dark: not reached yet. wide: only the upper part of a huge one, w by h.
   function ball(x, b, r, spin, dark, cx, cy, W, H) {
     const T = skin(b), im = x.createImageData(W, H), D = im.data, e = r + Math.max(1.5, Math.min(5, r * .05));
     for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
       const u = (X + .5 - cx) / r, v = (y + .5 - cy) / r, q = u * u + v * v, o = (y * W + X) * 4, by = BAY[(y & 3) * 4 + (X & 3)] / 16; if (q >= 1) { const g = Math.sqrt(q) * r; if (g < e && !dark && -u * .6 - v * .7 + .15 > by * (g - r) / (e - r)) { D.set(T.air, o); D[o + 3] = 120; } continue; }
-      const z = Math.sqrt(1 - q), li = -u * .55 - v * .5 + z * .62, tx = ((Math.atan2(u, z) / TAU + spin) % 1 + 1) % 1 * TW | 0, ty = Math.min(TH - 1, (Math.asin(v) / Math.PI + .5) * TH | 0), i = ty * TW + tx, s = [.16, .42, .72, 1, 1.16][clamp(li * 4.2 + by * .9, 0, 4) | 0] * (dark ? .28 : 1), rim = z < .3 && li > .1 && !dark ? .3 : 0, on = T.gl[i] && !dark && (!T.night || li < .42);
-      for (let k = 0; k < 3; k++) D[o + k] = on ? T.g[k] : Math.min(255, lerp(T.col[i * 3 + k] * s, T.air[k], rim)); D[o + 3] = 255;
+      const z = Math.sqrt(1 - q), li = -u * .55 - v * .5 + z * .62, tx = ((Math.atan2(u, z) / TAU + spin) % 1 + 1) % 1 * TW | 0, ty = Math.min(TH - 1, (Math.asin(v) / Math.PI + .5) * TH | 0), i = ty * TW + tx, bump = (T.hi[i] - T.hi[ty * TW + (tx + 1) % TW] + T.hi[i] - T.hi[Math.min(TH - 1, ty + 1) * TW + tx]) * -.022, lq = li + (li > -.1 ? clamp(bump, -.3, .3) : 0), cw = T.cl[ty * TW + (tx + (spin * 60 | 0)) % TW] / 255, gleam = T.sea[i] && !dark ? Math.max(0, 1 - Math.hypot(u + .42, v + .38) * 2.3) ** 2 * 150 : 0, s = [.1, .2, .34, .52, .72, .9, 1.04, 1.18, 1.32][clamp(lq * 8 + by * .9, 0, 8) | 0] * (dark ? .28 : 1), rim = z < .3 && li > .1 && !dark ? .3 : 0, on = T.gl[i] && !dark && (!T.night || li < .42);
+      for (let k = 0; k < 3; k++) D[o + k] = on && cw < .4 ? T.g[k] : Math.min(255, lerp(lerp(T.col[i * 3 + k] * s + gleam, (232 + k * 6) * s, cw), T.air[k], rim)); D[o + 3] = 255;
     }
     x.putImageData(im, 0, 0);
   }
@@ -44,10 +44,13 @@ const Gal = (() => {
     for (let i = 0; i < N; i++) { const h = hash(i, 1), r = h ** .8, arm = i % 2 * Math.PI, sp = (hash(i, 2) + hash(i, 3) + hash(i, 4) - 1.5) * (.9 - r * .35), a = arm + r * 5.4 + sp + .4, X = W / 2 + Math.cos(a) * r * R, Y = H / 2 + Math.sin(a) * r * R * sq, q = r < .35 ? A.map((v, k) => lerp(v, B[k], r / .35)) : B.map((v, k) => lerp(v, C[k], (r - .35) / .65)); add(X, Y, q, hash(i, 5) ** 3 * .6 * (1.15 - r) + .05); }
     for (let i = 0; i < N / 5; i++) { const r = hash(i, 11) * hash(i, 12) * .24, a = hash(i, 13) * TAU; add(W / 2 + Math.cos(a) * r * R, H / 2 + Math.sin(a) * r * R * sq * 1.25, A, .16); }
     for (let i = 0; i < W * H / 420; i++) add(hash(i, 21) * W, hash(i, 22) * H, [220, 225, 255], .25 + hash(i, 23) * .6);
+    // Lanes of dust along the arms and clouds of glowing gas.
+    for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const o = (y * W + X) * 4, dx = X - W / 2, dy = (y - H / 2) / sq, r = Math.hypot(dx, dy) / R; if (r > 1.05) continue; const a = Math.atan2(dy, dx), arm = Math.cos((a - r * 5.4 - .4) * 2), n = n3(X / 26, y / 15, 3) * .6 + n3(X / 9, y / 6, 8) * .4, by = BAY[(y & 3) * 4 + (X & 3)] / 16, k = clamp((.72 - Math.abs(arm - .25)) * 1.6, 0, 1) * clamp((n - .5) * 5, 0, 1) * clamp(r * 5 - .4, 0, 1); if (k > by * .9) { D[o] *= .42; D[o + 1] *= .4; D[o + 2] *= .5; } const g = clamp((n3(X / 34 + 9, y / 20, 21) - .6) * 4, 0, 1) * clamp(arm + .35, 0, 1) * (1 - r) * clamp(r * 6 - .6, 0, 1); if (g > .02) { const q = n3(X / 60, y / 40, 30) > .5 ? [150, 40, 78] : [36, 84, 150], f = g * (.7 + by * .5); for (let i = 0; i < 3; i++) D[o + i] = Math.min(255, D[o + i] + q[i] * f); } const e = Math.exp(-r * r * 60) * 130; D[o] = Math.min(255, D[o] + e); D[o + 1] = Math.min(255, D[o + 1] + e * .76); D[o + 2] = Math.min(255, D[o + 2] + e * .48); }
+    for (let i = 0; i < 26; i++) { const X = hash(i, 41) * W | 0, Y = hash(i, 42) * H | 0, q = i % 3 ? [230, 236, 255] : [255, 214, 160]; add(X, Y, q, 1); for (let k = 1; k < 3; k++) for (const [a, b] of [[k, 0], [-k, 0], [0, k], [0, -k]]) add(X + a, Y + b, q, .42 / k); }
     x.putImageData(im, 0, 0); return c;
   }
   // Open space inside a system, with a breath of its colour.
-  function space(W, H, hue, s) { const c = mkCanvas(W, H), x = c.getContext('2d'), im = x.createImageData(W, H), D = im.data, q = rgb(hue); for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const o = (y * W + X) * 4, g = Math.max(0, n3(X / 70 + s, y / 50, s) - .42) * .5 + BAY[(y & 3) * 4 + (X & 3)] * .0016, st = hash(X + s, y) > .9965 ? 90 + hash(y, X) * 150 : 0; for (let k = 0; k < 3; k++) D[o + k] = Math.min(255, [7, 7, 14][k] + q[k] * g * .6 + st); D[o + 3] = 255; } x.putImageData(im, 0, 0); return c; }
+  function space(W, H, hue, s) { const c = mkCanvas(W, H), x = c.getContext('2d'), im = x.createImageData(W, H), D = im.data, q = rgb(hue); for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const o = (y * W + X) * 4, w = n3(X / 70 + s, y / 50, s), g = Math.max(0, w - .4) * .72 * (.5 + n3(X / 17 + w * 3, y / 13, s + 4) * .7 + n3(X / 6, y / 5, s) * .3) + BAY[(y & 3) * 4 + (X & 3)] * .0016, st = hash(X + s, y) > .9965 ? 90 + hash(y, X) * 150 : 0; for (let k = 0; k < 3; k++) D[o + k] = Math.min(255, [7, 7, 14][k] + q[k] * g * .6 + st); D[o + 3] = 255; } x.putImageData(im, 0, 0); return c; }
 
   let L = [], open = '', z = 0, T = 0, bg = {}, geo = null, ship = null, seen = {}, last = 0, wide = null; const Q = s => document.querySelector(s), cam = () => L.find(c => c.v === open);
   // Worlds of a campaign in the order of the first visit, and where everything goes, in page pixels.

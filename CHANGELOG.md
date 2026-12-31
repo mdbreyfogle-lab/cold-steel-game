@@ -2,6 +2,15 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.55.0, Fire and Faces (2026-12-31)
+
+- Rich picture in the flat view: light falls on every mech, metal edges catch it, and each walking mech casts a shadow in its own shape
+- Explosions there are rolling fireballs that cool from white to dark red, with a shock ring, sparks and light on the ground. Fire and smoke got the same
+- The galaxy has dust lanes and glowing clouds of gas. Planets have mountains, seas that catch the sun, and weather
+- Faces are drawn twice as fine in the menus, with light, skin and strands of hair
+- Sandbox: the machines of Boss Hunts and their loose parts are off the list. They broke the battle there
+- Library: ships and lamps of Old Light say what they are
+
 ## 1.54.0, Paint and Iron (2026-12-31)
 
 - Every page of Battle, Garage and Archive is a place now: a map room, a hangar, a firing range, a wall of books. One of your crew stands in it and has something to say

@@ -114,7 +114,7 @@ const G = (() => {
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; face(r1 > .05 ? [a[i], a[j], b[j], b[i]] : [a[i], a[j], b[i]], C, mat, tex); }
     if (r1 > .3) face(b, C, cap || mat, 0); if (r0 > .3) face(a, C, mat, 0);
   }
-  function end(cv, outline = true) {
+  function end(cv, outline = true, glaze = null) {
     const c = cv && cv.width === WW && cv.height === HH ? cv : mkCanvas(WW, HH), x = c.getContext('2d'), k = WW + ',' + HH; if (!ims[k]) { const m = x.createImageData(WW, HH); ims[k] = [m, new Uint32Array(m.data.buffer)]; } const [im, o] = ims[k], ink = 0xff0d0708; o.fill(0);
     for (let y = Math.max(0, BY0 - 1), y1 = Math.min(HH - 1, BY1 + 1), x0 = Math.max(0, BX0 - 1), x1 = Math.min(WW - 1, BX1 + 1); y <= y1; y++) for (let X = x0; X <= x1; X++) {
       const i = y * WW + X, v = cb[i];
@@ -123,7 +123,7 @@ const G = (() => {
         if ((y && cb[i - WW] && zb[i - WW] - z > 4.5) || (X && cb[i - 1] && zb[i - 1] - z > 6) || (X < WW - 1 && cb[i + 1] && zb[i + 1] - z > 6)) o[i] = (0xff000000 | (v >> 1 & 0x7f7f7f)) >>> 0; else o[i] = v;
       } else if (outline && ((X && cb[i - 1]) || (X < WW - 1 && cb[i + 1]) || (y && cb[i - WW]) || (y < HH - 1 && cb[i + WW]))) o[i] = ink;
     }
-    x.putImageData(im, 0, 0); return c;
+    if (glaze) glaze(im.data, WW, HH); x.putImageData(im, 0, 0); return c;
   }
   return { cut: h => { CUT = h; }, begin, at, box, limb, tube, end, dmg: (d, s = 0) => { DMG = d; SEED = s; }, seed: s => SEED = s, rec: f => { REC = f; } };
 })();
@@ -498,7 +498,7 @@ function meshMech(ch, mts, pal, st) {
 }
 // Sprite size: wide enough for the hull, tall enough for its spines and for anything flown from the back.
 const spriteBox = (ch, tk) => { if (ch.look.box) return ch.look.box; const { w, l, h, hip } = ch.look, k = CLS[WC(ch)].guns, up = tk?.back ? (hip + h + 25 * k) * .72 + l * .54 + 15 * k + 4 : (hip + h * 1.3) * .72 + l * .65 + 4, s = Math.ceil(Math.max(w * 2.3 + 34, l * 2.2 + hip + 30, up / .62)); const q = s + (ch.look.body === 'bird' ? 60 : ch.siege ? 24 : ch.war === 'leg' ? 56 : ch.war ? 40 : 0); return q + (q & 1); };
-function mechSprite(cv, ch, mts, pal, st) { const s = spriteBox(ch, st.tk); G.begin(s, s, s / 2, s * .62); meshMech(ch, mts, pal, st); return G.end(cv); }
+function mechSprite(cv, ch, mts, pal, st) { const s = spriteBox(ch, st.tk); G.begin(s, s, s / 2, s * .62); meshMech(ch, mts, pal, st); return G.end(cv, true, st.lit && Decks.mech); }
 // Lower camera for the hangar and title: size in pixels, s scale.
 function mechPortrait(cv, ch, lo, pal, ang, size, s, st = {}) { if (lo.tk?.back && !st.oy) s = Math.min(s, size * .84 / ((ch.look.hip + ch.look.h + 26 * CLS[WC(ch)].guns) * .92 + (ch.look.l * .54 + 14 * CLS[WC(ch)].guns) * .42)); G.begin(size, size, size / 2, size * .86 + (st.oy || 0), { q: .42, k: .92, s }); meshMech(ch, mounts(ch, lo), pal, { leg: ang, torso: ang + (st.twist || 0), phase: .6, stride: .35, tk: lo.tk, ...st }); return G.end(cv); }
 

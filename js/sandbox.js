@@ -1,7 +1,9 @@
 // Cold Steel: sandbox. Pilot anything, shoot moving targets, blow things up. Nothing is earned or lost. cfg.box: { tough, free }.
 const BOX = { targets: ['whippet', 'gull', 'rifles', 'jackal', 'tatters', 'rockets', 'crutch'], boom: ['fuel', 'fuel', 'car', 'car', 'vent', 'derrick', 'crate', 'wall', 'works', 'cabin'], live: 4, props: 18 };
 // Everything with a chassis, grouped for menus.
-const boxGroups = () => { const A = Object.values(CHASSIS).filter(x => x.unit !== 'sail'), G = Object.keys(CLS).map(c => [CLS[c].name, A.filter(x => x.cls === c && !x.npc)]); G.push(['Vagrants', A.filter(x => x.npc && !x.unit)], ['Ground units', A.filter(x => x.unit && !x.look.bot)], ['Squads and drones', A.filter(x => x.look.bot)]); return G; };
+// Ships and war machines only work in fights made for them.
+const boxFits = id => !!CHASSIS[id] && !['sail', 'war'].includes(CHASSIS[id].unit);
+const boxGroups = () => { const A = Object.values(CHASSIS).filter(x => boxFits(x.id)), G = Object.keys(CLS).map(c => [CLS[c].name, A.filter(x => x.cls === c && !x.npc)]); G.push(['Vagrants', A.filter(x => x.npc && !x.unit)], ['Ground units', A.filter(x => x.unit && !x.look.bot)], ['Squads and drones', A.filter(x => x.look.bot)]); return G; };
 Object.assign(Battle.prototype, {
   boxSetup() { this.box = { t: 0, boomT: 0, deadT: 0, log: [], dps: 0 }; for (let i = 0; i < BOX.props; i++) this.boxProp(); for (let i = 0; i < BOX.live; i++) this.boxAdd(pick(BOX.targets), 'target'); },
   // A free spot r0 to r1 away from the player.
