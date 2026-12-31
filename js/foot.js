@@ -1,21 +1,21 @@
 // Cold Steel: on foot, and gadgets.
-// On foot: only in a skirmish of your own (footCan), so campaigns, Conquest, the modes and online play are untouched. When your mech dies and the cockpit is whole, or when you climb out (J), B.me becomes the pilot, a unit of one (ch.solo).
+// On foot: in a skirmish of your own, a mode or Conquest (footCan), so campaigns and online play are untouched. In a mode the lives (left, born, no, src = the mech you brought, hulk = the one you left) travel with the player: a pilot whose mech is gone waits for the next one, a stolen mech saves that life. When your mech dies and the cockpit is whole, or when you climb out (J), B.me becomes the pilot, a unit of one (ch.solo).
 // B.ride0 is the mech you came in: results, marks and losses follow that one. An empty machine is m.empty. Hold F (or stand still, on a phone) beside a machine to take it: an empty one, one that gave up, or a worn enemy (footWorn). m.stolen brings it home.
 // Gadgets: items with `gad`, one per mech, m.gad = {c, k, t seconds until ready, n left}; one button (G) for all. They work in every battle and online: jets (m.jetT, m.hop height), decoy (m.fake, owned by its maker), jammer (m.jamT), mines (B.mineL).
 U('pilot', 'Pilot', 'L', 1, 80, 'men', { CT: 14 }, { CT: ['smalls'] }, { w: 16, l: 14, h: 6, hip: 5, r: 7, solo: 1 }); Object.assign(CHASSIS.pilot, { solo: true, size: 3, bit: true });
 const GADS = { jets: { n: 'Jump', wait: 9 }, decoy: { n: 'Decoy', wait: 45, life: 7 }, jammer: { n: 'Jammer', wait: 38, life: 6 }, mines: { n: 'Mine', wait: 1.2, n0: 6 } }, HOPS = { L: 150, M: 130, H: 105, S: 85, A: 110 };
 const footWorn = e => { let a = 0, b = 0; for (const c of COMPS) { a += e.arn[c] + e.str[c]; b += e.arx[c] + e.stx[c]; } return a / b; };
 Object.assign(Battle.prototype, {
-  footCan() { return !!this.live && !this.net && !this.guest && !this.cfg.cq && !this.mode && !this.over; },
+  footCan() { return !!this.live && !this.net && !this.guest && !this.over; },
   // Out of the machine: thrown out as it dies, or by choice.
   footBail(own) {
     const m = this.me; if (m.ch.solo || m.dep || !this.footCan() || (own && m.dead)) { if (own && !m.ch.solo && !m.dead) this.toast(m.dep ? 'Pack up first' : 'Not in this battle', '#f0c876'); return false; } if (own && !(this.outT > this.t)) { this.outT = this.t + 2.5; this.toast('Once more to climb out', '#f0c876'); return true; }
     this.ride0 ||= m; let x = m.x, y = m.y, R = m.r + 12; for (let i = 0; i < 16; i++) { const a = m.torso + Math.PI + (i & 1 ? 1 : -1) * (i + 1 >> 1) * .4, X = clamp(m.x + Math.cos(a) * R, 20, MAPW - 20), Y = clamp(m.y + Math.sin(a) * R, 34, MAPH - 20); if (!this.propAt(X, Y) && !this.isDeep?.(X, Y) && this.terr(X, Y) !== 'lava') { x = X; y = Y; break; } }
-    const p = new Mech(CHASSIS.pilot, stock('pilot'), 0, x, y, m.pal, null); p.player = true; p.leg = p.torso = p.aimA = m.torso; p.safe = this.t + 1.5; p.name = 'Pilot'; m.player = false; m.trig = 0; for (const w of m.w) w.beam = 0; if (!m.dead) { m.empty = true; m.v = m.vx = m.vy = 0; m.tgt = null; m.lit = false; } this.mechs.push(p); this.footMe(p);
-    this.toast(own ? 'You are on foot' : 'You got out. Run', '#e8c36a'); this.toast(this.touch || this.pad ? 'Stand beside a worn or empty mech to take it' : 'Hold F beside a worn or empty mech to take it', '#f0c876'); return true;
+    const p = new Mech(CHASSIS.pilot, stock('pilot'), 0, x, y, m.pal, null); p.player = true; p.leg = p.torso = p.aimA = m.torso; p.safe = this.t + 1.5; p.name = 'Pilot'; if (this.mode) { if (this.mode.flag?.by === m) this.modeDrop(); Object.assign(p, { left: m.left, born: m.born, no: m.no, src: m.src || m, hulk: m }); m.left = 0; } m.player = false; m.trig = 0; for (const w of m.w) w.beam = 0; if (!m.dead) { m.empty = true; m.v = m.vx = m.vy = 0; m.tgt = null; m.lit = false; } this.mechs.push(p); this.footMe(p);
+    this.toast(own ? 'You are on foot' : p.left > 0 ? 'You got out. The next mech is coming' : 'You got out. Run', '#e8c36a'); this.toast(this.touch || this.pad ? 'Stand beside a worn or empty mech to take it' : 'Hold F beside a worn or empty mech to take it', '#f0c876'); return true;
   },
   // Out of the fight for good, but alive: the spectator camera takes over.
-  footHide() { const m = this.me; if (!m.ch.solo || m.dead || this.over) return; m.dead = true; this.mechs = this.mechs.filter(q => q !== m); this.boardE = null; this.toast('You keep your head down', '#a8f0c8'); },
+  footHide() { const m = this.me; if (!m.ch.solo || m.dead || this.over || m.left > 0) return; m.dead = true; this.mechs = this.mechs.filter(q => q !== m); this.boardE = null; this.toast('You keep your head down', '#a8f0c8'); },
   footMe(m) { this.me = m; this.tune(m); this.pickT = null; this.lockT = 0; this.sal = this.boardT = 0; this.boardE = null; this.senT = 0; if (this.pad) this.pad.hold = 0; },
   // Machines within reach: [mech, how long it takes, why not].
   footNext() {
@@ -25,11 +25,11 @@ Object.assign(Battle.prototype, {
   footTick(dt) {
     const m = this.me; if (!m.ch.solo || m.dead || this.over) return; const n = this.footNext(), hold = this.keys.KeyF || this.keys.KeyE || this.touch || this.pad; this.boardE = n; this.boardT ||= 0;
     if (n && !n[2] && hold) { const e = n[0]; this.boardT += dt / n[1]; if (!e.dead && !e.empty) { m.clings = e; e.ping = this.t + .5; const a = e.torso + Math.PI; m.x += (e.x + Math.cos(a) * e.r * .9 - m.x) * Math.min(1, dt * 12); m.y += (e.y + Math.sin(a) * e.r * .9 - m.y) * Math.min(1, dt * 12); m.hop = Math.min(1, this.boardT) * (e.ch.look.hip + e.ch.look.h * .6); if (Math.random() < dt * 10) this.burst(m.x, m.y, 2, '#f0c060', 50, 50, m.hop); } if (this.boardT >= 1) return this.footTake(e); } else { this.boardT = Math.max(0, this.boardT - dt * 2); m.clings = null; m.hop = 0; }
-    const out = m.x < 34 || m.y < 46 || m.x > MAPW - 34 || m.y > MAPH - 34; this.awayT = out ? (this.awayT || 0) + dt : 0; if (out && this.once_('away')) this.toast('Stay here to leave the battle alive', '#f0c876'); if (this.awayT > 2.2) { this.over = 'loss'; this.gotOut = true; this.toast('You got away', '#a8f0c8'); this.ui.phase('loss'); }
+    const out = !(this.mode && m.left > 0) && (m.x < 34 || m.y < 46 || m.x > MAPW - 34 || m.y > MAPH - 34); this.awayT = out ? (this.awayT || 0) + dt : 0; if (out && this.once_('away')) this.toast('Stay here to leave the battle alive', '#f0c876'); if (this.awayT > 2.2) { this.over = 'loss'; this.gotOut = true; this.toast('You got away', '#a8f0c8'); this.ui.phase('loss'); }
   },
   once_(k) { const o = this.footSaid ||= {}; return !o[k] && (o[k] = true); },
   footTake(e) {
-    const p = this.me; if (e.ctrl) this.release(e); if (e.dead) { this.wrecks = this.wrecks.filter(w => w.m !== e); e.dead = false; e.gaveUp = false; if (!this.mechs.includes(e)) this.mechs.push(e); } else if (!e.empty) { for (const s of this.brood(e)) this.kill(s, null); this.stat.kills++; if (e.ch.tons > (this.ride0?.ch.tons || 0)) this.stat.big++; this.folk?.push({ x: e.x + 14, y: e.y + 12, n: 1, n0: 1, a: 0, run: this.t, s: 9, cr: 0, crew: true }); this.toast('Out you go', '#e8c36a'); }
+    const p = this.me; if (e.ctrl) this.release(e); if (this.mode) this.modeTaken(p, e); if (e.dead) { this.wrecks = this.wrecks.filter(w => w.m !== e); e.dead = false; e.gaveUp = false; if (!this.mechs.includes(e)) this.mechs.push(e); } else if (!e.empty) { for (const s of this.brood(e)) this.kill(s, null); this.stat.kills++; if (e.ch.tons > (this.ride0?.ch.tons || 0)) this.stat.big++; this.folk?.push({ x: e.x + 14, y: e.y + 12, n: 1, n0: 1, a: 0, run: this.t, s: 9, cr: 0, crew: true }); this.toast('Out you go', '#e8c36a'); }
     this.mechs = this.mechs.filter(m => m !== p); if (e.side) e.stolen = true; e.side = 0; e.empty = false; e.ai = null; e.player = true; e.dm = 1; e.trk = 1; e.heat = e.down = 0; e.stun = 0; e.crouch = 0; e.ping = 0; e.safe = this.t + 1; e.aimA = e.torso; e.name = e.ch.name; this.footMe(e); this.toast('The ' + e.ch.name + ' is yours', '#a8f0c8'); Snd.play('ok'); this.burst(e.x, e.y, 14, '#f0c060', 80, 80, 20);
   },
   // ----- gadgets -----

@@ -124,6 +124,12 @@ const Conq = (() => {
     for (const c of C.cap.filter(c => c.at === i)) { C.cap.splice(C.cap.indexOf(c), 1); home(S, c); }
   }
   function home(S, c) { const C = S.conq, n = CHASSIS[c.id].name; if (S.mechs[c.id]) { for (const k of COMPS) for (const q of c.lo.items[k]) S.inv[q.id] = (S.inv[q.id] || 0) + 1; C.rep.push([`Your old ${n} is back. You have another one now, so its parts went to the store.`, 'y']); } else { S.mechs[c.id] = c.lo; C.hp[c.id] = 25; C.rep.push([`Your ${n} is back, with everything on it. It needs repairs.`, 'y']); } }
+  // A machine you walked home from a battle: your own from before, a new one (lo, cleaned), or only its parts.
+  function brought(S, m, cap, lo, parts) {
+    const C = S.conq, n = m.ch.name; if (cap) { if (C.cap.includes(cap)) { C.cap.splice(C.cap.indexOf(cap), 1); home(S, cap); } return; }
+    if (lo) { S.mechs[m.ch.id] = lo; C.hp[m.ch.id] = Math.max(15, Math.round(left(m))); C.rep.splice(1, 0, [`You walked their ${n} home. It is yours now, as worn as it is.`, 'y']); }
+    else { for (const k of parts) S.inv[k] = (S.inv[k] || 0) + 1; C.rep.splice(1, 0, [`You walked their ${n} home. You had no use for the frame, so ${parts.length ? 'its parts went to the store' : 'it was scrapped'}.`, 'y']); }
+  }
   // A mech of yours stays behind and serves whoever holds the place.
   function leave(S, id, i) { const C = S.conq, lo = S.mechs[id]; if (!lo) return; delete S.mechs[id]; delete C.hp[id]; C.cap.push({ id, lo, at: i }); C.lost++; if (C.cap.length > 12) C.cap.shift(); C.rep.push([`Your ${CHASSIS[id].name} was left at ${P[i].n}. ${C.own[i] === 'x' ? 'It lies there until you take the place.' : 'They will use it.'}`, 'bad']); }
   function harm(C, p, risk, weeks, by) { const T = TR(p); if (!T.luck && Math.random() < risk) { C.fell = [...(C.fell || []), [p.n, C.week, C.from]]; C.dead.push([p.n, C.week, C.from]); C.pil.splice(C.pil.indexOf(p), 1); C.rep.push([`${p.n} is dead.`, 'bad']); } else if (by && 'lt'.includes(by) && Math.random() < .25) { C.held.push({ n: p.n, xp: p.xp, wins: p.wins, by, at: P.findIndex(q => q.n === C.from) }); C.pil.splice(C.pil.indexOf(p), 1); C.rep.push([`${WHO[by]} took ${p.n} prisoner.`, 'bad']); } else { weeks += T.slow || 0; p.out = weeks; p.at = ''; C.rep.push([`${p.n} is hurt and out for ${weeks} weeks.`, 'bad']); } }
@@ -312,5 +318,5 @@ const Conq = (() => {
     W.forEach((q, k) => { const [X, Y] = at_(q), r = Math.round(q.r * (sm ? .36 : .5)), g = Gal.globe(P.find(p => p.w === k).bio, r, .1 * k + .15, false), s = 2; x.drawImage(g, Math.round(X - g.width * s / 2), Math.round(Y - g.height * s / 2), g.width * s, g.height * s); });
   }
   const pickW = k => { sel = clamp(k | 0, 0, W.length - 1); };
-  return { flags, wall: wall_, crew, left, nest, page, paint, pickW, KIND, W, P, N, GOAL, TEAM, LANE, WHO, COL, COST, price, power, odds, pct, at, reach, foes, might, guards, holds, party, chance, start, tidy, turn, fought, rest, act, alone, askCost, fight, clean, full, mine, sent, ring, free: free_, sulks, TRAIT, GIFT, fee, bond, lone, bill, champ, PAPERS, VOICE, CHAMP };
+  return { flags, wall: wall_, crew, left, nest, page, paint, pickW, KIND, W, P, N, GOAL, TEAM, LANE, WHO, COL, COST, price, power, odds, pct, at, reach, foes, might, guards, holds, party, chance, start, tidy, turn, fought, brought, rest, act, alone, askCost, fight, clean, full, mine, sent, ring, free: free_, sulks, TRAIT, GIFT, fee, bond, lone, bill, champ, PAPERS, VOICE, CHAMP };
 })();

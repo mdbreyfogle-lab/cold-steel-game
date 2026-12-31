@@ -2,6 +2,12 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.49.0, Out You Get (2026-12-31)
+
+- On foot in Galactic Conquest: when your mech dies and the cockpit is whole, you climb out and the battle for the place goes on. Take an empty or badly worn machine, win, and it stands in your Conquest garage, as worn as it is
+- If you leave your own mech standing and lose, it stays behind like any other lost mech
+- On foot in King of the Hill, Capture the Flag and Meltdown: run for a machine until your next mech lands. Taking one saves that life. A pilot can hold a hill and carry a flag
+
 ## 1.48.0, Your File (2026-12-30)
 
 - Major Ostry works for the other side and keeps a file on how you fight: from how far, how much you stand still, how much you trust in missiles. On Medium and above, some skirmishes follow a plan made against you, and you hear the order when it is given. Fight in another way, and the file is wrong
