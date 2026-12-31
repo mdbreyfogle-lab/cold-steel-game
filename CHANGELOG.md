@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.51.0, Two More to Hunt (2026-12-31)
+
+- Two new war machines under Boss Hunts, alone or online with a friend
+- The Old Mole digs under the battlefield, where nothing can hurt it, and hunts by the sound of your steps. Stand still, break its claws, shoot off its horn
+- The Scales swing two iron pans. Only the heavier pan can be hurt, so both have to be worn down together
+- The weekly hunt meets the new machines from 11 January on. The hunts before that stay as they were
+- The target panel calls a piece of a war machine a war machine, no longer a hovercraft
+
 ## 1.50.0, Rich (2026-12-31)
 
 - A Rich picture for the 3D view: Options, under 3D view. Sunlight with soft shadows, drifting clouds and their shadows, ground with relief, haze in the distance, and lights that glow

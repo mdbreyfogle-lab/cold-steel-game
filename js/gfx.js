@@ -492,7 +492,7 @@ function meshMech(ch, mts, pal, st) {
   G.dmg(0); if (st.tk) drawTrinkets(ch, st.tk, pal, st, gone, tz);
 }
 // Sprite size: wide enough for the hull, tall enough for its spines and for anything flown from the back.
-const spriteBox = (ch, tk) => { const { w, l, h, hip } = ch.look, k = CLS[WC(ch)].guns, up = tk?.back ? (hip + h + 25 * k) * .72 + l * .54 + 15 * k + 4 : (hip + h * 1.3) * .72 + l * .65 + 4, s = Math.ceil(Math.max(w * 2.3 + 34, l * 2.2 + hip + 30, up / .62)); const q = s + (ch.look.body === 'bird' ? 60 : ch.siege ? 24 : ch.war === 'leg' ? 56 : ch.war ? 40 : 0); return q + (q & 1); };
+const spriteBox = (ch, tk) => { if (ch.look.box) return ch.look.box; const { w, l, h, hip } = ch.look, k = CLS[WC(ch)].guns, up = tk?.back ? (hip + h + 25 * k) * .72 + l * .54 + 15 * k + 4 : (hip + h * 1.3) * .72 + l * .65 + 4, s = Math.ceil(Math.max(w * 2.3 + 34, l * 2.2 + hip + 30, up / .62)); const q = s + (ch.look.body === 'bird' ? 60 : ch.siege ? 24 : ch.war === 'leg' ? 56 : ch.war ? 40 : 0); return q + (q & 1); };
 function mechSprite(cv, ch, mts, pal, st) { const s = spriteBox(ch, st.tk); G.begin(s, s, s / 2, s * .62); meshMech(ch, mts, pal, st); return G.end(cv); }
 // Lower camera for the hangar and title: size in pixels, s scale.
 function mechPortrait(cv, ch, lo, pal, ang, size, s, st = {}) { if (lo.tk?.back && !st.oy) s = Math.min(s, size * .84 / ((ch.look.hip + ch.look.h + 26 * CLS[WC(ch)].guns) * .92 + (ch.look.l * .54 + 14 * CLS[WC(ch)].guns) * .42)); G.begin(size, size, size / 2, size * .86 + (st.oy || 0), { q: .42, k: .92, s }); meshMech(ch, mounts(ch, lo), pal, { leg: ang, torso: ang + (st.twist || 0), phase: .6, stride: .35, tk: lo.tk, ...st }); return G.end(cv); }
