@@ -2,6 +2,17 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.62.0, Two Beds and a Question (2027-01-01)
+
+- Sublet is complete: missions eight to ten, and three endings. Your save continues where it was
+- Separate Beds: your lodger moves out for an hour, into a wreck beside you, and copies every step you take, the other way round. Stray too far apart and you have twelve seconds in the dark
+- The Landlord Wants It Back: a whole street of walking houses pulls your rooms out on threads. Put a chimney across the thread, or shoot out the window
+- Notice: the field from the first minute, from the other side. This time you are told where they will shoot. Then you are asked a question, and the answer is yours
+- Ask Me Again on the campaign page takes you back to that question, so you can see how else it might have gone
+- For finishing it: a new bow for your ship, a keepsake for your cabin, and a few words on the radio elsewhere
+- The R button in missions names the key or controller button you have really set
+- On narrow phones the galaxy keeps all its markers on the screen
+
 ## 1.61.0, Housewarming (2027-01-01)
 
 - Sublet goes on: missions five to seven of ten. Your save continues where it was, and your lodger has its next question ready
