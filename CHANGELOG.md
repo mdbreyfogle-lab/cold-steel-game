@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.60.0, Sublet (2027-01-01)
+
+- A tenth campaign, Sublet: your mech is shot dead with you inside, and a Tenant moves in. The first four missions of ten are here, open from the start
+- You share the mech. It takes the legs and asks for more rooms, and you choose which. Its guns fire by themselves, a third faster, at whatever it finds ugly, and its rooms mend as you go. Say no and it sulks
+- It talks in its own script and nobody translates. Work out what a word means and the notebook keeps it
+- Lead legs that do not listen home from lamp to lamp, keep its guns off your own convoy, answer the door to a dozen others, and cross a minefield that only it can see
+- The Continue button remembers Old Light after the game was closed
+
 ## 1.59.0, Full House (2027-01-01)
 
 - Last Stand with Tenants: a switch on its page. Old machines lie about before every wave, and small lights come for them. Strip or burn the wrecks in time, or they get up and walk for the hearth. Records with them count on their own

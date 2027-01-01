@@ -69,7 +69,7 @@ const Past = (() => {
     ['vesper', 0, S => done(S, 'twenty') && S.twenty.boats, 'Raft pilot', S => `The year the animal came through, ${['', 'one boat', 'two boats', 'three boats'][S.twenty.boats] || 'some boats'} stayed afloat. It looked at us and went round.`], ['vesper', 3, S => done(S, 'echo'), 'Quill', () => 'You drive like somebody I saw at a river once. In the rain. Several times.'],
     ['inquest', 0, S => IS.fell(S), 'Quill', () => 'The Foundry would like a word as well, about its roof. I told it to stand in line.'], ['inquest', 1, S => IS.ansel(S), 'Ansel', () => 'I used to fit collars. Somebody stood still once and let me out. That is all I wanted to say.'],
   ];
-  function words(S, M) { if (!S.past.on || !M) return null; const L = { camp: MISSIONS, twenty: TWENTY, debt: DEBT, echo: ECHO, passenger: PASS, vesper: VESP, inquest: INQ, supper: SUPPER, light: LIGHT }, w = WORDS.find(q => L[q[0]][q[1]] === M && q[2](S)); return w ? { word: [w[3], w[4](S)] } : null; }
+  function words(S, M) { if (!S.past.on || !M) return null; const L = { camp: MISSIONS, twenty: TWENTY, debt: DEBT, echo: ECHO, passenger: PASS, vesper: VESP, inquest: INQ, supper: SUPPER, light: LIGHT, sublet: SUBLET }, w = WORDS.find(q => L[q[0]][q[1]] === M && q[2](S)); return w ? { word: [w[3], w[4](S)] } : null; }
   // Puts the wreck down: a foot of the Cathedral, away from everybody and only where every class still gets past.
   function setup(B) {
     const p = B.mem, luck = (i, k) => hash(i, B.seed % 9973, k); /* by the seed, so that a replay finds it again */ if (p.wreck && !B.mode && (p.wreck === 'foundry' ? B.cfg.biome === 'foundry' : B.cfg.map === 'isle')) for (let i = 0; i < 60; i++) {
