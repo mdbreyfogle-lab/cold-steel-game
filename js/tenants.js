@@ -2,7 +2,7 @@
 // Only where one of them is on the field (B.ten is set): skirmishes and the sandbox, never in missions, modes or online.
 // ch.ten the four kinds; m.ten a machine somebody has moved into; m.ins how many can still get out of it; w.on seconds since somebody moved into a wreck, it stands at TEN.up;
 // w.slag used up; w.hold what it takes to break it; w.thr the Landlord whose thread pulls it. The replay gets tenUp, tenArm, tenSlag and tenState (net.js).
-const TEN = { up: 4, burn: 3, brk: 45, wait: 14, hulks: 3, reach: 900 };
+const TEN = { up: 4, burn: 3, brk: 45, wait: 14, hulks: 3, reach: 900, air: 6, fly: 140, me: [.6, .75] };
 CHASSIS.lodger = C('lodger', 'Lodger', 'M', 50, 72, 0, {}, 'A wreck that has got up again. It uses whatever guns still work, and it is missing what you shot off.', { RA: 'BE', LA: 'EEX', RT: 'M', LT: 'M', CT: 'E' }, { RA: ['ac5'], LA: ['las', 'las'], LT: ['srm'] }, { legs: 'man', hull: 'knight', w: 34, l: 18, h: 17, hip: 18, head: 'helm', x: [], ten: 9 });
 CHASSIS.quilt = C('quilt', 'Quilt', 'H', 65, 66, 0, { arm: .1 }, 'Sewn from three machines. Shoot an arm off and it goes to fetch another.', { RA: 'BB', LA: 'EE', RT: 'BM', LT: 'EM', CT: 'EE' }, { RA: ['ac10'], LA: ['las', 'las'], LT: ['srm'], RT: ['ac2'] }, { legs: 'man', hull: 'quilt', w: 42, l: 24, h: 21, hip: 20, head: 'helm', x: [], ten: 5 });
 CHASSIS.landlord = C('landlord', 'Landlord', 'S', 105, 36, 0, { arm: .12 }, 'A house on legs with a dozen of them in it. It pulls wrecks along on threads of light and sets them down beside you.', { RA: 'BB', LA: 'EEX', RT: 'BM', LT: 'EM', CT: 'EE' }, { RA: ['ac10'], LA: ['hlas', 'las'], RT: ['lrm', 'stub'] }, { legs: 'man', hull: 'house', w: 58, l: 36, h: 33, hip: 25, x: [], ten: 3 });
@@ -63,7 +63,7 @@ Object.assign(Battle.prototype, {
   tenWorn(m, r) {
     if (r !== undefined) { const L = ['LA', 'RA', 'LT', ''], c = L[r * 4 | 0]; if (c && m.w.some(w => w.comp !== c && w.comp !== c[0] + 'A')) { m.str[c] = 0; if (c[1] === 'T') m.str[c[0] + 'A'] = 0; } }
     if (m.str.LL <= 0 && m.str.RL <= 0) m.str.LL = m.str.RL = 1; if (m.w.length && !m.w.some(w => m.str[w.comp] > 0)) { const c = m.w[0].comp; m.str[c] = 1; if (c[1] === 'A' && m.str[c[0] + 'T'] <= 0) m.str[c[0] + 'T'] = 1; }
-    for (const c of COMPS) { const on = m.str[c] > 0 || c === 'CT' || c === 'HD'; m.str[c] = on ? m.stx[c] * .65 : 0; m.arn[c] = on ? m.arx[c] * .5 : 0; } for (const t of ['B', 'M']) m.ammo[t] *= .6; m.gad = null;
+    for (const c of COMPS) { const on = m.str[c] > 0 || c === 'CT' || c === 'HD'; m.str[c] = on ? m.stx[c] * (m.lv ? TEN.me[1] : .65) : 0; m.arn[c] = on ? m.arx[c] * (m.lv ? TEN.me[0] : .5) : 0; } for (const t of ['B', 'M']) m.ammo[t] *= .6; m.gad = null;
   },
   tenSay(k, who, p) {
     if (this.over || this.comms.length || this.t < (this.airT || 0) || Math.random() > p) return; const T = this.ten, L = TEN_SAY[k].filter(q => q !== T.last), q = pick(L.length ? L : TEN_SAY[k]); T.last = q; this.airT = this.t + 9; this.say(who, q);
@@ -71,7 +71,7 @@ Object.assign(Battle.prototype, {
     if (!T.told || Math.random() < .34) { this.say('Quill', T.told && Math.random() < .3 ? pick(TEN_HUSH) : pick(TEN_QUILL) + q); T.told = true; }
   },
   // Can somebody live there?
-  tenFree(w) { const c = w.m.ch; return !w.done && !w.slag && !w.on && !c.unit && !c.flesh && !c.solo; },
+  tenFree(w, m) { const c = w.m.ch; if (w.key && w.key !== m && !w.key.dead) return false; return !w.done && !w.slag && !w.on && !c.unit && !c.flesh && !c.solo; },
   // A fresh wreck: a house, or the ashes of one. Whoever is left inside gets out.
   tenWreck(e, w) {
     w.hold = TEN.brk; if (isTen(e)) { w.slag = true; if (e.ten && e.tenLoot) w.loot = e.tenLoot; w.done = !w.loot?.length; } else if (!e.ch.unit && !e.ch.flesh) { w.loot ||= []; w.done = false; }
@@ -83,22 +83,22 @@ Object.assign(Battle.prototype, {
   tenSlag(w, why) { w.slag = true; w.on = 0; w.thr = null; w.loot = []; w.done = true; w.pal = palOf('#1e1a1a', '#2a2422', 'gRed'); w.st = { ...w.st, ten: 0, dmg: { HD: 2, CT: .95, LT: .95, RT: .95, LA: 2, RA: .95, LL: .95, RL: .95 } }; this.tenRedo(w); if (why) this.float(w.x, w.y - 30, why, '#a09888'); },
   // It stands up: a new machine in place of the wreck. In a replay m is already there.
   tenUp(w, m) {
-    const o = w.m; if (this.net === 'guest') { m.lo = o.lo; m.mts = o.mts; m.key = ''; } m.pal = o.gaveUp ? w.pal : o.pal; m.ten = 1; m.name = 'Lodger'; m.leg = o.leg; m.torso = o.torso; m.crouch = 5; o.gaveUp = false;
+    const o = w.m; if (this.net === 'guest') { const q = new Mech(o.ch, o.lo, m.side, m.x, m.y, o.pal, null); for (const k of ['lo', 'mts', 'w', 'st', 'ammo', 'ammoX', 'rig', 'sh', 'gad']) m[k] = q[k]; m.tuned = false; this.tune(m); m.key = ''; } m.pal = o.gaveUp ? w.pal : o.pal; m.ten = 1; m.name = 'Lodger'; m.leg = o.leg; m.torso = o.torso; m.crouch = 5; o.gaveUp = false;
     this.wrecks = this.wrecks.filter(q => q !== w); if (this.near_ === w) this.near_ = null; for (let i = 0; i < 8; i++) this.dust(m.x + $rand(-m.r, m.r), m.y + $rand(-m.r, m.r) * .6); Snd.play('lodge', this.vol(m));
   },
   tenRise(c, w) {
-    const o = w.m, d = this.tenDiff(c.side), m = new Mech(o.ch, o.lo, c.side, w.x, w.y, o.pal, d); for (const k of COMPS) if (o.str[k] <= 0 && k !== 'CT' && k !== 'HD') m.str[k] = 0;
-    m.proud = true; m.ins = c.ins; m.tenLoot = w.loot || []; this.tenWorn(m); this.brain(m, d); if (c.ai?.passive) { m.ai.passive = true; } m.met = true; this.mechs.push(m); this.tenUp(w, m); c.dead = true; c.nest = null; const own = o === (this.ride0 || this.me);
+    const o = w.m, d = c.lv ? null : this.tenDiff(c.side), m = new Mech(o.ch, o.lo, c.side, w.x, w.y, o.pal, d); for (const k of COMPS) if (o.str[k] <= 0 && k !== 'CT' && k !== 'HD') m.str[k] = 0;
+    m.proud = true; m.ins = c.ins; m.tenLoot = w.loot || []; if (c.lv) { m.lv = m.ten = 1; m.ins = 0; } this.tenWorn(m); if (!c.lv) this.brain(m, d); if (c.ai?.passive) { m.ai.passive = true; } m.met = true; this.mechs.push(m); this.tenUp(w, m); if (c.lv) return this.tenHome(c, m); c.dead = true; c.nest = null; const own = o === (this.ride0 || this.me);
     if (own) this.toast('Your old machine has got up', '#ffce6a'); else if (m.side) this.toast('A wreck has got up', '#ffce6a'); this.tenSay(own ? 'own' : 'up', 'Lodger', own ? 1 : .5);
   },
-  tenGone(c) { this.burst(c.x, c.y, 14, '#ffce6a', 60, 60, 14); if (!c.dead) { c.dead = true; c.v = c.vx = c.vy = 0; } },
+  tenGone(c) { if (c.nest) { c.nest.on = 0; c.nest = null; } if (c.player && !c.dead) { this.toast('Nobody home', '#e8553a'); this.ui.phase('dead'); } this.burst(c.x, c.y, 14, '#ffce6a', 60, 60, 14); if (!c.dead) { c.dead = true; c.v = c.vx = c.vy = 0; } },
   // Callers fly in a straight line to the nearest empty wreck. Without one they drift away from you, and in the end they leave.
   tenFly(m, dt) {
     m.flash = Math.max(0, m.flash - dt * 8); m.phase += dt * 5; m.stride = 1; const px = m.x, py = m.y, w = m.nest;
     if (w) {
       if (w.done || w.slag || !this.wrecks.includes(w)) { m.nest = null; if (w.done) return this.tenGone(m); } else { m.x = w.x; m.y = w.y; m.vx = m.vy = m.v = 0; m.r = w.r; w.on += dt; const n = Math.min(10, Math.ceil(w.on / TEN.up * 10)); if (n !== w.st.ten) { w.st.ten = n; this.tenRedo(w); } if (w.on >= TEN.up) this.tenRise(m, w); return; }
     }
-    m.r = 8; m.kx = m.ky = 0; if (m.ai.passive || m.stun > 0) return; if (!(m.to_ && this.tenFree(m.to_) && this.wrecks.includes(m.to_)) || (m.seek = (m.seek || 0) - dt) < 0) { m.seek = 1; let b = 1e9; m.to_ = null; for (const q of this.wrecks) if (this.tenFree(q)) { const D = Math.hypot(q.x - m.x, q.y - m.y) + (this.mechs.some(e => e !== m && !e.dead && e.to_ === q) ? 160 : 0); if (D < b) { b = D; m.to_ = q; } } }
+    m.r = 8; m.kx = m.ky = 0; if (m.lv) return this.tenSteer(m, dt); if (m.ai.passive || m.stun > 0) return; if (!(m.to_ && this.tenFree(m.to_) && this.wrecks.includes(m.to_)) || (m.seek = (m.seek || 0) - dt) < 0) { m.seek = 1; let b = 1e9; m.to_ = null; for (const q of this.wrecks) if (this.tenFree(q)) { const D = Math.hypot(q.x - m.x, q.y - m.y) + (this.mechs.some(e => e !== m && !e.dead && e.to_ === q) ? 160 : 0); if (D < b) { b = D; m.to_ = q; } } }
     let a, v = m.st.spd || 96; const q = m.to_; if (q) { m.wait_ = 0; const D = Math.hypot(q.x - m.x, q.y - m.y); if (D < 7) { q.on = .01; q.thr = null; m.nest = q; Snd.play('knock', this.vol(m)); if (!this.ten.tip && m.side) { this.ten.tip = true; this.toast('Somebody moves into a wreck. Shoot it or strip it', '#ffce6a'); } this.tenSay('call', 'Caller', .7); return; } a = Math.atan2(q.y - m.y, q.x - m.x) + Math.sin(this.t * 2.3 + m.phase * .2) * Math.min(.5, D / 200); }
     else { if ((m.wait_ = (m.wait_ || 0) + dt) > TEN.wait && !this.cfg.box) { this.tenSay('gone', 'Caller', 1); return this.tenGone(m); } let e = null, b = 1e9; for (const o of this.mechs) if (o.side !== m.side && !o.dead) { const D = Math.hypot(o.x - m.x, o.y - m.y); if (D < b) { b = D; e = o; } } a = e && b < 260 ? Math.atan2(m.y - e.y, m.x - e.x) + .8 : this.t * .5 + m.phase * .01; v *= .6; }
     m.x = clamp(m.x + Math.cos(a) * v * dt, 30, MAPW - 30); m.y = clamp(m.y + Math.sin(a) * v * dt, 40, MAPH - 30); m.leg = m.torso = a; m.vx = (m.x - px) / dt; m.vy = (m.y - py) / dt; m.v = v;
@@ -128,7 +128,7 @@ Object.assign(Battle.prototype, {
   },
   // Every step: threads, and wrecks that burn or break before anybody moves in.
   tenTick(dt) {
-    if (this.over && !this.cfg.box) return; if ((this.ten.tauntT = (this.ten.tauntT ?? 7) - dt) < 0) { this.ten.tauntT = $rand(10, 17); const L = this.mechs.filter(m => isTen(m) && !m.dead && !m.player && !m.nest && m.vis && Math.hypot(m.x - this.me.x, m.y - this.me.y) < 480); if (L.length) this.tenSay('taunt', pick(L).name, 1); } for (const m of [...this.mechs]) if (m.ch.ten === 'landlord' && !m.dead && !m.down) this.tenLet(m, dt);
+    this.tenPull(dt); if (this.over && !this.cfg.box) return; if ((this.ten.tauntT = (this.ten.tauntT ?? 7) - dt) < 0) { this.ten.tauntT = $rand(10, 17); const L = this.mechs.filter(m => isTen(m) && !m.dead && !m.player && !m.nest && m.vis && Math.hypot(m.x - this.me.x, m.y - this.me.y) < 480); if (L.length) this.tenSay('taunt', pick(L).name, 1); } for (const m of [...this.mechs]) if (m.ch.ten === 'landlord' && !m.dead && !m.down) this.tenLet(m, dt);
     const F = this.shots.filter(s => s.D.kind === 'flame' && !(s.wait > 0)); for (const w of this.wrecks) { if (w.on && !this.mechs.some(c => c.nest === w && !c.dead)) { w.on = 0; w.st.ten = 0; w.moved = true; this.tenRedo(w); } if (w.done && !w.loot?.length || w.slag || w.on) continue; const hot = F.some(s => Math.hypot(s.x - w.x, s.y - w.y) < w.r + 6) || this.gHot?.some(h => Math.hypot(h.x - w.x, h.y - w.y) < 26); if (hot) { w.fireT = (w.fireT || 0) + dt; if (Math.random() < dt * 20) this.part(w.x + $rand(-12, 12), w.y + $rand(-6, 6), $rand(4, 20), .5, 'fire', $rand(3, 6), '', 0, 0, 34); if (w.fireT > TEN.burn) this.tenSlag(w, 'Burnt out'); } }
   },
   tenBlast(x, y, r, dmg) { for (const w of this.wrecks) if (w.hold > 0 && !w.slag && !w.on) { const d = Math.hypot(w.x - x, w.y - y) - w.r; if (d < r && (w.hold -= dmg * (1 - Math.max(0, d) / r)) <= 0) this.tenSlag(w, 'Broken'); } },
@@ -140,6 +140,49 @@ Object.assign(Battle.prototype, {
     const at = (X, Y, z) => this.scr(X, Y, z), glow = (p, r, a, c = '#ffb648') => { if (p[0] < -99 || p[1] < -99 || p[0] > this.lw + 99 || p[1] > this.lh + 99) return; const q = r | 0; x.globalAlpha = a; x.drawImage(puff(c, q), p[0] - q | 0, p[1] - q | 0, q * 2, q * 2); }, eye = (X, Y) => this.spec || this.eyes().some(e => (e.x - X) ** 2 + (e.y - Y) ** 2 < (e.st.sens + 20) ** 2);
     x.save(); x.globalCompositeOperation = 'lighter'; const u = .85 + Math.sin(this.t * 5) * .15; for (const m of this.mechs) if (!m.dead && isTen(m) && (m.vis || this.spec || !m.side)) { if (m.nest || this.fp && !this.pic && m === this.me) continue; const c = m.ch.ten === 'caller'; glow(at(m.x, m.y, c ? 18 : m.hgt * .7), c ? 15 : m.r * 1.5, (c ? .5 : .16) * u); if (c) glow(at(m.x, m.y, 18), 6, .7, '#ffe9b8'); }
     for (const w of this.wrecks) { if (w.on && eye(w.x, w.y)) glow(at(w.x, w.y, 12), w.r * 1.6, (.12 + w.on * .07) * u); const m = w.thr; if (m && !m.dead && (eye(w.x, w.y) || m.vis)) { x.fillStyle = '#ffce6a'; for (let i = 0; i <= 44; i++) { const f = i / 44, p = at(m.x + (w.x - m.x) * f, m.y + (w.y - m.y) * f, lerp(m.hgt * .8, 10, f) - Math.sin(f * Math.PI) * 8); x.globalAlpha = (i + this.t * 12 | 0) % 6 ? .5 : 1; x.fillRect(p[0] | 0, p[1] | 0, 2, 2); } } }
-    x.restore(); if (this.pic || this.fp) return; x.fillStyle = Math.sin(this.t * 9) > 0 ? '#ffce6a' : '#ff9a30'; for (const w of this.wrecks) if (w.on) { const p = at(w.x, w.y, 10), W = this.lw, H = this.lh; if (p[0] > 8 && p[1] > 8 && p[0] < W - 8 && p[1] < H - 8) continue; const dx = p[0] - W / 2, dy = p[1] - H / 2, k = Math.min((W / 2 - 14) / Math.abs(dx || 1), (H / 2 - 14) / Math.abs(dy || 1)), X = W / 2 + dx * k | 0, Y = H / 2 + dy * k | 0; x.fillRect(X - 3, Y - 3, 7, 7); x.fillRect(X - 1, Y - 5, 3, 11); x.fillRect(X - 5, Y - 1, 11, 3); }
+    x.restore(); if (this.pic) return; if (this.me.lv && !this.spec && !this.me.dead) this.tenSigns(x, at); if (this.fp) return; x.fillStyle = Math.sin(this.t * 9) > 0 ? '#ffce6a' : '#ff9a30'; for (const w of this.wrecks) if (w.on) { const p = at(w.x, w.y, 10), W = this.lw, H = this.lh; if (p[0] > 8 && p[1] > 8 && p[0] < W - 8 && p[1] < H - 8) continue; const dx = p[0] - W / 2, dy = p[1] - H / 2, k = Math.min((W / 2 - 14) / Math.abs(dx || 1), (H / 2 - 14) / Math.abs(dy || 1)), X = W / 2 + dx * k | 0, Y = H / 2 + dy * k | 0; x.fillRect(X - 3, Y - 3, 7, 7); x.fillRect(X - 1, Y - 5, 3, 11); x.fillRect(X - 5, Y - 1, 11, 3); }
+  },
+  // ----- playing as one: m.lv is a player who is a Tenant, in whatever body. Works for both players online: always go through m, never this.me. -----
+  tenTell(m, s) { if (m.player) this.toast(s, '#ffce6a'); else if (m.human) this.tell?.(s, '#ffce6a'); },
+  // The start: your own mech, but as a wreck that has got up.
+  tenSeat(m) { if (m.ch.flesh || m.ch.unit) return; const g = m.gad; m.ten = m.lv = 1; m.proud = true; m.ins = 0; this.tenWorn(m); m.gad = g; },
+  // From one body into the next: the seat, the count, the gadget and the key go along.
+  tenSwap(o, m) {
+    Object.assign(m, { lv: 1, name: o.name, tag: o.tag, met: true, aimA: o.aimA, aimD: o.aimD, gad: o.gad || null, key_: o.key_ || null, safe: this.t + 1 }); if (m.gad) m.gad.c = 'CT'; if (m.key_) m.key_.key = m; if (!this.mechs.includes(m)) this.mechs.push(m); o.trig = 0; for (const w of o.w) w.beam = 0; for (const e of this.mechs) if (e.ctrl?.by === o) this.release(e);
+    if (this.me === o) { this.ride0 ||= o; o.player = false; m.player = true; this.footMe(m); } else if (o.human) { Object.assign(m, { human: true, stat: o.stat, inp: o.inp, inN: o.inN }); o.human = false; this.guest = m; this.tune(m); }
+  },
+  // Out of a body that is dead or given up: a Caller with six seconds, or straight into the wreck behind the second key.
+  tenOut(o) {
+    if (this.net === 'guest') return null; const c = new Mech(CHASSIS.caller, stock('caller'), o.side, o.x, o.y, o.pal, null); c.proud = true; c.ins = 0; c.leg = c.torso = o.torso; c.end = this.t + TEN.air; this.tenSwap(o, c); const w = c.key_; if (w && this.tenFree(w, c) && this.wrecks.includes(w)) this.tenIn(c, w, .6); else this.tenTell(c, 'Out of the house. Find a wreck'); return c;
+  },
+  tenIn(c, w, f) { if (w.key) { w.key = null; c.key_ = null; } w.thr = null; w.on = TEN.up * f; c.nest = w; c.x = w.x; c.y = w.y; Snd.play('knock', this.vol(w)); },
+  tenNear(m, r = 26) { return this.wrecks.filter(w => this.tenFree(w, m) && Math.hypot(w.x - m.x, w.y - m.y) < w.r + m.r + r).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0]; },
+  // The button: leave this body and take the wreck beside it.
+  tenAsk(m) { if (m.dead || m.ch.ten === 'caller' || this.over === 'loss') return false; const w = this.tenNear(m); if (!w) { this.tenTell(m, 'No empty wreck beside you'); return false; } return this.tenGo(m, w); },
+  tenGo(m, w) { const c = this.tenOut(m); if (c.nest !== w) { if (c.nest) { c.nest.on = 0; c.nest = null; } this.tenIn(c, w, .6); } if (!m.dead) { m.dead = true; m.v = m.vx = m.vy = 0; this.leaveWreck(m); } return true; },
+  tenHome(c, m) { if (m.tenLoot.length && !m.side && !this.cfg.duel) this.loot.push(...m.tenLoot); m.tenLoot = []; c.dead = true; c.nest = null; m.aimA = m.torso; this.tenSwap(c, m); this.tenTell(m, `The ${m.ch.name} is home now`); if (Math.random() < .5) this.tenSay('up', 'Lodger', 1); },
+  // Six seconds in the open. Touch an empty wreck and you are in.
+  tenSteer(m, dt) {
+    const l = Math.hypot(m.ix || 0, m.iy || 0), px = m.x, py = m.y; if (l > .1) { m.leg = m.torso = Math.atan2(m.iy, m.ix); const v = TEN.fly * Math.min(1, l) * dt; m.x = clamp(m.x + Math.cos(m.leg) * v, 30, MAPW - 30); m.y = clamp(m.y + Math.sin(m.leg) * v, 40, MAPH - 30); } m.vx = (m.x - px) / dt; m.vy = (m.y - py) / dt; m.v = Math.hypot(m.vx, m.vy);
+    if (m.end && this.t > m.end && !this.over && !this.cfg.box) return this.tenGone(m); const w = this.tenNear(m, -8); if (w) this.tenIn(m, w, .5);
+  },
+  // ----- their four gadgets. Returns the seconds until the next use, or 0. -----
+  tenGad(m, k) {
+    const no = s => { this.tenTell(m, s); return 0; }; if (m.ch.ten === 'caller') return 0;
+    if (k === 'key') { const w = m.key_; if (w && this.wrecks.includes(w) && this.tenFree(w, m)) { this.tenGo(m, w); return 25; } const q = this.tenNear(m, 40); if (!q) return no('No empty wreck beside you'); q.key = m; m.key_ = q; Snd.play('knock', this.vol(m)); this.tenTell(m, 'This one is kept for you'); return 3; }
+    if (k === 'porch') { const a = m.aimA, D = clamp(m.aimD || 150, 60, 150); this.gadDecoy(m); const e = this.mechs.at(-1); for (let d = D; d > 20; d -= 10) if (this.gadFree(e, m.x + Math.cos(a) * d, m.y + Math.sin(a) * d)) { e.x = m.x + Math.cos(a) * d; e.y = m.y + Math.sin(a) * d; break; } e.ten = 1; e.end = this.t + GADS.porch.life; e.ai.goal = [e.x, e.y]; e.still = true; m.jamT = this.t + GADS.porch.life; this.senT = 0; this.tenTell(m, 'The light is on over there'); return 40; }
+    if (k === 'line') { const off = q => Math.abs(angDiff(Math.atan2(q.y - m.y, q.x - m.x), m.aimA)), D = q => Math.hypot(q.x - m.x, q.y - m.y), e = this.mechs.filter(q => q.side !== m.side && !q.dead && !q.ch.unit && !q.fake && !q.ch.war && WC(q.ch) === 'L' && D(q) < 260 && off(q) < .5).sort((a, b) => off(a) - off(b))[0], w = !e && this.wrecks.filter(q => this.tenFree(q, m) && !q.thr && D(q) < 460 && D(q) > m.r + q.r + 20).sort((a, b) => off(a) * 200 + D(a) - off(b) * 200 - D(b))[0]; if (!e && !w) return no('Nothing to pull'); m.pull = { e, w, t: 0 }; if (w) w.thr = m; Snd.play('lodge', this.vol(m), 1.6); return 16; }
+    const L = this.mechs.filter(q => q.side !== m.side && !q.dead && !isTen(q) && !q.ch.flesh && !q.ch.war && !q.fake && Math.hypot(q.x - m.x, q.y - m.y) < 320); if (!L.length) return no('Nobody near enough to listen'); for (const q of L) { q.jam = Math.max(q.jam || 0, 3); for (const w of q.w) w.beam = 0; } this.comms.length = 0; this.say('Dead Pilot', pick(['Hold fire. Hold fire, that is an order.', 'Check your targets. That one is ours.', 'All units, cease fire. It is me. It is only me.'])); Snd.play('radio'); return 40;
+  },
+  tenPull(dt) {
+    for (const m of this.mechs) { const P = m.pull; if (!P) continue; const q = P.e || P.w, D = Math.hypot(q.x - m.x, q.y - m.y), end = () => { m.pull = null; if (P.w) { P.w.thr = null; P.w.moved = true; } }; P.t += dt; if (m.dead || P.t > 4 || D < m.r + q.r + 10 || (P.e ? q.dead : !this.wrecks.includes(q) || q.on)) { end(); continue; }
+      const v = Math.min(D, 130 * dt), x = q.x + (m.x - q.x) / D * v, y = q.y + (m.y - q.y) / D * v; if (P.e && !this.gadFree(q, x, y)) { end(); continue; } q.x = x; q.y = y; if (P.e && Math.random() < dt * 40) { const f = Math.random(); this.burst(lerp(m.x, x, f), lerp(m.y, y, f), 1, '#ffce6a', 8, 8, 14); } if (Math.random() < dt * 10) this.dust(x, y + 6); }
+  },
+  // For the player who is one: a little house over every empty wreck, and the time that is left outside.
+  tenSigns(x, at) {
+    const m = this.me, out = m.ch.ten === 'caller', L = this.wrecks.filter(w => this.tenFree(w, m)), W = this.lw, H = this.lh, u = Math.sin(this.t * 6) > 0; let b = null, s = 1e9; for (const w of L) { const D = Math.hypot(w.x - m.x, w.y - m.y); if (D < s) { s = D; b = w; } }
+    const house = (X, Y, c) => { x.fillStyle = '#0d0708'; x.fillRect(X - 5, Y - 5, 11, 12); x.fillStyle = c; x.fillRect(X, Y - 4, 1, 1); x.fillRect(X - 1, Y - 3, 3, 1); x.fillRect(X - 2, Y - 2, 5, 1); x.fillRect(X - 3, Y - 1, 7, 6); x.fillStyle = '#0d0708'; x.fillRect(X - 1, Y + 2, 2, 3); };
+    for (const w of L) { const p = at(w.x, w.y, 34); if (p[0] > 6 && p[1] > 8 && p[0] < W - 6 && p[1] < H - 8) house(p[0] | 0, p[1] | 0, w.key ? '#a8f0c8' : w === b && u ? '#ffe9b8' : '#ffce6a'); else if (w === b && out && !this.fp) { const dx = p[0] - W / 2, dy = p[1] - H / 2, k = Math.min(1, Math.min(W, H) * .3 / Math.hypot(dx, dy)); house(W / 2 + dx * k | 0, H / 2 + dy * k | 0, u ? '#ffe9b8' : '#ffce6a'); } }
+    if (out && m.end && !m.nest && !this.over) text(x, (L.length ? 'Find a wreck ' : 'No wreck left ') + Math.max(0, Math.ceil(m.end - this.t)), W / 2, H * .36 | 0, '#ffce6a', .5);
   }
 });

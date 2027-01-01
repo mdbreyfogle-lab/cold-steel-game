@@ -2,6 +2,15 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.58.0, Moving Day (2027-01-01)
+
+- Play as a Tenant: choose You Are, A Tenant, for a skirmish or online. Your mech starts half broken, and every wreck on the field is a new one: stand beside it and press Move In (R)
+- When your body dies you have six seconds as a small light to find another. Touch an empty wreck and you are in
+- What you move into comes with its guns, its damage and its loot. A body you leave is used up
+- Four gadgets of their own in the Mech Lab: Second Key keeps a wreck for you, Porch Light shows you somewhere else, Clothes Line drags a wreck or a light mech to you, Old Orders makes them hold their fire for three seconds
+- Online too, together or against each other, one of you or both. Enemy Tenants now also turn up in online co-op
+- In the sandbox you can leave the body of any Tenant you pilot
+
 ## 1.57.0, The Light Is On (2026-12-31)
 
 - A third race: the Tenants. They have no bodies. They move into wrecks, yours included, put the light on and get up
