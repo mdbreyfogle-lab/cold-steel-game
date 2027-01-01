@@ -2,6 +2,12 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.63.0, Uninvited (2027-01-01)
+
+- Tenants turn up uninvited: in about one skirmish in six a small light comes for the first enemy wreck that somebody could live in. Shoot it, or strip or burn the wreck, or the wreck gets up again. A switch for it is in Options
+- The enemies you chose stay as they are, and a light still looking for a home never holds up a win
+- The ninth campaign, Old Light, has its keepsake in your cabin now, and the cabin has a second shelf
+
 ## 1.62.0, Two Beds and a Question (2027-01-01)
 
 - Sublet is complete: missions eight to ten, and three endings. Your save continues where it was
