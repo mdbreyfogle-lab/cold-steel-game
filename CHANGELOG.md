@@ -2,6 +2,19 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.61.0, Housewarming (2027-01-01)
+
+- Sublet goes on: missions five to seven of ten. Your save continues where it was, and your lodger has its next question ready
+- Housewarming: forty wrecks with their lights on, and only you have a pulse. Walk while they look away, stand when they look, and hold your breath
+- Redecorating: hold a house while your legs, your guns and your cooling change owner every forty seconds. A word over your head says what goes next
+- Inspection: your old company has come for you. Sit five friends down without killing any of them, and talk your other half out of finishing the job
+- The notebook has five more words, and a first line for the one it has said since the beginning
+- Sublet, mission one: a fire beside which your legs stop burns out by itself, so you cannot be stuck there. The word on a lamp and the button always mean the same lamp, and one lamp has moved so that there is always a next one in reach
+- Mission two: you can no longer aim at, lock on to or be paid for a truck that your lodger shoots at. Raiders hit the trucks four times as hard while you are far away, so stay close to them
+- Mission three: who waits behind you is counted, and Quill says what to do when you have no light to show
+- Mission four: the lines between the squares and the strips outside the pegs are mined now. After a mine there is always a word that leads on
+- Missions one and four now end by themselves after nine minutes, with a warning a minute before
+
 ## 1.60.0, Sublet (2027-01-01)
 
 - A tenth campaign, Sublet: your mech is shot dead with you inside, and a Tenant moves in. The first four missions of ten are here, open from the start
