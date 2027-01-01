@@ -2,6 +2,14 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.59.0, Full House (2027-01-01)
+
+- Last Stand with Tenants: a switch on its page. Old machines lie about before every wave, and small lights come for them. Strip or burn the wrecks in time, or they get up and walk for the hearth. Records with them count on their own
+- Galactic Conquest with a third rival: another switch, before a new run. Every battle leaves scrap at its place. From week five on the Tenants move in where it lies, and a mech you left behind there gets up again. Put a pilot on guard and the scrap is cleared away
+- Runs you have already begun stay as they are
+- A new war machine under Boss Hunts, alone or online: the Full House, six flats nailed together that learned to walk. Only the lit flats can be hurt, and only they shoot. The lights change every eight seconds. When they all go out, get out of its way
+- The weekly hunt meets the Full House from 8 February on. The hunts before that stay as they were
+
 ## 1.58.0, Moving Day (2027-01-01)
 
 - Play as a Tenant: choose You Are, A Tenant, for a skirmish or online. Your mech starts half broken, and every wreck on the field is a new one: stand beside it and press Move In (R)

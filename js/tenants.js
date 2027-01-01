@@ -26,7 +26,7 @@ const TEN_SAY = {
 // Lit windows on a machine, n of ten, over whatever hull it has. (gfx.js, at the end of meshMech)
 function tenLights(L, k, n, gone, tz, a) {
   const { w, l, h } = L, f = (HULL_WEAR[L.hull]?.[3] || .56) * l, s = 2.1 * k; G.at(a, 0, 0, tz);
-  [['CT', f, -.1, .34], ['CT', f, .1, .34], ['LT', l * .36, -.3, .62], ['CT', f * .8, 0, .7], ['RT', l * .36, .33, .4], ['LT', 0, -.36, .95], ['CT', -l * .6, .1, .5], ['RT', 0, .34, .95], ['CT', -l * .6, -.12, .7], ['CT', f, 0, .08]].slice(0, n).forEach(([c, x, y, z], i) => { if (!gone(c)) { G.box(x, y * w, z * h, s, s * 1.2, s * 1.5, MAT.dark); G.box(x + Math.sign(x || 1) * s * .4, y * w, z * h + s * .2, s, s * .9, s * 1.1, i % 3 ? MAT.gAmber : MAT.gWhite); } });
+  [['CT', f, -.1, .34], ['CT', f, .1, .34], ['LT', l * .5, -.3, .62], ['CT', f * .8, 0, .7], ['RT', l * .5, .33, .4], ['LT', 0, -.36, .95], ['CT', -l * .6, .1, .5], ['RT', 0, .34, .95], ['CT', -l * .6, -.12, .7], ['CT', f, 0, .08]].slice(0, n).forEach(([c, x, y, z], i) => { if (!gone(c)) { G.box(x, y * w, z * h, s, s * 1.2, s * 1.5, MAT.dark); G.box(x + Math.sign(x || 1) * s * .4, y * w, z * h + s * .2, s, s * .9, s * 1.1, i % 3 ? MAT.gAmber : MAT.gWhite); } });
 }
 {
   const { box, limb, tube } = G, P = (a, b) => palOf(a, b, 'gAmber'), red = P('#7a3630', '#c8a868'), grey = P('#6e6a72', '#3a4a6a'), only = (o, L, p) => ({ ...o, A: p ? p.a : o.A, B: p ? p.b : o.B, part: (c, d, r) => { if (L.includes(c)) o.part(c, d, r); } });
@@ -35,7 +35,7 @@ function tenLights(L, k, n, gone, tz, a) {
   // Landlord: four floors, a roof, a chimney and an aerial.
   HULLS.house = ({ w, l, h, k, A, B, g, part }) => {
     part('CT', () => { box(0, 0, -h * .12, l * 1.02, w * .46, h * .92, A, 'w', .97, .97); for (const z of [.12, .4, .68]) box(0, 0, h * z, l * 1.08, w * .48, h * .035, B); box(l * .52, 0, -h * .1, 2.4, w * .1, h * .2, MAT.dark); box(l * .55, 0, h * .11, 3.4, w * .16, 1.6, B); });
-    part('HD', () => { limb([-l * .1, -w * .25, h * .82], [-l * .1, w * .25, h * .82], l * .9, h * .34, MAT.rust, 't', .9, .9); box(l * .3, 0, h * .8, l * .3, w * .14, h * .26, A, 0, .9, .9); box(l * .45, 0, h * .85, 1.6, w * .09, h * .13, g); box(-l * .32, w * .13, h * .95, l * .16, w * .07, h * .36, MAT.rust, 'h'); limb([-l * .1, -w * .14, h * 1], [-l * .1, -w * .14, h * 1.5], 1.2, 1.2, MAT.metal); for (const z of [1.26, 1.42]) limb([-l * .1, -w * .22, h * z], [-l * .1, -w * .06, h * z], 1, 1, MAT.metal); });
+    part('HD', () => { limb([-l * .1, -w * .25, h * .82], [-l * .1, w * .25, h * .82], l * .9, h * .34, MAT.rust, 't', .9, .9); box(l * .3, 0, h * .8, l * .3, w * .14, h * .26, A, 0, .9, .9); box(l * .45, 0, h * .85, 1.6, w * .09, h * .13, g); box(-l * .32, w * .13, h * .95, l * .16, w * .07, h * .5, MAT.rust, 'h'); limb([-l * .1, -w * .14, h * 1], [-l * .1, -w * .14, h * 1.5], 1.2, 1.2, MAT.metal); for (const z of [1.26, 1.42]) limb([-l * .1, -w * .22, h * z], [-l * .1, -w * .06, h * z], 1, 1, MAT.metal); });
     for (const [s, c] of [[-1, 'LT'], [1, 'RT']]) part(c, () => { const y = s * w * .33; box(0, y, 0, l * .8, w * .18, h * .66, A, 'w', .95, .95); limb([0, y - w * .1, h * .7], [0, y + w * .1, h * .7], l * .8, h * .12, MAT.rust, 't'); for (const z of [.1, .38]) { box(l * .46, y, h * z, l * .16, w * .15, 1.6, B); box(l * .53, y, h * z, 1.2, w * .15, h * .1, MAT.metal); } });
   };
   LIMBS.quilt = ['tower', 'bell', 'sole', 'fist']; LIMBS.house = ['tower', 'plate', 'hoof']; HULL_WEAR.quilt = [.08, 0, .9, .57]; HULL_WEAR.house = [.3, 1.08, 0, .56];
@@ -49,15 +49,15 @@ const isTen = m => !!(m.ten || m.ch.ten);
 Object.assign(Battle.prototype, {
   tenSetup() {
     const T = this.ten = { t: 0, tip: false }, H = this.cfg.box ? 0 : TEN.hulks, sd = (this.seed ?? 1) % 9973, bad = (x, y) => ['lava', 'deep', 'water', 'brine'].includes(this.terr(x, y));
-    for (let i = 0, n = 0; n < H && i < 40; i++) { const x = MAPW * (.3 + hash(sd, i, 61) * .42), y = MAPH * (.18 + hash(sd, i, 62) * .66); if (bad(x, y) || bad(x + 30, y) || bad(x - 30, y) || this.propAt(x, y)?.p.solid || this.wrecks.some(w => Math.hypot(w.x - x, w.y - y) < 230) || this.mechs.some(m => Math.hypot(m.x - x, m.y - y) < 180)) continue; this.hulk(['templar', 'jackal', 'bastion', 'harrow'][hash(sd, n, 63) * 4 | 0], x, y); const w = this.wrecks.at(-1); w.loot = ['las']; w.done = false; w.hold = TEN.brk; n++; }
+    for (let i = 0, n = 0; n < H && i < 40; i++) { const x = MAPW * (.3 + hash(sd, i, 61) * .5), y = MAPH * (.18 + hash(sd, i, 62) * .66); if (bad(x, y) || bad(x + 30, y) || bad(x - 30, y) || this.propAt(x, y)?.p.solid || this.wrecks.some(w => Math.hypot(w.x - x, w.y - y) < 230) || this.mechs.some(m => Math.hypot(m.x - x, m.y - y) < 180)) continue; this.hulk(['templar', 'jackal', 'bastion', 'harrow'][hash(sd, n, 63) * 4 | 0], x, y); const w = this.wrecks.at(-1); w.loot = ['las']; w.done = false; w.hold = TEN.brk; n++; }
     for (const m of [...this.mechs]) if (isTen(m)) this.tenJoin(m); return T;
   },
   // Somebody new of theirs: from the roster or put down in the sandbox.
   tenJoin(m, one) {
-    if (!this.ten) this.tenSetup(); if (m.proud) return; m.proud = true; m.ins = m.ch.ten === 'landlord' ? 5 : 1; if (m.ten) { m.name = 'Lodger'; this.tenWorn(m, hash(m.x | 0, m.y | 0, 7)); }
+    if (!this.ten) this.tenSetup(); if (m.proud) return; m.proud = true; m.ins = m.ch.ten === 'landlord' ? 5 : 1; if (m.ten) { if (!m.kept) m.name = 'Lodger'; this.tenWorn(m, hash(m.x | 0, m.y | 0, 7)); }
     if (m.ch.ten === 'caller' && !one && !m.player) for (const s of [-1, 1]) { const q = this.tenCaller(m.x + 24, m.y + s * 34, m.side, 1); q.pal = m.pal; if (m.ai?.passive) q.ai.passive = true; }
   },
-  tenDiff(side) { return side && !this.cfg.box ? this.diff : DIFF.medium; },
+  tenDiff(side) { return side && this.horde ? tenWave(this.horde.w) : side && !this.cfg.box ? this.diff : DIFF.medium; },
   tenCaller(x, y, side, ins) { const d = this.tenDiff(side), m = new Mech(CHASSIS.caller, stock('caller'), side, x, y, (side ? ENEMY_PAL : ALLY_PAL)[0], null); m.proud = true; m.ins = ins; this.brain(m, d); this.mechs.push(m); return m; },
   // Half the plate, half the frame, and what was shot off stays off. Something to stand on and something to shoot with is always left.
   tenWorn(m, r) {
@@ -88,10 +88,10 @@ Object.assign(Battle.prototype, {
   },
   tenRise(c, w) {
     const o = w.m, d = c.lv ? null : this.tenDiff(c.side), m = new Mech(o.ch, o.lo, c.side, w.x, w.y, o.pal, d); for (const k of COMPS) if (o.str[k] <= 0 && k !== 'CT' && k !== 'HD') m.str[k] = 0;
-    m.proud = true; m.ins = c.ins; m.tenLoot = w.loot || []; if (c.lv) { m.lv = m.ten = 1; m.ins = 0; } this.tenWorn(m); if (!c.lv) this.brain(m, d); if (c.ai?.passive) { m.ai.passive = true; } m.met = true; this.mechs.push(m); this.tenUp(w, m); if (c.lv) return this.tenHome(c, m); c.dead = true; c.nest = null; const own = o === (this.ride0 || this.me);
+    m.proud = true; m.ins = c.ins; m.tenLoot = w.loot || []; if (c.lv) { m.lv = m.ten = 1; m.ins = 0; } this.tenWorn(m); if (!c.lv) this.brain(m, d); if (c.ai?.passive) { m.ai.passive = true; } m.met = true; this.mechs.push(m); this.tenUp(w, m); if (c.lv) return this.tenHome(c, m); c.dead = c.paid = true; c.nest = null; if (this.horde) m.ai.goal = [this.horde.core.x, this.horde.core.y]; const own = o === (this.ride0 || this.me);
     if (own) this.toast('Your old machine has got up', '#ffce6a'); else if (m.side) this.toast('A wreck has got up', '#ffce6a'); this.tenSay(own ? 'own' : 'up', 'Lodger', own ? 1 : .5);
   },
-  tenGone(c) { if (c.nest) { c.nest.on = 0; c.nest = null; } if (c.player && !c.dead) { this.toast('Nobody home', '#e8553a'); this.ui.phase('dead'); } this.burst(c.x, c.y, 14, '#ffce6a', 60, 60, 14); if (!c.dead) { c.dead = true; c.v = c.vx = c.vy = 0; } },
+  tenGone(c) { if (c.nest) { c.nest.on = 0; c.nest = null; } if (c.player && !c.dead) { this.toast('Nobody home', '#e8553a'); this.ui.phase('dead'); } this.burst(c.x, c.y, 14, '#ffce6a', 60, 60, 14); if (!c.dead) { c.dead = c.paid = true; c.v = c.vx = c.vy = 0; } },
   // Callers fly in a straight line to the nearest empty wreck. Without one they drift away from you, and in the end they leave.
   tenFly(m, dt) {
     m.flash = Math.max(0, m.flash - dt * 8); m.phase += dt * 5; m.stride = 1; const px = m.x, py = m.y, w = m.nest;
@@ -183,6 +183,24 @@ Object.assign(Battle.prototype, {
     const m = this.me, out = m.ch.ten === 'caller', L = this.wrecks.filter(w => this.tenFree(w, m)), W = this.lw, H = this.lh, u = Math.sin(this.t * 6) > 0; let b = null, s = 1e9; for (const w of L) { const D = Math.hypot(w.x - m.x, w.y - m.y); if (D < s) { s = D; b = w; } }
     const house = (X, Y, c) => { x.fillStyle = '#0d0708'; x.fillRect(X - 5, Y - 5, 11, 12); x.fillStyle = c; x.fillRect(X, Y - 4, 1, 1); x.fillRect(X - 1, Y - 3, 3, 1); x.fillRect(X - 2, Y - 2, 5, 1); x.fillRect(X - 3, Y - 1, 7, 6); x.fillStyle = '#0d0708'; x.fillRect(X - 1, Y + 2, 2, 3); };
     for (const w of L) { const p = at(w.x, w.y, 34); if (p[0] > 6 && p[1] > 8 && p[0] < W - 6 && p[1] < H - 8) house(p[0] | 0, p[1] | 0, w.key ? '#a8f0c8' : w === b && u ? '#ffe9b8' : '#ffce6a'); else if (w === b && out && !this.fp) { const dx = p[0] - W / 2, dy = p[1] - H / 2, k = Math.min(1, Math.min(W, H) * .3 / Math.hypot(dx, dy)); house(W / 2 + dx * k | 0, H / 2 + dy * k | 0, u ? '#ffe9b8' : '#ffce6a'); } }
-    if (out && m.end && !m.nest && !this.over) text(x, (L.length ? 'Find a wreck ' : 'No wreck left ') + Math.max(0, Math.ceil(m.end - this.t)), W / 2, H * .36 | 0, '#ffce6a', .5);
+    if (out && m.end && !m.nest && !this.over) text(x, (L.length ? 'Find a wreck ' : 'No wreck left ') + Math.max(0, Math.ceil(m.end - this.t)), W / 2, H * .5 | 0, '#ffce6a', .5);
+  }
+});
+
+// ----- Last Stand -----
+// Only with cfg.tens (a switch on the page, with records of its own). Before every wave somebody puts old machines out in front of the hearth; then lamps come with the xenoids and want them.
+// cost in the wave's budget, first wave, scrap for a kill, as in HIVE.
+const TENS = { caller: [14, 1, 3], lodger: [45, 3, 10], quilt: [85, 6, 20], landlord: [190, 9, 50] }, tenWave = w => crew(.19 + w * .011, .3 + w * .02);
+function tenCrowd(L, w) {
+  let b = (28 + 24 * w + 1.7 * w * w) * .28, n = L.length; const o = [], ids = Object.keys(TENS).filter(k => TENS[k][1] <= w); while (n && b > 0) b -= HIVE[L[--n]]?.[0] || 0; L = L.slice(0, n); b = (28 + 24 * w + 1.7 * w * w) * .5;
+  if (w >= 9 && w % 3 === 0) { o.push('landlord', 'caller', 'caller'); b -= TENS.landlord[0]; } while (b >= 14 && o.length < 14) { const can = ids.filter(k => k !== 'landlord' && TENS[k][0] <= b), k = o.filter(q => q === 'caller').length < 2 ? 'caller' : pick(can); o.push(k); b -= TENS[k][0]; } if (!o.length) o.push('caller');
+  for (const k of o) L.splice(Math.random() * (L.length + 1) | 0, 0, k); return L;
+}
+Object.assign(Battle.prototype, {
+  tenStand() { this.ten = { t: 0, tip: false }; this.tenLots(); },
+  // Old machines for the next wave: two at first, later more, never over six free ones. Strip them, burn them or leave them.
+  tenLots() {
+    const z = this.horde, c = z.core, free = this.wrecks.filter(w => this.tenFree(w)).length; let n = Math.min(6 - free, 2 + Math.floor(z.w / 4)), g = 0; for (; n > 0 && g < 60; g++) { const a = Math.random() * TAU, r = $rand(230, 400), x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (x < 80 || y < 100 || x > MAPW - 80 || y > MAPH - 80 || ['lava', 'deep', 'water', 'brine'].includes(this.terr(x, y)) || this.propAt(x, y)?.p.solid || this.wrecks.some(w => Math.hypot(w.x - x, w.y - y) < 90) || this.mechs.some(m => !m.dead && Math.hypot(m.x - x, m.y - y) < 80)) continue; this.hulk(pick(z.w < 4 ? ['jackal', 'templar'] : z.w < 9 ? ['jackal', 'templar', 'harrow', 'bastion'] : ['harrow', 'bastion', 'cathedral']), x, y); this.wrecks.at(-1).hold = TEN.brk; n--; }
+    this.toast('Somebody has put old machines out. Strip them or burn them', '#ffce6a');
   }
 });
