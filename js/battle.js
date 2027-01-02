@@ -1,5 +1,9 @@
 // Cold Steel: battle simulation, AI, camera and HUD.
-const MAPW = 1792, MAPH = 1344, CELL = 32, GW = MAPW / CELL, GH = MAPH / CELL, LIFT = 11;
+// The size of the field belongs to the battle: today's 1792 x 1344, or 2688 x 2016 with cfg.wide (wide.js). The constructor of Battle sets it through mapSize, show() in ui.js puts it back; nothing may keep these numbers from one battle to the next.
+// GW, GH squares of 32 px for finding ways; EW, EH squares of 8 px (crust, flood); MAPK how much longer the sides are; MMK pixels of the field per pixel of the small map.
+const CELL = 32, LIFT = 11; let MAPW, MAPH, GW, GH, EW, EH, MAPK, MMK;
+function mapSize(wide) { MAPK = wide ? 1.5 : 1; MAPW = 1792 * MAPK; MAPH = 1344 * MAPK; GW = MAPW / CELL; GH = MAPH / CELL; EW = MAPW / 8; EH = MAPH / 8; MMK = 24.9 * MAPK; if (wide !== undefined) V3.sized(); /* not while the scripts load */ }
+mapSize();
 const $rand = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const puffs = {};
 function puff(col, r) {
@@ -39,7 +43,7 @@ class Mech {
 const LUCK = { hit: 1, glance: .5, crit: 1.75 };
 class Battle {
   constructor(cfg, ui) {
-    // An online battle builds the same map on both devices from one seed.
+    mapSize(!!cfg.wide); // An online battle builds the same map on both devices from one seed.
     const luck = Math.random; if (cfg.seed) { let s = cfg.seed >>> 0; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     Object.assign(this, { cfg, ui, t: 0, shots: [], parts: [], beams: [], floats: [], nums: [], toasts: [], loot: [], wrecks: [], burning: [], cam: { x: 0, y: 0 }, shake: 0, over: '', paused: false, seed: Math.random() * 1e6 | 0, diff: DIFF[cfg.diff], wx: WEATHER[cfg.weather] || WEATHER.clear, bio: { ...BIOMES[cfg.biome] }, wa: Math.random() * TAU, sky: [], skyT: 4, eatT: 1, bolt: 0, endT: 0, keys: {}, mouse: { x: 0, y: 0 }, btn: 0, touch: null, pad: null, sal: 0, stat: { dealt: 0, kills: 0, razed: 0, taken: 0, big: 0, xk: 0, hd: 0, men: 0 }, navDirty: true, lockT: 0, comms: [], cue: {}, zoom: 1, spot: null, pools: [] });
     for (const k of ['cool', 'sens']) this.bio[k] = (this.bio[k] || 1) * (this.wx[k] || 1);
@@ -48,7 +52,7 @@ class Battle {
   }
   // ----- world -----
   terr(x, y) {
-    if (this.gWet && this.gWet[clamp(y >> 3, 0, 167) * 224 + clamp(x >> 3, 0, 223)]) return 'water'; if (this.plan?.map) return this.ownTerr(x, y); const b = this.cfg.biome; if (this.holes && this.hole(x, y)) return 'deep'; if (this.plan?.dry && this.wade(x, y)) return 'water'; if (this.plan?.deep) { const q = this.trench(x, y); if (q && !(q === 'head' && b === 'glass')) return q === 'deep' ? q : q === 'bridge' ? 'road' : b === 'necro' ? 'soil' : b; }
+    if (this.gWet && this.gWet[clamp(y >> 3, 0, EH - 1) * EW + clamp(x >> 3, 0, EW - 1)]) return 'water'; if (this.plan?.map) return this.ownTerr(x, y); const b = this.cfg.biome; if (this.holes && this.hole(x, y)) return 'deep'; if (this.plan?.dry && this.wade(x, y)) return 'water'; if (this.plan?.deep) { const q = this.trench(x, y); if (q && !(q === 'head' && b === 'glass')) return q === 'deep' ? q : q === 'bridge' ? 'road' : b === 'necro' ? 'soil' : b; }
     if (b === 'city') return (x + 90) % 256 < 78 || (y + 60) % 224 < 70 ? 'road' : 'city';
     if (b === 'forest') { if (this.plan?.deep || this.plan?.dry) return b; const d = Math.abs(x - MAPW / 2 - Math.sin(y / 150 + this.seed) * 130 - Math.sin(y / 57) * 22); return d < 44 ? 'water' : d < 56 ? 'mud' : 'forest'; }
     if (b === 'arctic') { const n = vnoise(x / 190, y / 150, this.seed) * .75 + vnoise(x / 40, y / 36, this.seed + 9) * .25; return n > .63 ? 'ice' : 'arctic'; }
@@ -56,9 +60,9 @@ class Battle {
     if (b === 'mire') return vnoise(x / 150, y / 110, this.seed) * .78 + vnoise(x / 34, y / 28, this.seed + 9) * .22 > .59 ? 'water' : 'mire';
     if (b === 'necro') return (x + 120) % 448 < 64 || (y + 160) % 384 < 60 ? 'road' : 'soil';
     if (b === 'caldera') { const n = vnoise(x / 165, y / 125, this.seed) * .82 + vnoise(x / 32, y / 26, this.seed + 9) * .18 - Math.max(0, 300 - Math.min(x, MAPW - x)) / 700; const k = this.plan?.walls ? .06 : 0; return n > .655 + k ? 'lava' : n > .625 + k ? 'crust' : 'caldera'; }
-    if (b === 'foundry') { if (this.plan?.walls) return b; const d = Math.abs(y - (y < MAPH / 2 ? 350 : 1000)), k = (x + (y < MAPH / 2 ? 0 : 170) + this.seed) % 340; return d < 31 && x > 330 && x < MAPW - 330 && k > 112 && k < 340 ? d < 23 && k > 120 && k < 332 ? 'lava' : 'crust' : b; }
+    if (b === 'foundry') { if (this.plan?.walls) return b; const d = Math.abs(y - (y < MAPH / 2 ? 350 : 1000) * MAPK), k = (x + (y < MAPH / 2 ? 0 : 170) + this.seed) % 340; return d < 31 && x > 330 && x < MAPW - 330 && k > 112 && k < 340 ? d < 23 && k > 120 && k < 332 ? 'lava' : 'crust' : b; }
     if (b === 'hive') return vnoise(x / 130, y / 100, this.seed) * .8 + vnoise(x / 30, y / 26, this.seed + 9) * .2 > .6 ? 'slime' : b;
-    if (b === 'salt') return vnoise(x / 120, y / 95, this.seed) * .8 + vnoise(x / 28, y / 24, this.seed + 9) * .2 > .575 ? this.broke[clamp(y >> 3, 0, 167) * 224 + clamp(x >> 3, 0, 223)] ? 'brine' : 'thin' : b;
+    if (b === 'salt') return vnoise(x / 120, y / 95, this.seed) * .8 + vnoise(x / 28, y / 24, this.seed + 9) * .2 > .575 ? this.broke[clamp(y >> 3, 0, EH - 1) * EW + clamp(x >> 3, 0, EW - 1)] ? 'brine' : 'thin' : b;
     if (b === 'yard') return vnoise(x / 105, y / 78, this.seed) * .8 + vnoise(x / 26, y / 22, this.seed + 9) * .2 > .665 ? 'oil' : b;
     if (b === 'glass') return vnoise(x / 170, y / 130, this.seed) * .8 + vnoise(x / 30, y / 24, this.seed + 9) * .2 > .6 ? 'grit' : b;
     if (b === 'orbit' || b === 'fungal') return b;
@@ -73,7 +77,7 @@ class Battle {
       if (b === 'mire') return t === 'water' ? ['bog', this.terr(x, y - 4) !== 'water' ? 2.2 : y % 9 < 1 && n > .55 ? 1.2 : 0] : vnoise(x / 70, y / 60, this.seed + 4) > .66 ? ['mud', .2] : ['mire', 0];
       if (b === 'necro') { if (t !== 'road') return ['necro', 0]; const j = y / 14 | 0; return ['pave', y % 14 < 1 || (x + j % 2 * 11) % 22 < 1 ? -2 : (hash((x + j % 2 * 11) / 22 | 0, j, 4) - .5) * 1.6]; }
       if (t === 'foundry') return [b, x % 48 < 1 || y % 40 < 1 ? -1.8 : (x % 48 === 5 || x % 48 === 43) && (y % 40 === 5 || y % 40 === 35) ? 2 : (hash(x / 48 | 0, y / 40 | 0, 6) - .5) * .9]; if (b === 'hive') return t === 'slime' ? ['slime', this.terr(x, y - 4) !== 'slime' ? 2 : n > .62 ? 1 : 0] : ['hive', Math.abs(vnoise(x / 38, y / 30, this.seed + 4) - .5) < .022 ? 1.9 : 0];
-      if (b === 'salt') { const i = x / 40 | 0, j = y / 38 | 0; let f = 9e9, g = 9e9; for (let q = j; q < j + 3; q++) for (let p = i; p < i + 3; p++) { const [u, v] = this.pan[q * 48 + p], e = (p - 1 + u) * 40 - x, h = (q - 1 + v) * 38 - y, d = e * e + h * h; if (d < f) { g = f; f = d; } else if (d < g) g = d; } return [t, Math.sqrt(g) - Math.sqrt(f) < 1.7 ? -2 : Math.sqrt(g) - Math.sqrt(f) < 3.4 ? 1.3 : 0]; }
+      if (b === 'salt') { const i = x / 40 | 0, j = y / 38 | 0; let f = 9e9, g = 9e9; for (let q = j; q < j + 3; q++) for (let p = i; p < i + 3; p++) { const [u, v] = this.pan[q * this.panW + p], e = (p - 1 + u) * 40 - x, h = (q - 1 + v) * 38 - y, d = e * e + h * h; if (d < f) { g = f; f = d; } else if (d < g) g = d; } return [t, Math.sqrt(g) - Math.sqrt(f) < 1.7 ? -2 : Math.sqrt(g) - Math.sqrt(f) < 3.4 ? 1.3 : 0]; }
       if (b === 'orbit') { const j = y / 44 | 0, X = x + j % 2 * 36, i = X / 72 | 0, h = hash(i, j, 6); return [b, X % 72 < 1 || y % 44 < 1 ? -2.4 : X % 72 < 2 || y % 44 < 2 ? 1.6 : h > .86 ? (X + y) % 6 < 2 ? -1.6 : -.6 : h < .1 && y % 44 > 18 && y % 44 < 26 ? 2.4 : (h - .5) * 1.4]; }
       if (b === 'yard') { if (t === 'oil') return [t, this.terr(x, y - 4) !== t ? -1 : vnoise(x / 26, y / 9, this.seed + 3) > .7 ? 1.5 : 0]; const h = hash(x / 64 | 0, y / 52 | 0, 6); return h > .72 && x % 64 > 3 && y % 52 > 3 ? [b, x % 64 < 5 || y % 52 < 5 ? 2.4 : (x + y) % 8 < 2 ? -1.4 : .9] : hash(x >> 1, y >> 1, 5) > .975 ? [b, hash(x, y, 7) > .5 ? 2.4 : -2.4] : [b, 0]; }
       if (b === 'glass') { if (t === 'grit') return [t, 0]; const e = Math.abs(vnoise(x / 34, y / 27, this.seed + 4) - .5), f = Math.abs(vnoise(x / 15, y / 12, this.seed + 6) - .5); return [b, e < .012 ? 3.4 : e < .024 ? -2 : f < .014 ? 1.5 : (x + y * 2) % 90 < 4 && n > .5 ? 1.6 : 0]; }
@@ -89,14 +93,14 @@ class Battle {
     this.gx = this.ground.getContext('2d'); this.mirror(); this.props = []; this.bk = new Map(); if (this.cfg.own) return this.ownProps(); this.layWalls();
     const P = (k, x, y, chance = 1) => { if (Math.random() < chance) this.place(k, x, y); };
     const SC = this.cfg.mission?.scenery; if (b === 'city' && !SC) {
-      for (let by = 0; by < 7; by++) for (let bx = 0; bx < 8; bx++) {
+      const nx = Math.ceil((MAPW + 90) / 256), ny = Math.ceil((MAPH + 60) / 224); for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
         const x = bx * 256 - 90 + 78, y = by * 224 - 60 + 70, w = 178, h = 154, r = Math.random();
         if (r < .16) P('chapel', x + w / 2, y + h / 2 + 10); else if (r < .32) { P('works', x + 52, y + 50); P('fuel', x + 125, y + 40); P('fuel', x + 152, y + 40); P('wall', x + 60, y + 128); } else if (r < .42) { P('statue', x + w / 2, y + h / 2); P('wall', x + 40, y + 30); P('wall', x + 140, y + 30); P('wall', x + 40, y + 130); }
         else for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) P(Math.random() < .85 ? 'hab' : 'fuel', x + 45 + i * 88, y + 44 + j * 78, .84);
       }
-      for (let i = 0; i < 46; i++) { const v = Math.random() < .5, x = v ? ((Math.random() * 7 | 0) * 256 - 90 + 256 + $rand(14, 64)) : $rand(60, MAPW - 60), y = v ? $rand(60, MAPH - 60) : ((Math.random() * 6 | 0) * 224 - 60 + 224 + $rand(14, 56)); P(Math.random() < .82 ? 'car' : 'wall', x, y); }
+      for (let i = 0; i < 46 * MAPK * MAPK; i++) { const v = Math.random() < .5, x = v ? ((Math.random() * (nx - 1) | 0) * 256 - 90 + 256 + $rand(14, 64)) : $rand(60, MAPW - 60), y = v ? $rand(60, MAPH - 60) : ((Math.random() * (ny - 1) | 0) * 224 - 60 + 224 + $rand(14, 56)); P(Math.random() < .82 ? 'car' : 'wall', x, y); }
     } else if (b === 'necro' && !SC) {
-      for (let by = 0; by < 5; by++) for (let bx = 0; bx < 5; bx++) {
+      for (let by = 0; by < (this.cfg.wide ? 6 : 5); by++) for (let bx = 0; bx < (this.cfg.wide ? 7 : 5); bx++) {
         const x = bx * 448 - 56, y = by * 384 - 100, r = Math.random(), X = x + 192, Y = y + 162; let top = 34;
         if (r < .3) { P('crypt', X - 100, Y - 90); P('crypt', X + 100, Y - 90); P('statue', X, Y - 90); top = 130; } else if (r < .5) { P('chapel', X, Y - 70); top = 170; } else if (r < .7) { P('obelisk', X, Y - 100); P('shrine', X - 110, Y - 96); P('shrine', X + 110, Y - 96); top = 130; }
         for (let j = y + top; j < y + 310; j += 40) for (let i = x + 24; i < x + 366; i += 38) P(Math.random() < .06 ? 'dead' : 'tomb', i, j, .62);
@@ -104,7 +108,7 @@ class Battle {
       }
     } else {
       const S = this.cfg.mission?.scenery || { salt: [['bow', 6], ['stack', 26], ['drift', 34], ['ribs', 6], ['anchor', 10], ['srk', 8], ['crate', 9], ['fuel', 8], ['derrick', 5]], orbit: [['module', 13], ['capsule', 11], ['truss', 20], ['panel', 16], ['oxy', 20], ['pipes', 14], ['crate', 12], ['dish', 5]], yard: [['heap', 20], ['cubes', 30], ['magnet', 7], ['car', 40], ['pipes', 12], ['crate', 12], ['fuel', 12], ['gantry', 5], ['truss', 8]], glass: [['prism', 46], ['splinter', 90], ['bloom', 14], ['slump', 13], ['srk', 6], ['ribs', 5], ['crate', 7], ['bunker', 4]], fungal: [['glowcap', 150], ['puffball', 34], ['toad', 40], ['shelf', 13], ['rock', 12], ['root', 8]], foundry: [['coil', 22], ['pipes', 30], ['crate', 12], ['fuel', 11], ['crucible', 15], ['gantry', 9], ['works', 4], ['furnace', 9]], hive: [['stalk', 130], ['blister', 48], ['ribs', 7], ['tusk', 22], ['root', 12], ['gullet', 9]], waste: [['thorn', 46], ['mesa', 15], ['srk', 14], ['ribs', 8], ['derrick', 8], ['fuel', 8], ['crate', 9], ['tower', 4], ['bunker', 4]], mire: [['gnarl', 170], ['spore', 34], ['dead', 36], ['rock', 14], ['cabin', 7], ['shrine', 6], ['logs', 12]], caldera: [['basalt', 44], ['vent', 18], ['cinder', 60], ['bunker', 6], ['fuel', 7], ['crate', 7], ['dish', 3]], forest: [['pine', 230], ['dead', 26], ['rock', 16], ['cabin', 9], ['shrine', 4], ['logs', 10], ['fuel', 4]], arctic: [['spine', 80], ['ice', 26], ['srock', 22], ['bunker', 11], ['dish', 7], ['fuel', 12], ['crate', 9]], beach: [['palm', 80], ['srk', 20], ['bunker', 11], ['trap', 30], ['crate', 20], ['tower', 7], ['hulk', 3], ['fuel', 10], ['wall', 10]] }[b];
-      for (const [k, n] of [...S].reverse()) for (let i = 0; i < n; i++) for (let tr = 0; tr < 14; tr++) {
+      for (const [k, n] of [...S].reverse()) for (let i = 0; i < n * MAPK * MAPK; i++) for (let tr = 0; tr < 14; tr++) {
         const x = $rand(40, MAPW - 40), y = $rand(50, MAPH - 30), t = this.terr(x, y);
         if (PROPS[k].tree && b !== 'arctic' && b !== 'waste' && b !== 'caldera' && vnoise(x / 150, y / 130, this.seed + 7) < (tr < 9 ? .5 : .3)) continue;
         if (k === 'hulk' ? Math.abs(y - (MAPH - 290)) > 90 : (t === 'water' && k !== 'trap') || t === 'lava' || t === 'deep' || (t === 'crust' && k !== 'vent') || (t === 'ice' && k !== 'ice')) continue;
@@ -135,15 +139,15 @@ class Battle {
     let toys = cover && cfg.live && !cfg.own ? { hard: 2, impossible: 2 }[cfg.diff] || 1 : 0, gift = PLANS[cfg.wit]?.gad; const arm = (s, i) => { if (s.ten) return stock(s.id); if (toys > 0 && !s.lo) { const c = CHASSIS[s.id], g = gift && enemyGad(c, 'hard', 9, 0, 0) ? gift : enemyGad(c, cfg.diff, even, hash(sd, i, 73), hash(sd, i, 74)), lo = g && withShield(c, stock(s.id), g); if (lo) { toys--; gift = ''; return lo; } } const id = cover > 0 && !s.lo && enemyShield(CHASSIS[s.id], cfg.diff, even, hash(sd, i, 71), hash(sd, i, 72)), lo = id && withShield(CHASSIS[s.id], stock(s.id), id); if (lo) cover--; return lo || s.lo || stock(s.id); };
     foes.forEach((s, i) => { const m = add(s.id, arm(s, i), 1, i, foes.length, s.pal || ENEMY_PAL[i % 3], this.diff); if (s.rv) { m.name = s.name; m.rival = s.rv; } if (s.me) { m.me_ = s.me; if (s.name) m.name = s.name; } this.brain(m, this.diff); if (s.ten) m.ten = 1; });
     if (cfg.own) this.ownSpots(); else this.mechs.forEach(m => { for (const o of this.near(m.x, m.y, 60)) if (Math.hypot(o.x - m.x, o.y - m.y) < 60) { this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); } });
-    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.worn) Ops.worn(this, cfg.worn); if (cfg.box) this.boxSetup(); if (cfg.hunt) this.warSetup(); if (cfg.mode) this.modeSetup(); if (this.live) { this.liveSetup(); this.groundSetup(); this.witsSetup(); } if (cfg.own) this.ownSetup(); if (cfg.live && !cfg.mode && !cfg.cq && !cfg.own) { if (cfg.ten) this.tenSeat(this.me); if (cfg.guest?.ten) this.tenSeat(this.guest); } if (!cfg.mission && !cfg.mode && !cfg.box && !cfg.hunt && this.mechs.some(isTen)) this.tenSetup(); else if (cfg.knock) this.tenKnock();
+    this.cam.x = this.me.x; this.cam.y = this.me.y; this.tune(this.me); if (cfg.cq) Conq.crew(this); if (cfg.gone) dbSetup(this); if (cfg.echo) echoSetup(this); cfg.mission?.setup(this); if (cfg.worn) Ops.worn(this, cfg.worn); if (cfg.box) this.boxSetup(); if (cfg.hunt) this.warSetup(); if (cfg.mode) this.modeSetup(); if (cfg.wide) this.wdSetup(); if (this.live) { this.liveSetup(); this.groundSetup(); this.witsSetup(); } if (cfg.own) this.ownSetup(); if (cfg.live && !cfg.mode && !cfg.cq && !cfg.own) { if (cfg.ten) this.tenSeat(this.me); if (cfg.guest?.ten) this.tenSeat(this.guest); } if (!cfg.mission && !cfg.mode && !cfg.box && !cfg.hunt && this.mechs.some(isTen)) this.tenSetup(); else if (cfg.knock) this.tenKnock();
   }
   brain(m, d) { this.tune(m);
     let s = 0, r = 0; for (const w of m.w) { const a = w.d.dmg * w.d.n / w.d.cd; s += a; r += a * w.d.rng; }
     m.ai = { d, pref: clamp(r / (s || 1) * .72, 34, 260), think: Math.random(), strafe: Math.random() < .5 ? 1 : -1, tgt: null, path: [], err: 0, errT: 0, stuck: 0, mx: 0, my: 0 };
   }
-  mini() { const c = this.mm = mkCanvas(72, 54), x = c.getContext('2d'); x.drawImage(this.ground, 0, 0, 72, 54); x.fillStyle = '#0d070899'; x.fillRect(0, 0, 72, 54); x.fillStyle = '#b8a98877'; for (const o of this.props) if (!o.p.tree) x.fillRect((o.x - o.w / 2) / 24.9, (o.y - o.d / 2) / 24.9, Math.max(1, o.w / 25), Math.max(1, o.d / 25)); }
+  mini() { const c = this.mm = mkCanvas(72, 54), x = c.getContext('2d'); x.drawImage(this.ground, 0, 0, 72, 54); x.fillStyle = '#0d070899'; x.fillRect(0, 0, 72, 54); x.fillStyle = '#b8a98877'; for (const o of this.props) if (!o.p.tree) x.fillRect((o.x - o.w / 2) / MMK, (o.y - o.d / 2) / MMK, Math.max(1, o.w / 25 / MAPK), Math.max(1, o.d / 25 / MAPK)); }
   // Biomes can shorten or lengthen sight.
-  tune(m) { if (!m.tuned) { m.tuned = true; m.st.sens *= this.bio.sens || 1; if (this.bio.rng) m.st.rng *= this.bio.rng; } }
+  tune(m) { if (!m.tuned) { m.tuned = true; m.st.sens *= (this.bio.sens || 1) * (this.wd?.dim || 1); if (this.bio.rng) m.st.rng *= this.bio.rng; } }
   // ----- fog of war -----
   // Each side shares its sensors. m.vis: the other side can see this mech. Firing gives a mech away briefly.
   eyes() { const e = this.mechs.filter(m => !m.side && (!m.dead || m.player)); if (this.spot) e.push(this.spot); if (this.dug || this.psg?.spark || this.cfg.mission?.eye) e.push(this.me); return e; }
@@ -163,15 +167,15 @@ class Battle {
     this.spot = lens > 1 && this.zoom > Math.max(1, lo) + .06 && this.aim ? { x: this.aim.x, y: this.aim.y, st: { sens: 130 } } : null;
   }
   sense() {
-    this.senT = .1; for (const m of this.mechs) { m.vis = !m.dead && !m.under && (this.t < m.ping && !(m.jamT > this.t) || this.mechs.some(e => e.side !== m.side && !e.dead && (this.dark ? this.glim(e, m) : (e.x - m.x) ** 2 + (e.y - m.y) ** 2 < ((this.vents && this.steam(m.x, m.y) ? Math.min(70, e.st.sens) : e.st.sens) * (m.jamT > this.t ? .5 : 1) * (m.ch.solo ? .5 : 1) + m.r) ** 2)) || (m.side && this.spot && Math.hypot(this.spot.x - m.x, this.spot.y - m.y) < 130 + m.r)); if (m.vis && m.side && !m.met) { m.met = true; this.toast('Contact: ' + m.name, '#ff8a68'); Snd.play('lock'); } }
-    if (this.cfg.mission?.eat) this.look(); if (this.psg) this.mask(); const f = this.fogM.getContext('2d'); this.fogV = (this.fogV || 0) + 1; f.globalCompositeOperation = 'destination-out'; for (const e of this.eyes()) { f.beginPath(); f.arc(e.x / 24.9, e.y / 24.9, e.st.sens / 24.9, 0, TAU); f.fill(); } this.beams_(f, 1 / 24.9); f.globalCompositeOperation = 'source-over';
+    this.senT = .1; for (const m of this.mechs) { m.vis = !m.dead && !m.under && (this.t < m.ping && !(m.jamT > this.t) || this.mechs.some(e => e.side !== m.side && !e.dead && (this.dark ? this.glim(e, m) : (e.x - m.x) ** 2 + (e.y - m.y) ** 2 < ((this.vents && this.steam(m.x, m.y) ? Math.min(70, e.st.sens) : e.st.sens) * (m.jamT > this.t ? .5 : 1) * (m.ch.solo ? .5 : 1) + m.r) ** 2)) || (m.side && this.spot && Math.hypot(this.spot.x - m.x, this.spot.y - m.y) < 130 + m.r)); if (m.vis && m.side && !m.met) { m.met = true; if (!this.wd || !m.sentry) this.toast('Contact: ' + m.name, '#ff8a68'); Snd.play('lock'); } }
+    if (this.cfg.mission?.eat) this.look(); if (this.psg) this.mask(); const f = this.fogM.getContext('2d'); this.fogV = (this.fogV || 0) + 1; f.globalCompositeOperation = 'destination-out'; for (const e of this.eyes()) { f.beginPath(); f.arc(e.x / MMK, e.y / MMK, e.st.sens / MMK, 0, TAU); f.fill(); } this.beams_(f, 1 / MMK); f.globalCompositeOperation = 'source-over';
   }
   // Computer pilots with no contact search around the nearest enemy, never exactly at it.
   hunt(m) { const A = m.ai; if (A.passive || (!m.side && this.cfg.mission)) return null; if (!A.hunt || this.t > A.huntT || Math.hypot(A.hunt[0] - m.x, A.hunt[1] - m.y) < 50) { let b = null, s = 1e9; for (const e of this.mechs) if (e.side !== m.side && !e.dead) { const d = Math.hypot(e.x - m.x, e.y - m.y); if (d < s) { s = d; b = e; } } if (!b) return null; const n = Math.min(240, s * .4); A.hunt = [clamp(b.x + $rand(-n, n), 40, MAPW - 40), clamp(b.y + $rand(-n, n), 60, MAPH - 40)]; A.huntT = this.t + 7; } return A.hunt; }
   drawFog(x, ox, oy) {
     const { lw, lh } = this; if (!this.fogC || this.fogC.width !== lw || this.fogC.height !== lh) this.fogC = mkCanvas(lw, lh); const f = this.fogC.getContext('2d');
     // The veil, stretched from the small map of what was seen, is kept for the screen and 48 px around it until that map changes or the view leaves it.
-    const G = 48, V = this.veil ||= { c: mkCanvas(1, 1) }, c = V.c; if (V.v !== this.fogV || c.width !== lw + G * 2 || c.height !== lh + G * 2 || Math.abs(V.x - ox) > G || Math.abs(V.y - oy) > G) { V.v = this.fogV; V.x = ox; V.y = oy; c.width = lw + G * 2; c.height = lh + G * 2; const v = c.getContext('2d'); v.fillStyle = '#0d0708'; v.globalAlpha = .5; v.fillRect(0, 0, c.width, c.height); v.globalAlpha = .68; v.drawImage(this.fogM, G - ox, G - oy, 72 * 24.9, 54 * 24.9); }
+    const G = 48, V = this.veil ||= { c: mkCanvas(1, 1) }, c = V.c; if (V.v !== this.fogV || c.width !== lw + G * 2 || c.height !== lh + G * 2 || Math.abs(V.x - ox) > G || Math.abs(V.y - oy) > G) { V.v = this.fogV; V.x = ox; V.y = oy; c.width = lw + G * 2; c.height = lh + G * 2; const v = c.getContext('2d'); v.fillStyle = '#0d0708'; v.globalAlpha = .5; v.fillRect(0, 0, c.width, c.height); v.globalAlpha = .68; v.drawImage(this.fogM, G - ox, G - oy, 72 * MMK, 54 * MMK); }
     f.globalCompositeOperation = 'copy'; f.drawImage(c, V.x - G - ox, V.y - G - oy); f.globalCompositeOperation = 'destination-out';
     for (const e of this.eyes()) { const r = Math.round(e.st.sens); f.drawImage(fogHole(r), Math.round(e.x) - r - ox, Math.round(e.y) - r - oy); } this.beams_(f, 1, ox, oy); x.drawImage(this.fogC, 0, 0);
   }
@@ -182,6 +186,8 @@ class Battle {
     for (const o of this.props) { const c = o.p.hard <= ci ? 1.6 : o.p.tree || o.p.hp < 70 || o.p.door ? 9 : 0; for (let j = Math.max(0, (o.y - o.d / 2 - r) / CELL | 0); j <= Math.min(GH - 1, (o.y + o.d / 2 + r) / CELL | 0); j++) for (let i = Math.max(0, (o.x - o.w / 2 - r) / CELL | 0); i <= Math.min(GW - 1, (o.x + o.w / 2 + r) / CELL | 0); i++) { const X = i * CELL + 16, Y = j * CELL + 16; if (Math.abs(X - o.x) < o.w / 2 + r && Math.abs(Y - o.y) < o.d / 2 + r) { const k = j * GW + i; g[k] = c && g[k] ? Math.max(g[k], c) : 0; } } }
     if (this.plan?.dry) for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (g[j * GW + i] && this.wade(i * CELL + 16, j * CELL + 16)) g[j * GW + i] = Math.max(2, g[j * GW + i]);
     if (this.bio.molten || this.plan?.deep || this.holes) for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (g[j * GW + i] && this.terr(i * CELL + 16, j * CELL + 16) === 'lava') g[j * GW + i] = Math.max(14, g[j * GW + i]); if (this.plan?.deep || this.holes) for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = i * CELL + 16, y = j * CELL + 16; if (this.isDeep(x, y) || this.isDeep(x - 13, y) || this.isDeep(x + 13, y) || this.isDeep(x, y - 13) || this.isDeep(x, y + 13)) g[j * GW + i] = 0; }
+    if (this.cfg.wide && this.bio.molten) for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const k = j * GW + i, x = i * CELL + 16, y = j * CELL + 16; if (g[k] && g[k] < 5 && [[28, 0], [-28, 0], [0, 28], [0, -28]].some(d => this.terr(x + d[0], y + d[1]) === 'lava')) g[k] = 5; }
+    if (this.cfg.wide) for (let i = 0; i < GW; i++) { if (!g[GW + i]) g[i] = 0; if (!g[GW * (GH - 2) + i]) g[GW * (GH - 1) + i] = 0; } // no squeezing past a wall along the edge
     if (this.gHot) for (const h of this.gHot) if (g[h.k]) g[h.k] = Math.max(6, g[h.k]);
     return this.nav[ci] = g;
   }
@@ -189,7 +195,7 @@ class Battle {
     const s = (clamp(m.y / CELL | 0, 0, GH - 1)) * GW + clamp(m.x / CELL | 0, 0, GW - 1), e = (clamp(ty / CELL | 0, 0, GH - 1)) * GW + clamp(tx / CELL | 0, 0, GW - 1);
     const D = new Float32Array(GW * GH).fill(1e9), F = new Int32Array(GW * GH).fill(-1), H = [[0, s]]; D[s] = 0; const ex = e % GW, ey = e / GW | 0; let best = s, bh = 1e9;
     const push = v => { let i = H.push(v) - 1; while (i) { const p = i - 1 >> 1; if (H[p][0] <= v[0]) break; H[i] = H[p]; i = p; } H[i] = v; }, pop = () => { const t = H[0], v = H.pop(); if (H.length) { let i = 0; for (; ;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= v[0]) break; H[i] = H[c]; i = c; } H[i] = v; } return t; };
-    for (let it = 0; H.length && it < 2600; it++) {
+    for (let it = 0; H.length && it < GW * GH + 248; it++) {
       const [, k] = pop(), x = k % GW, y = k / GW | 0, h = Math.hypot(x - ex, y - ey); if (h < bh) { bh = h; best = k; } if (k === e) break;
       for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { if (!i && !j) continue; const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= GW || Y >= GH) continue; const q = Y * GW + X; if (!g[q] || (i && j && (!g[y * GW + X] || !g[Y * GW + x]))) continue; const c = D[k] + g[q] * (i && j ? 1.41 : 1); if (c < D[q] - .001) { D[q] = c; F[q] = k; push([c + Math.hypot(X - ex, Y - ey), q]); } }
     }
@@ -222,7 +228,7 @@ class Battle {
   }
   judge(dt) {
     if (this.cfg.box) return this.boxTick(dt); if (this.beats) this.ownTick(dt);
-    if (this.ord) ; else if (this.mode) this.modeTick(dt);
+    if (this.ord) ; else if (this.mode) this.modeTick(dt); else if (this.wd) this.wdTick(dt);
     else if (this.cfg.mission) { const r = this.mission(dt); if (!this.over && r) { this.over = r; Snd.play(r === 'win' ? 'win' : 'lose'); this.toast(r === 'win' ? this.cfg.mission.won || 'Mission complete' : 'Mission failed', '#e8c36a'); this.ui.phase(r); } }
     else if (!this.over) { const V = this.ten?.visit, foe = this.mechs.some(m => (m.ctrl ? m.ctrl.side : m.side) && !m.dead && !m.empty && !(V && m.ch.ten === 'caller')) /* uninvited Callers without a body do not hold up a win */, pal = this.mechs.some(m => !(m.ctrl ? m.ctrl.side : m.side) && !m.dead && !m.empty); if (!foe) { if (V) for (const m of this.mechs) if (m.ch.ten && m.side && !m.dead) this.tenGone(m); this.over = 'win'; Snd.play('win'); this.toast('Field secured', '#e8c36a'); if (this.wrecks.some(w => !w.done) && !this.me.dead) this.toast('Strip the wrecks, then extract'); this.ui.phase('win'); } else if (!pal) { this.over = 'loss'; Snd.play('lose'); this.toast('All forces lost', '#e8553a'); this.ui.phase('loss'); } }
     if (this.over) { this.overT ??= this.t; this.endT += dt; if (this.endT > 3.5 && (this.cfg.duel || this.over === 'loss' || (this.me.dead && !(this.guest?.human && !this.guest.dead)))) this.finish(); }
@@ -317,7 +323,7 @@ class Battle {
         if (Math.random() < .12) A.strafe *= -1;
         if (!A.block && D < pref * 1.35) { const a = Math.atan2(e.y - m.y, e.x - m.x), rad = clamp((D - pref) / (pref * .4), -1, 1), ta = a + A.strafe * Math.PI / 2; A.mx = Math.cos(a) * rad + Math.cos(ta) * (pref < 50 ? .25 : .9); A.my = Math.sin(a) * rad + Math.sin(ta) * (pref < 50 ? .25 : .9); A.path = []; }
         else { A.path = this.path(m, e.x, e.y); this.follow(m); if (this.cfg.own) { const q = A.path.at(-1) || [m.x, m.y]; A.brk = Math.hypot(q[0] - e.x, q[1] - e.y) > 60; } }
-        if (this.mode) this.modeSteer(m, A);
+        if (this.mode || this.wd) this.modeSteer(m, A);
       }
     }
     if (A.path.length) this.follow(m);
@@ -341,7 +347,7 @@ class Battle {
     if (m.kx || m.ky) { m.x += m.kx * dt; m.y += m.ky * dt; const q = Math.exp(-dt * 3.2); m.kx *= q; m.ky *= q; if (Math.abs(m.kx) + Math.abs(m.ky) < 3) m.kx = m.ky = 0; }
     if (t === 'lava') {
       m.heat += 5 * dt; if ((m.burn = (m.burn || 0) - dt) < 0 && !m.dead) { m.burn = .5; this.wound(m, 1.6, 0, 0, m.x, m.y, null, true, m.ch.unit === 'men' ? 'CT' : Math.random() < .5 && m.str.LL > 0 || m.str.RL <= 0 ? 'LL' : 'RL'); this.burst(m.x, m.y, 5, '#ff9a30', 50, 70, 3); if (m.player && this.t > (m.burnT || 0)) { m.burnT = this.t + 6; this.toast('Lava! Get your feet out', '#e8553a'); } if (m.dead) return; }
-    } else if (m.ai && this.bio.molten && !hov && (ix || iy)) { // Computer pilots steer around lava.
+    } else if (m.ai && this.bio.molten && !hov && (ix || iy) && !(m.wadeT > this.t)) { // Computer pilots steer around lava.
       const a = Math.atan2(iy, ix), d = m.r + 16; for (const k of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6]) if (this.terr(m.x + Math.cos(a + k) * d, m.y + Math.sin(a + k) * d) !== 'lava') { ix = Math.cos(a + k); iy = Math.sin(a + k); break; }
     } const l = Math.hypot(ix, iy); let want = 0;
     if (m.ch.siege) this.outrig(m, dt);
@@ -511,9 +517,9 @@ class Battle {
     if (b && K.sal >= 1) { K.sal = 0; b.done = true; this.onStrip?.(b); this.loot.push(...b.loot); b.loot.forEach(id => say('Salvaged ' + ITEMS[id].name, fitsCls(ITEMS[id], m.ch) ? '#e8c36a' : '#a09888')); for (const t of ['B', 'M']) if (m.ammoX[t]) m.ammo[t] = Math.min(m.ammoX[t], m.ammo[t] + m.ammoX[t] * .3); for (const c of COMPS) if (m.str[c] > 0) m.arn[c] = Math.min(m.arx[c], m.arn[c] + m.arx[c] * .15); if (m.ch.brood) { m.alloy = Math.min(ALLOY.max, m.alloy + ALLOY.wreck); say((m.ch.drones ? 'Power +' : 'Alloy +') + ALLOY.wreck, '#f0c876'); } say('Ammo and plate restocked', '#8fb86a'); if (!m.human) Snd.play('loot'); }
   }
   // ----- structures -----
-  hurt(o, d, src) { if (o.hp <= 0 || o.p.solid) return; o.hp -= d; if (o.hp <= 0) this.raze(o, src); }
+  hurt(o, d, src) { if (o.hp <= 0 || o.p.solid || o.goal && !this.wdHurt(o, src)) return; o.hp -= d; if (o.hp <= 0) this.raze(o, src); }
   raze(o, src) {
-    const at = this.props.indexOf(o); if (at < 0) return; this.props.splice(at, 1); this.idx(o, false); this.navDirty = true; o.hp = Math.min(o.hp, 0); this.cfg.mission?.razed?.(this, o, src); if (o.k === 'truck' && this.toll) { this.toll.burnt++; this.chat('truck', null, 1); this.boom(o.x, o.y, 22); } const s = rubbleSprite(o.k); this.gx.drawImage(s.cv, o.x - s.ox | 0, o.y - s.oy | 0); const q = this.tally(src); if (q && !o.p.tree && o.p.hp > 20) q.razed++;
+    const at = this.props.indexOf(o); if (at < 0) return; this.props.splice(at, 1); this.idx(o, false); this.navDirty = true; o.hp = Math.min(o.hp, 0); this.cfg.mission?.razed?.(this, o, src); if (o.goal) this.wdRazed(o); if (o.k === 'truck' && this.toll) { this.toll.burnt++; this.chat('truck', null, 1); this.boom(o.x, o.y, 22); } const s = rubbleSprite(o.k); this.gx.drawImage(s.cv, o.x - s.ox | 0, o.y - s.oy | 0); const q = this.tally(src); if (q && !o.p.tree && o.p.hp > 20) q.razed++;
     const big = o.w * o.d / 500, v = this.near_v(o); if (o.p.ex) { if (this.ash) this.spark(o.x, o.y); this.boom(o.x, o.y, o.p.ex, o.p.tint); this.splash(o.x, o.y, o.p.ex, o.k === 'fuel' ? 34 : 12, -1, src); for (const q of this.near(o.x, o.y, o.p.ex + 20)) if (q.p.fl) this.ignite(q); } else if (o.p.jam) { Snd.play('acid', this.vol(o) * .7); this.burst(o.x, o.y, 12, '#b89ac8', 60, 50, 8); this.haze.push({ x: o.x, y: o.y, r: 72, t: 13 }); if (this.haze.length > 12) this.haze.shift(); } else if (o.p.acid) { Snd.play('acid', this.vol(o)); this.burst(o.x, o.y, 12, '#9ad83a', 80, 60, 8); this.pools.push({ x: o.x, y: o.y + 3, r: 27, t: 6, n: 0, d: o.p.acid, side: -1, src }); if (this.pools.length > 24) this.pools.shift(); } else if (!o.p.tree) Snd.play('crash', this.vol(o));
     const col = { stone: '#75706b', rust: '#7c4a2c', wood: '#5e442f', conc: '#87817a', ice: '#9fcfe0', rock: '#66625f', bone: '#b9ab8a', redrock: '#8f4e35', basalt: '#474047', flesh: '#96423c', salt: '#c4bfae', hull: '#7d8794', cap: '#6a7f8c', glass: '#8ae0cc' }[o.p.rub] || ({ palm: '#5b7a35', stalk: '#96423c', blister: '#9ad83a', glowcap: '#58d8b8', splinter: '#8ae0cc' }[o.k] || '#33513a');
     for (let i = 0; i < Math.min(26, 5 + big * 2); i++) this.chunk(o.x + $rand(-o.w, o.w) / 2, o.y + $rand(-o.d, o.d) / 2, $rand(4, o.p.h * .7), col); if (o.p.hp > 60) { for (let i = 0; i < Math.min(22, big * 3); i++) this.part(o.x + $rand(-o.w, o.w) * .6, o.y + $rand(-o.d, o.d) * .6, $rand(0, o.p.h * .5), $rand(.7, 1.7), 'smoke', $rand(6, 14), '#6a625c', $rand(-14, 14), $rand(-8, 8), 10); this.shake = Math.max(this.shake, 3 * v); }
@@ -801,10 +807,10 @@ class Battle {
       const big = (s, y, c) => { const [X, Y, z] = this.seat(s, y | 0); this.hudWord(x, s, X, Y, c, .5, z); }; if (m.jam > 0) big('Weapons jammed', H * .52, '#8fd05a'); if (m.stun > 0) big('Legs locked', H * .56, '#58b6e8'); if (m.down) big(m.ch.flesh ? 'Exhausted' : 'Reactor shutdown', H * .6, this.t * 4 & 1 ? '#f0a030' : '#b0381c');
     }
     // minimap
-    const mw = 76, X = W - mw - 4, Y = 4; this.panel(x, X, Y, mw, 58); if (this.gone?.map || m.ch.sail && m.str.HD <= 0) text(x, this.cfg.mission?.dark || 'Sold', X + mw / 2, Y + 26, '#6e625c', .5); else { x.drawImage(this.mm, X + 2, Y + 2); x.globalAlpha = this.spec ? 0 : .8; x.drawImage(this.fogM, X + 2, Y + 2); x.globalAlpha = 1; for (const w of this.wrecks) if (!w.done) { x.fillStyle = '#e8c36a'; x.fillRect(X + 1 + w.x / 24.9 | 0, Y + 1 + w.y / 24.9 | 0, 2, 2); } for (const e of this.mechs) if (!e.dead && (e.vis || this.spec || !e.side)) { x.fillStyle = e.player ? '#ffffff' : e.later ? '#a09888' : e.side ? '#ff4a2c' : '#58b6e8'; const u = X + 1 + e.x / 24.9 | 0, v = Y + 1 + e.y / 24.9 | 0; if (EYE && e.side) { x.fillRect(u + 1, v - 1, 1, 5); x.fillRect(u - 1, v + 1, 5, 1); } else x.fillRect(u, v, 3, 3); } }
-    if (this.gone?.heat && !m.dead) text(x, '?', 49, H - 32, '#6e625c'); if (this.v3 && this.yaw && !this.gone?.map) { const c = this.spec ? this.cam : m, [u, v] = this.face(0, -1); x.fillStyle = '#ffffff'; for (let i = 4; i < 12; i += 2) x.fillRect(clamp(X + 2 + c.x / 24.9 + u * i, X + 2, X + mw - 3) | 0, clamp(Y + 2 + c.y / 24.9 + v * i, Y + 2, Y + 55) | 0, 1, 1); } // where the turned camera looks
-    const A = this.mechs.filter(e => (!e.side || e.ugly) && !e.later && !e.dead && !e.owner && !(this.mode && e.fix)).length, B = this.mechs.filter(e => e.side && !e.ugly && !e.dead && !e.owner && !(this.mode && e.fix)).length; text(x, 'Allied ' + A, X + 2, Y + 61, '#58b6e8'); text(x, 'Foe ' + B, X + mw - 2, Y + 61, '#ff6a4a', 1);
-    if (m.ch.sail) this.sailHud(x, W, H); this.goalHud(x, W); if (this.cfg.mission) this.missionHud(x, W, H, r); if (this.mode) this.modeHud(x, W, H, r); if (this.live) this.liveHud(x, W, H); if (this.ord) this.ordHud(x, W, H, r); if (this.war) this.huntHud(x, W, H); this.gadHud(x, W, H); if (this.net) this.footHud(x, W, H);
+    const mw = 76, X = W - mw - 4, Y = 4; this.panel(x, X, Y, mw, 58); if (this.gone?.map || m.ch.sail && m.str.HD <= 0) text(x, this.cfg.mission?.dark || 'Sold', X + mw / 2, Y + 26, '#6e625c', .5); else { x.drawImage(this.mm, X + 2, Y + 2); x.globalAlpha = this.spec ? 0 : .8; x.drawImage(this.fogM, X + 2, Y + 2); x.globalAlpha = 1; for (const w of this.wrecks) if (!w.done) { x.fillStyle = '#e8c36a'; x.fillRect(X + 1 + w.x / MMK | 0, Y + 1 + w.y / MMK | 0, 2, 2); } for (const e of this.mechs) if (!e.dead && (e.vis || this.spec || !e.side)) { x.fillStyle = e.player ? '#ffffff' : e.later ? '#a09888' : e.side ? '#ff4a2c' : '#58b6e8'; const u = X + 1 + e.x / MMK | 0, v = Y + 1 + e.y / MMK | 0; if (EYE && e.side) { x.fillRect(u + 1, v - 1, 1, 5); x.fillRect(u - 1, v + 1, 5, 1); } else x.fillRect(u, v, 3, 3); } }
+    if (this.gone?.heat && !m.dead) text(x, '?', 49, H - 32, '#6e625c'); if (this.v3 && this.yaw && !this.gone?.map) { const c = this.spec ? this.cam : m, [u, v] = this.face(0, -1); x.fillStyle = '#ffffff'; for (let i = 4; i < 12; i += 2) x.fillRect(clamp(X + 2 + c.x / MMK + u * i, X + 2, X + mw - 3) | 0, clamp(Y + 2 + c.y / MMK + v * i, Y + 2, Y + 55) | 0, 1, 1); } // where the turned camera looks
+    const A = this.mechs.filter(e => (!e.side || e.ugly) && !e.later && !e.dead && !e.owner && !(this.mode && e.fix)).length, B = this.mechs.filter(e => e.side && !e.ugly && !e.dead && !e.owner && !(this.mode && e.fix) && !(this.wd && e.sentry)).length; text(x, 'Allied ' + A, X + 2, Y + 61, '#58b6e8'); text(x, 'Foe ' + B, X + mw - 2, Y + 61, '#ff6a4a', 1);
+    if (m.ch.sail) this.sailHud(x, W, H); this.goalHud(x, W); if (this.cfg.mission) this.missionHud(x, W, H, r); if (this.mode) this.modeHud(x, W, H, r); if (this.wd) this.wdHud(x, W, H, r); if (this.live) this.liveHud(x, W, H); if (this.ord) this.ordHud(x, W, H, r); if (this.war) this.huntHud(x, W, H); this.gadHud(x, W, H); if (this.net) this.footHud(x, W, H);
     this.toastHud(x, W); if (this.caps) this.capHud(x);
     this.drawNums(x, r); for (const f of this.floats) { const [X, Y] = this.scr(f.x, f.y); z > 1 ? this.floatAt(x, f, X * r, Y * r - f.t * 14, W) : text(x, f.s, X * r, Y * r - f.t * 14, f.c, .5); }
     if (T) for (const s of [T.l, T.r]) if (s) { const c = (X, Y, R, a) => { x.globalAlpha = a; x.drawImage(puff('#d8ccb0', R), X - R | 0, Y - R | 0); x.globalAlpha = 1; }; c(s.x0, s.y0, 24, .16); c(s.x0 + s.dx * 20, s.y0 + s.dy * 20, 10, .5); }

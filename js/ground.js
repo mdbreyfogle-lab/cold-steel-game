@@ -19,14 +19,14 @@ Object.assign(Battle.prototype, {
   // ----- water -----
   // The order in which squares of 8 px go under: by distance from the water, uneven.
   gRise() {
-    const W = 224, H = 168, N = W * H, d = new Float32Array(N).fill(99); let q = []; for (let k = 0; k < N; k++) if (this.terr(k % W * 8 + 4, (k / W | 0) * 8 + 4) === 'water') { d[k] = 0; q.push(k); }
+    const W = EW, H = EH, N = W * H, d = new Float32Array(N).fill(99); let q = []; for (let k = 0; k < N; k++) if (this.terr(k % W * 8 + 4, (k / W | 0) * 8 + 4) === 'water') { d[k] = 0; q.push(k); }
     if (!q.length) return; const had = q.length; for (let n = 1; n <= GR.reach + 4; n++) { const z = []; for (const k of q) for (const e of [k % W ? k - 1 : -1, k % W < W - 1 ? k + 1 : -1, k - W, k + W]) if (e >= 0 && e < N && d[e] === 99) { d[e] = n; z.push(e); } q = z; }
     const L = []; for (let k = 0; k < N; k++) if (d[k] > 0 && d[k] < 99) { const v = d[k] + vnoise(k % W / 9, (k / W | 0) / 8, this.seed + 21) * 14 - 5; if (v < GR.reach) L.push([k, v]); } L.sort((a, b) => a[1] - b[1] || a[0] - b[0]); L.length = Math.min(L.length, Math.max(0, N * GR.most - had | 0)); this.gWet = new Uint8Array(N); this.flood = { L, i: 0 };
   },
   // How many squares are under by now, a few dozen a step at most.
   rising() {
     const F = this.flood, f = (this.t - GR.rise) / GR.over; if (f <= 0 || F.i >= F.L.length) return; const v = Math.min(1, f) * GR.reach; if (!F.told) { F.told = true; this.toast('The water is rising', '#7fc8e0'); this.chat('flood', null, 1); }
-    const W = 224, U = this.gWet, c = GROUND[WADE[this.cfg.biome] || (this.cfg.biome === 'mire' ? 'bog' : 'water')], cell = (k, n) => { const i = k % W, j = k / W | 0; for (let q = 0; q < 4; q++) { this.gx.fillStyle = c[1 + (hash(i * 2 + q % 2, j * 2 + (q >> 1), 6) * 2.3 | 0)]; this.gx.fillRect(i * 8 + q % 2 * 4, j * 8 + (q >> 1) * 4, 4, 4); } if (n) { this.gx.fillStyle = c[4]; this.gx.fillRect(i * 8, j * 8, 8, 2); } }, wet = k => k < 0 || U[k] || this.terr(k % W * 8 + 4, (k / W | 0) * 8 + 4) === 'water';
+    const W = EW, U = this.gWet, c = GROUND[WADE[this.cfg.biome] || (this.cfg.biome === 'mire' ? 'bog' : 'water')], cell = (k, n) => { const i = k % W, j = k / W | 0; for (let q = 0; q < 4; q++) { this.gx.fillStyle = c[1 + (hash(i * 2 + q % 2, j * 2 + (q >> 1), 6) * 2.3 | 0)]; this.gx.fillRect(i * 8 + q % 2 * 4, j * 8 + (q >> 1) * 4, 4, 4); } if (n) { this.gx.fillStyle = c[4]; this.gx.fillRect(i * 8, j * 8, 8, 2); } }, wet = k => k < 0 || U[k] || this.terr(k % W * 8 + 4, (k / W | 0) * 8 + 4) === 'water';
     for (let n = 0; n < 40 && F.i < F.L.length && F.L[F.i][1] <= v; n++) { const k = F.L[F.i++][0]; U[k] = 1; cell(k, !wet(k - W)); if (k + W < U.length && U[k + W]) cell(k + W, false); }
   },
   // ----- fire -----
@@ -49,7 +49,7 @@ Object.assign(Battle.prototype, {
     const w = Math.min(1, this.gust() / 30), wx = Math.cos(this.wa) * w, wy = Math.sin(this.wa) * w, n = this.gHot.length; for (let q = 0; q < n && this.gHot.length < GR.hot; q++) { const h = this.gHot[q], a = Math.random() * 8 | 0, X = [1, 1, 0, -1, -1, -1, 0, 1][a], Y = [0, 1, 1, 1, 0, -1, -1, -1][a], i = h.k % GW + X, k = h.k + X + Y * GW; if (i >= 0 && i < GW && Math.random() < GR.spread * (1 + (X * wx + Y * wy) * .9) * (a & 1 ? .6 : 1) && this.fuel(k)) this.kindle(k); }
     const on = new Set(this.gHot.map(h => h.k)), at = (x, y) => on.has((clamp(y, 0, MAPH - 1) / CELL | 0) * GW + (clamp(x, 0, MAPW - 1) / CELL | 0));
     for (const h of this.gHot) if (Math.random() < .12) for (const o of this.near(h.x, h.y, 14)) if (o.p.fl) this.ignite(o);
-    for (const m of [...this.mechs]) if (!m.dead && !m.ch.fly && !m.hop && !m.fix && !(m.safe > this.t) && at(m.x, m.y) && !this.gWet?.[(m.y >> 3) * 224 + (m.x >> 3)]) { m.heat += GR.heat * (m.ch.flesh ? 0 : 1); this.wound(m, GR.hurt * (m.ch.flesh ? 1.6 : 1), 0, 0, m.x, m.y, null, true, Math.random() < .5 ? 'LL' : 'RL'); if (m.player && this.once('inFire')) this.toast('You are standing in the fire', '#ff9a50'); }
+    for (const m of [...this.mechs]) if (!m.dead && !m.ch.fly && !m.hop && !m.fix && !(m.safe > this.t) && at(m.x, m.y) && !this.gWet?.[(m.y >> 3) * EW + (m.x >> 3)]) { m.heat += GR.heat * (m.ch.flesh ? 0 : 1); this.wound(m, GR.hurt * (m.ch.flesh ? 1.6 : 1), 0, 0, m.x, m.y, null, true, Math.random() < .5 ? 'LL' : 'RL'); if (m.player && this.once('inFire')) this.toast('You are standing in the fire', '#ff9a50'); }
     for (const f of this.folk) if (!f.run && this.gHot.some(h => Math.hypot(h.x - f.x, h.y - f.y) < 90)) f.run = this.t; if (!(this.hotNav > this.t)) { this.hotNav = this.t + 2; this.navDirty = true; }
   },
   // ----- bridges -----

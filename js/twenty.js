@@ -44,9 +44,9 @@ Object.assign(Battle.prototype, {
   // The mercenary of the other campaign, in their own machine if there is one, evened out so that a heavier one is not a harder one.
   hire(x, y, k, d) { const c = this.cfg.merc || { id: 'templar', lo: stock('templar'), pal: paintPal(3), name: 'The mercenary' }; this.clearAt(x, y, 34); const m = new Mech(CHASSIS[c.id], c.lo, 1, x, y, c.pal, d); m.name = c.name; const T = new Mech(CHASSIS.templar, stock('templar'), 1, 0, 0, c.pal, d), hp = e => sum(COMPS.map(q => e.arx[q] + e.stx[q])), f = k * hp(T) / hp(m); for (const q of COMPS) { m.arn[q] = m.arx[q] *= f; m.str[q] = m.stx[q] *= f; } m.dm *= clamp(T.st.dps / (m.st.dps || 1), .3, 1.6); this.brain(m, d); this.mechs.push(m); return m; },
   // The instinct of a body, or the one a mission lends. Runs from feed on every step.
-  skillOf() { const M = this.cfg.mission; if (this.me.lv) return this.me.dead ? null : [this.me.ch.ten === 'caller' ? 'Find a wreck' : 'Move in', 0]; if (this.psg) return [this.twinOn() ? 'Swap' : 'Jump', 0]; if (M?.act) return [M.act(this), 0]; return !M?.eat || !(this.cfg.no > 3) ? null : M.skill && !this.cue.shed ? SKILL[M.skill] : SKILL[this.me.ch.id]; },
+  skillOf() { const M = this.cfg.mission; if (this.wd) return this.wdOffer(); if (this.me.lv) return this.me.dead ? null : [this.me.ch.ten === 'caller' ? 'Find a wreck' : 'Move in', 0]; if (this.psg) return [this.twinOn() ? 'Swap' : 'Jump', 0]; if (M?.act) return [M.act(this), 0]; return !M?.eat || !(this.cfg.no > 3) ? null : M.skill && !this.cue.shed ? SKILL[M.skill] : SKILL[this.me.ch.id]; },
   skill() {
-    if (this.me.lv) return this.tenAsk(this.me);
+    if (this.wd) return this.wdFlyOut(); if (this.me.lv) return this.tenAsk(this.me);
     if (this.psg) return this.jump(); if (this.cfg.mission?.act) return this.me.dead || this.over ? 0 : this.cfg.mission.use(this);
     const m = this.me, K = this.skillOf(); if (!K || m.dead || m.down || this.over === 'loss') return; if (this.dug) return this.dug > .5 && this.rise(); if (this.skT > 0 || m.stun > 0 || this.leap) return Snd.play('ui', .4); const k = K[0]; this.skT = K[1];
     if (k === 'Dive') { if (this.air < .3) return this.toast('Out of breath', '#f0c876'); if (this.terr(m.x, m.y) === 'lava') return; this.dug = .01; m.buried = true; m.vis = false; this.mechs = this.mechs.filter(e => e !== m); this.burst(m.x, m.y, 30, '#c08a58', 110, 90, 4); Snd.at(m); return Snd.play('crash', .7, 1.4); }
@@ -107,7 +107,7 @@ Object.assign(Battle.prototype, {
   // Darkness, lit rooms and the guards' lamps, over the picture of either view.
   lamps(x) {
     if (this.mem) Past.paint(this, x); if (this.ten) this.tenPaint(x); if (this.live) { this.people(x); if (this.dark) this.nightfall(x); }
-    if (this.mode) this.modePaint(x); if (this.ord) this.ordPaint(x);
+    if (this.mode) this.modePaint(x); if (this.wd) this.wdPaint(x); if (this.ord) this.ordPaint(x);
     const M_ = this.cfg.mission; M_?.paint?.(this, x); if (this.sub) this.subPaint(x); if (!M_?.eat && !M_?.side) return; const S = (X, Y) => [X, Y], N = this.cfg.mission.night; const poly = P => this.outline(P).forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]));
     if (N) { x.fillStyle = N; x.beginPath(); x.rect(0, 0, this.lw, this.lh); for (const r of this.rooms || []) if (r.lit) { poly([S(r.x, r.y - 26), S(r.x, r.Y), S(r.X, r.Y), S(r.X, r.y - 26)]); x.closePath(); } x.fill('evenodd'); }
     for (const e of this.mechs) if (e.lamp && !e.dead) { const L = e.lamp, c = this.scr(e.x, e.y, 0); if (!this.fp && (c[0] < -260 || c[1] < -260 || c[0] > this.lw + 260 || c[1] > this.lh + 260)) continue; const ray = r => { const P = [S(e.x, e.y)]; for (let i = 0; i <= 10; i++) { const a = e.torso + L.d + L.a * (i / 5 - 1), C = Math.cos(a), Z = Math.sin(a); let d = 12; while (d < r) { const o = this.propAt(e.x + C * d, e.y + Z * d); if (o && o.hp > 30) break; d += 8; } d = Math.min(d, r); P.push(S(e.x + C * d, e.y + Z * d)); } return P; }; x.fillStyle = this.wasHot ? '#ff7048' : '#ffe9a8'; for (const [k, a] of [[1, .15], [.62, .12]]) { x.globalAlpha = a; x.beginPath(); poly(ray(L.r * k)); x.closePath(); x.fill(); } x.globalAlpha = 1; }

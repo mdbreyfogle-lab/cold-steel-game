@@ -82,7 +82,7 @@ function netHost(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quick
       return [nid(m), n1(m.x), n1(m.y), n2(m.leg), n2(m.torso), n2(m.arm), n2(m.phase), n2(m.stride), n1(m.v), n1(m.crouch), Math.round(m.heat), fl, COMPS.map(c => Math.ceil(m.arn[c])), COMPS.map(c => Math.ceil(m.str[c])), m.w.map(w => Math.round(w.cd * 10)), x];
     });
     const L = B.shots.filter(s => !(s.wait > 0)).slice(-140).map(s => { s.nid ??= ++shot; const o = [s.nid, s.D.id, s.D.load || 0, n1(s.x), n1(s.y), Math.round(s.z), Math.round(s.up || 0), n2(s.a), Math.round(s.v), Math.round(s.d), Math.round(Math.min(s.rng, 5000)), s.side]; if (s.lob) o.push(Math.round(s.lob), n1(s.tx), n1(s.ty)); return o; });
-    return [seq += rec ? 2 : 1, n2(B.t), M, L, B.pools.map(p => [n1(p.x), n1(p.y), n1(p.r), n1(p.t)]), B.sky.map(s => [n1(s.x), n1(s.y), n2(s.t), s.k]), n2(B.bolt), round(), B.liveState(), (B.mineL || []).map(q => [n1(q.x), n1(q.y), q.side]), B.ordState(), B.tenState()];
+    return [seq += rec ? 2 : 1, n2(B.t), M, L, B.pools.map(p => [n1(p.x), n1(p.y), n1(p.r), n1(p.t)]), B.sky.map(s => [n1(s.x), n1(s.y), n2(s.t), s.k]), n2(B.bolt), round(), B.liveState(), (B.mineL || []).map(q => [n1(q.x), n1(q.y), q.side]), B.ordState(), B.tenState(), ...B.wd ? [B.wdState(nid)] : []];
   };
   const step = B.step.bind(B); B.step = dt => {
     Snd.play = loud; try { step(dt); } finally { Snd.play = play; }
@@ -148,7 +148,7 @@ function netGuest(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quic
     num: (n, v, k, s) => { const e = by.get(n); if (e && LUCK[k] || k === 'miss' && e) P.num.call(B, e, v, k, by.get(s)); }, beam: b => { b.m = by.get(b.m); if (b.arc && !b.m) return; b.r = fin(b.r, 0, 400); b.t = b.T = fin(b.T, .01, 2, .2); B.beams.push(b); }, toast: (s, c) => B.toast(String(s).slice(0, 80), c),
     s: (n, x, y, r, p) => Snd.play(n, B.vol({ x, y }) * r, p), over: (win, t) => { if (B.film === 'host' && B.cfg.duel) win = !win; B.over = win ? 'win' : 'loss'; B.overT = Number.isFinite(t) ? t : B.t; Snd.play(win ? 'win' : 'lose'); B.toast(B.ord ? win ? 'Mission complete' : 'Mission failed' : Z ? win ? 'The round is yours' : 'The round is lost' : B.war && win ? B.war.D.name + ' is dead' : duel ? win ? 'Duel won' : 'Duel lost' : win ? 'Field secured' : 'All forces lost', win ? '#e8c36a' : '#e8553a'); if (win && !duel && !g.dead) B.toast('Strip the wrecks, then extract'); B.ui.phase(B.over); }
   };
-  const apply = ([n, t, M, L, pools, sky, bolt, R, Lv, mines, Od, Tn]) => {
+  const apply = ([n, t, M, L, pools, sky, bolt, R, Lv, mines, Od, Tn, Wd]) => {
     if (!(n > seq)) return; B.ordTake(Od); const gap = clamp((n - seq) * .05, .05, .4); seq = n; last = B.t; B.mineL = (Array.isArray(mines) ? mines : []).slice(0, 60).map(q => ({ x: fin(q[0], 0, MAPW), y: fin(q[1], 0, MAPH), side: F(q[2] ? 1 : 0), t: 0 }));
     for (const [i, x, y, leg, torso, arm, phase, stride, v, crouch, heat, fl, arn, str, cds, X] of M) {
       const m = by.get(i); if (!m || m.dead) continue; const o = m.to; m.to = { x, y, leg, torso, arm, vx: o ? clamp((x - o.x) / gap, -160, 160) : 0, vy: o ? clamp((y - o.y) / gap, -160, 160) : 0 }; if (!o || Math.hypot(x - m.x, y - m.y) > 70) Object.assign(m, { x, y, leg, torso, arm });
@@ -159,7 +159,7 @@ function netGuest(B, send = (...d) => Net.send(...d), quick = (...d) => Net.quic
       if (X.me && m === g) { const [b, s, al, cd, tr, rg, sal] = X.me; m.ammo.B = b; m.ammo.M = s; m.alloy = al; m.bcd = cd || {}; m.trace = tr; if (m.rig && rg >= 0) m.rig.t = rg; B.sal = sal; }
     }
     if (B.film === true || B.ten) { const on = new Set(M.map(q => q[0])); for (const m of B.mechs) if (!m.dead && !on.has(m.nid) && (B.film === true || B.t - (m.at_ || 0) > 1)) m.dead = true; } const live = new Set(); for (const [i, id, load, x, y, z, up, a, v, d, rng, side, lob, tx, ty] of L) { live.add(i); let s = shots.get(i); if (!s) { const D = ITEMS[id]; if (!D?.weapon) continue; s = { D: loaded(D, LOADS[load] ? load : undefined), x, y, wait: 0 }; shots.set(i, s); } const near = Math.hypot(x - s.x, y - s.y) < 40; s.x = near ? lerp(s.x, x, .5) : x; s.y = near ? lerp(s.y, y, .5) : y; Object.assign(s, { z, up, a, v, d, rng, side: F(side) }); if (lob) Object.assign(s, { lob, tx, ty }); }
-    for (const i of shots.keys()) if (!live.has(i)) shots.delete(i); B.shots = [...shots.values()]; try { B.liveTake(Lv); } catch (e) { } B.tenTake(Tn, by); B.pools = pools.map(([x, y, r, t]) => ({ x, y, r, t })); B.sky = sky.map(([x, y, t, k]) => ({ x, y, t, k })); B.bolt = bolt;
+    for (const i of shots.keys()) if (!live.has(i)) shots.delete(i); B.shots = [...shots.values()]; try { B.liveTake(Lv); } catch (e) { } B.tenTake(Tn, by); if (B.wd) B.wdTake(Wd, by); B.pools = pools.map(([x, y, r, t]) => ({ x, y, r, t })); B.sky = sky.map(([x, y, t, k]) => ({ x, y, t, k })); B.bolt = bolt;
     if (Z && R) { const [q, hold, f] = R; Z.score = duel ? [q[1], q[0]] : q; Z.hold = hold === 0 || hold === 1 ? F(hold) : hold; if (f && Z.flag) Object.assign(Z.flag, { x: f[0], y: f[1], by: by.get(f[2]) || null, side: F(f[3]), home: !!f[4], wait: f[5] }); }
   };
   B.hear = d => {

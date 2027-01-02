@@ -13,7 +13,7 @@ Object.assign(Battle.prototype, {
   footSay(m, s, c = '#f0c876') { if (m === this.me) this.toast(s, c); else if (m.human) this.tell?.(s, c); },
   // Out of the machine: thrown out as it dies, or by choice. On the guest's device footPut only asks the host.
   footBail(own, m = this.me) {
-    const K = this.footK(m), no = m.dep ? 'Pack up first' : this.net && m.ch.flesh ? 'It will not let you out' : 'Not in this battle'; if (own && m.lv) return this.tenAsk(m); if (m.ch.solo || m.dep || !this.footCan() || (own && (m.dead || this.net && m.ch.flesh))) { if (own && !m.ch.solo && !m.dead) this.footSay(m, no); return false; } if (own && m === this.me && !(this.outT > this.t)) { this.outT = this.t + 2.5; this.toast('Once more to climb out', '#f0c876'); return true; }
+    const K = this.footK(m), no = m.dep ? 'Pack up first' : this.net && m.ch.flesh ? 'It will not let you out' : 'Not in this battle'; if (own && m.lv) return this.tenAsk(m); if (m.ch.solo || m.dep || !this.footCan() || (own && (m.dead || this.net && m.ch.flesh))) { if (own && !m.ch.solo && !m.dead) this.footSay(m, no); return false; } if (own && this.wd?.lift?.go && m === this.me) { this.footSay(m, 'Not on the rope'); return false; } if (own && m === this.me && !(this.outT > this.t)) { this.outT = this.t + 2.5; this.toast('Once more to climb out', '#f0c876'); return true; }
     if (own && this.net && this.t < (K.inT ?? -99) + FOOT_IN) { this.footSay(m, 'You have only just sat down'); return false; } this.footPut(m, own ? 'own' : 'dead'); return true;
   },
   // how: own, dead or cast (the other player has climbed onto your machine).

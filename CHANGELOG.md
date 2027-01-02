@@ -2,6 +2,17 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.67.0, Wide Fields (2027-01-02)
+
+- A new size for skirmishes: choose Field, Wide. More than twice the ground, and three goals somewhere on it. Two goals win the battle
+- Switchboard: hold the radio mast and see every enemy, or blow it up so that everybody sees less far
+- Battery: a big gun shells your half of the field until you take it. Then it shells theirs
+- Strongbox: pick it up and carry it to your edge, slowly, with everybody knowing where you are
+- Shelter: walk people out of a cellar and home between the guns
+- Beating every enemy mech still wins, but one more walks on if you have no goal by then. Each goal the enemy keeps brings it another
+- After your first goal the drop ship offers the slowest mechs one lift across the field
+- Alone only for now, in Last Side Standing. Standard fields, missions and online battles stay as they were
+
 ## 1.66.0, Small Hours (2027-01-02)
 
 - Four new missions that begin on foot, on a page of their own under Battle: Small Hours. Play them in any order. A hit costs one of your three lives, and once in each mission you get up again

@@ -228,7 +228,7 @@ Object.assign(Battle.prototype, {
     this.plan = { id: 'own', map: m, g, deep: true, solid: [], bridge: [], wet: Shop.wet(m.b)[0], up: Array.from(m.a, (v, i) => v === 4 && Shop.across(m.a, i)) };
   },
   ownAt(x, y) { return this.plan.g[(clamp(y, 0, MAPH - 1) >> 1) * 896 + (clamp(x, 0, MAPW - 1) >> 1)]; },
-  ownTerr(x, y) { const v = this.ownAt(x, y), L = this.plan; return v === 1 ? L.wet === 'thin' && this.broke[clamp(y >> 3, 0, 167) * 224 + clamp(x >> 3, 0, 223)] ? 'brine' : L.wet : v === 2 || v === 4 ? 'road' : v === 3 ? 'deep' : L.map.b === 'necro' ? 'soil' : L.map.b; },
+  ownTerr(x, y) { const v = this.ownAt(x, y), L = this.plan; return v === 1 ? L.wet === 'thin' && this.broke[clamp(y >> 3, 0, EH - 1) * EW + clamp(x >> 3, 0, EW - 1)] ? 'brine' : L.wet : v === 2 || v === 4 ? 'road' : v === 3 ? 'deep' : L.map.b === 'necro' ? 'soil' : L.map.b; },
   ownPaint(x, y, n) {
     const v = this.ownAt(x, y), b = this.cfg.biome, rim = (d, f) => f(this.ownAt(x, y - d)) || f(this.ownAt(x - 4, y)) || f(this.ownAt(x + 4, y)); if (!v) return null;
     if (v === 4) { const up = this.plan.up[(y >> 6) * Shop.W + (x >> 6)], q = up ? y : x, e = [[-5, 0], [5, 0], [0, -5], [0, 5]].some(([a, c]) => this.ownAt(x + a, y + c) === 3); return ['plank', e ? 3 : q % 16 < 2 ? -2.4 : 0]; }

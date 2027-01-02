@@ -48,7 +48,7 @@ Object.assign(Battle.prototype, {
   // The sizes words can have, from the one asked for down to the usual one: whatever finds no room takes the next smaller.
   sizes() { const k = this.hudK || 1, L = []; for (let n = Math.round((this.wz || 1) * k); n >= k; n--) L.push(n / k); return L; },
   hudLay(W, H) {
-    const Zs = this.sizes(), T = this.touch, small = W < 250, m = this.me, M = this.cfg.mission, lift = this.lift || 0, c = this.comms[0], mid = [W / 2 - 18, H / 2 - 24, W / 2 + 18, H / 2 + 16];
+    const Zs = this.sizes(), T = this.touch, small = W < 250, m = this.me, M = this.cfg.mission || this.wd?.M, lift = this.lift || 0, c = this.comms[0], mid = [W / 2 - 18, H / 2 - 24, W / 2 + 18, H / 2 + 16];
     const mw = this.mode && !this.over ? this.modeWords() : null, goal = this.cfg.box ? 'Damage/s ' + Math.round(this.box.dps) : this.over ? '' : M ? M.goal(this) : mw ? mw[0] : this.ord ? this.ordGoal() : this.war ? this.war.D.goal(this.war) : '';
     const rec = !this.over && M?.record ? M.record.map(([s, f]) => [typeof s === 'function' ? s(this) : s, f(this)]) : [], rows = M?.rows?.(small, W) || 0, dom = this.dom || [], said = c ? TEN_WHO.test(c.who) ? rune(c.s) : this.sub && SUB_WHO.test(c.who) ? subSay(c.s, this.sub.know) : c.s : '';
     const key = [W, H, this.wz, lift, goal, mw, rec, rows, M?.record?.length, said, c?.who, !!this.caps, this.over, m.w.length, m.rig ? 1 : 0, m.sh ? 1 : 0, m.ch.id, m.ammoX.B > 0, m.ammoX.M > 0, this.dark, dom].join('|'); if (this.hl?.key === key) { this.hl.mids = []; return this.hl; }

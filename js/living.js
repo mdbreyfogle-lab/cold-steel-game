@@ -31,14 +31,14 @@ const CHAT = {
 };
 Object.assign(Battle.prototype, {
   liveSetup() {
-    const b = this.cfg.biome, S = this.seed % 9973, n = this.cfg.own ? 0 : TOWNS_[b] || 0; this.folk = []; this.convoy = []; this.toll = { out: 0, lost: 0, through: 0, burnt: 0 }; this.lines = []; this.airT = 0; this.liveT = 0; this.nav ||= {}; for (const m of this.mechs) m.lit = !!this.dark;
+    const b = this.cfg.biome, S = this.seed % 9973, n = this.cfg.own ? 0 : (TOWNS_[b] || 0) * (this.cfg.wide ? 2 : 1); this.folk = []; this.convoy = []; this.toll = { out: 0, lost: 0, through: 0, burnt: 0 }; this.lines = []; this.airT = 0; this.liveT = 0; this.nav ||= {}; for (const m of this.mechs) m.lit = !!this.dark;
     for (let i = 0; i < n; i++) if (hash(S, i, 5) < .75) for (let k = 0; k < 14; k++) { const x = 330 + hash(S, i, k + 11) * (MAPW - 660), y = 110 + hash(S, i, k + 41) * (MAPH - 220); if (!this.wet_(x, y) && !this.propAt(x, y)) { const c = 3 + (hash(S, i, 7) * 4 | 0); this.folk.push({ x, y, n: c, n0: c, a: 0, run: 0, s: i, cr: 0 }); break; } }
     if (n && hash(S, 3, 77) < .4) { const back = hash(S, 4, 77) < .5, y = MAPH * (.3 + hash(S, 5, 77) * .4), x = back ? MAPW - 330 : 330; const L = this.path({ x, y, cl: CLS.L }, back ? 50 : MAPW - 50, y); if (L.length > 8) { for (let i = 0; i < 3; i++) { const o = this.erect('truck', x + (back ? 40 : -40) * i, y, PROPS.truck.hp, 18); o.v = (back ? 8 : 0) + (i & 1); o.trail = L.map(p => [...p]); o.wait = 3; this.convoy.push(o); } } }
   },
   wet_(x, y) { return ['deep', 'lava', 'water', 'brine', 'slime', 'crust'].includes(this.terr(x, y)); },
   // One step of everything new. On a guest's device only the picture runs (see liveNet).
   living(dt) {
-    for (const o of this.convoy) this.drive(o, dt); for (const f of this.folk) this.flee_(f, dt); this.folk = this.folk.filter(f => f.n > 0 && !f.out);
+    for (const o of this.convoy) this.drive(o, dt); for (const f of this.folk) if (!f.sh) this.flee_(f, dt); this.folk = this.folk.filter(f => f.n > 0 && !f.out);
     if ((this.liveT -= dt) > 0) return; this.liveT = .5; const M = this.mechs, alive = s => M.filter(m => !m.dead && !m.owner && !m.fix && (m.ctrl ? m.ctrl.side : m.side) === s), foes = alive(1), pals = alive(0);
     if (this.t > 1.5 && !this.told) { this.told = true; this.chat(this.dark === 1 ? 'night' : this.convoy.length ? 'convoy' : this.folk.length ? 'folk' : 'start', null, 1); }
     for (const m of M) {
@@ -69,14 +69,14 @@ Object.assign(Battle.prototype, {
     const l = Math.hypot(vx, vy) || 1, x = f.x + vx / l * RUN * dt, y = f.y + vy / l * RUN * dt; f.a = Math.atan2(vy, vx); if (this.propAt(x + vx / l * 7, y + vy / l * 7) || this.wet_(x + vx / l * 7, y + vy / l * 7)) { if (!(f.side > 0)) f.way = hash(f.s, this.t | 0) < .5 ? -1 : 1; else f.way *= -1; f.side = .9; const X = f.x + f.way * RUN * dt; if (!this.propAt(X, f.y)) f.x = clamp(X, 20, MAPW - 20); return; } f.x = clamp(x, 14, MAPW - 14); f.y = y;
     if (y < 14 || y > MAPH - 10) { this.toll.out += f.crew ? 0 : f.n; f.out = true; }
   },
-  folkHit(x, y, r, dmg, only) { for (const f of only ? [only] : this.folk) { const d = Math.hypot(f.x - x, f.y - y); if (d < 210 && !f.run) f.run = this.t || .01; if (d > r + 7 || f.n <= 0) continue; const k = Math.min(f.n, Math.ceil(dmg / 9)); f.n -= k; if (!f.crew) { this.toll.lost += k; this.chat('dead', null, .6); } this.burst(f.x, f.y, 4 * k, '#7a1f1c', 40, 50, 5); } },
+  folkHit(x, y, r, dmg, only) { for (const f of only ? [only] : this.folk) { const d = Math.hypot(f.x - x, f.y - y); if (d < 210 && !f.run) f.run = this.t || .01; if (d > r + 7 || f.n <= 0) continue; const k = Math.min(f.n, Math.ceil(dmg / 9)); f.n -= k; if (!f.crew && !f.sh) { this.toll.lost += k; this.chat('dead', null, .6); } this.burst(f.x, f.y, 4 * k, '#7a1f1c', 40, 50, 5); } },
   drive(o, dt) {
     if (o.hp <= 0 || o.gone_) return; if ((o.wait -= dt) > 0) return; const i = this.convoy.indexOf(o), a = this.convoy.slice(0, i).reverse().find(q => q.hp > 0 && !q.gone_); if (a && Math.hypot(a.x - o.x, a.y - o.y) < 40) return; const L = o.trail; while (L.length && Math.hypot(L[0][0] - o.x, L[0][1] - o.y) < 14) L.shift();
     if (!L.length || o.x < 60 || o.x > MAPW - 60) { o.gone_ = true; this.toll.through++; this.idx(o, false); this.props.splice(this.props.indexOf(o), 1); if (this.convoy.every(q => q.gone_ || q.hp <= 0)) this.chat('over', null, 1); return; }
     const dx = L[0][0] - o.x, dy = L[0][1] - o.y, l = Math.hypot(dx, dy) || 1, x = o.x + dx / l * 30 * dt, y = o.y + dy / l * 30 * dt; if (this.mechs.some(m => !m.dead && Math.hypot(m.x - x - dx / l * 12, m.y - y - dy / l * 12) < m.r + 12)) return; this.idx(o, false); o.x = x; o.y = y; this.idx(o, true); o.v = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8) * 2 + (i & 1);
   },
   // What the people who got away are worth to them.
-  thanks() { const T = this.toll; if (!T) return null; const men = T.out + sum(this.folk.filter(f => !f.crew).map(f => f.n)), trucks = this.convoy.filter(o => o.gone_ || o.hp > 0).length; return { men, trucks, lost: T.lost, pay: men * THANKS.man + trucks * THANKS.truck }; },
+  thanks() { const T = this.toll; if (!T) return null; const men = T.out + sum(this.folk.filter(f => !f.crew && !f.sh).map(f => f.n)), trucks = this.convoy.filter(o => o.gone_ || o.hp > 0).length; return { men, trucks, lost: T.lost, pay: men * THANKS.man + trucks * THANKS.truck }; },
   // ----- buildings -----
   // 0 whole, 1 torn, 2 the top is gone. Only looks: a wall blocks shots until it falls.
   ruin(o) { const f = o.hp / o.p.hp; return f >= .5 || o.p.tree ? false : this.live && f < .27 && o.p.hp > 100 && o.p.h > 40 ? 2 : true; },
@@ -115,7 +115,7 @@ Object.assign(Battle.prototype, {
   // What the guest needs besides the mechs, and how it is taken in there.
   liveState() { const r = Math.round; return this.live ? [this.folk.map(f => [r(f.x), r(f.y), f.n, f.s, f.run ? 1 : 0, f.crew ? 1 : 0]), this.convoy.map(o => o.gone_ ? 0 : [r(o.x), r(o.y), o.v, r(o.hp)]), [this.toll.out, this.toll.lost]] : 0; },
   liveTake(s) {
-    if (!this.live || !Array.isArray(s)) return; const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : a; this.folk = s[0].slice(0, 20).map(([x, y, n, i, run, crew]) => ({ x: num(x, 0, MAPW), y: num(y, -20, MAPH + 20), n: num(n, 0, 9), s: num(i, 0, 99), run, crew: !!crew })); this.toll.out = num(s[2][0], 0, 999); this.toll.lost = num(s[2][1], 0, 999);
+    if (!this.live || !Array.isArray(s)) return; const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : a; this.folk = s[0].slice(0, this.wd ? 60 : 20).map(([x, y, n, i, run, crew]) => ({ x: num(x, 0, MAPW), y: num(y, -20, MAPH + 20), n: num(n, 0, 9), s: num(i, 0, 99), run, crew: !!crew })); this.toll.out = num(s[2][0], 0, 999); this.toll.lost = num(s[2][1], 0, 999);
     this.convoy.forEach((o, i) => { const q = s[1][i]; if (o.hp <= 0 || o.gone_) return; if (!q) { o.gone_ = true; this.idx(o, false); const k = this.props.indexOf(o); if (k >= 0) this.props.splice(k, 1); return; } this.idx(o, false); o.x = num(q[0], 0, MAPW); o.y = num(q[1], 0, MAPH); o.v = num(q[2], 0, 15) | 0; this.idx(o, true); });
   }
 });
