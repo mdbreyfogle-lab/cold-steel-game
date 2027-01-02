@@ -18,7 +18,7 @@ Object.assign(Battle.prototype, {
   modeMen(s) { return this.mechs.filter(m => !m.owner && !m.fix && !m.empty && this.modeSide(m) === s); },
   modeTick(dt) {
     const Z = this.mode; for (const m of Z.core || []) { [m.x, m.y] = m.fix; m.v = m.vx = m.vy = 0; m.leg = 0; } if (this.over) return;
-    for (const m of [...this.mechs, ...Z.owed || []]) if ((m.dead || m.hulk?.dead && !(this.boardT > 0)) && !m.owner && !m.fix && m.left > 0) { m.wait ??= MODE_.back; if ((m.wait -= dt) <= 0) this.modeBorn(m); }
+    for (const m of [...this.mechs, ...Z.owed || []]) if ((m.dead || this.footLost(m) && !(this.footK(m).boardT > 0)) && !m.owner && !m.fix && m.left > 0) { m.wait ??= MODE_.back; if ((m.wait -= dt) <= 0) this.modeBorn(m); }
     const F = Z.flag, end = s => { Z.ends = s ? 'loss' : 'win'; return s; };
     if (Z.k === 'hill') {
       const n = [0, 1].map(s => this.modeMen(s).filter(m => !m.dead && Math.hypot(m.x - Z.x, m.y - Z.y) < MODE_.R).length), h = n[0] && n[1] ? 2 : n[0] ? 0 : n[1] ? 1 : -1;
@@ -43,13 +43,13 @@ Object.assign(Battle.prototype, {
   // The next mech of the same pilot, on its own side; nothing hurts it for the first seconds.
   modeBorn(o) {
     const you = o.player, far = o.human, b = o.src || o; if (this.mode.flag?.by === o) this.modeDrop(); if (this.mode.owed) this.mode.owed = this.mode.owed.filter(e => e !== o); let [x, y] = o.born; for (let i = 0; i < 12 && this.mechs.some(m => !m.dead && Math.hypot(m.x - x, m.y - y) < m.r + o.r + 8); i++) y = o.born[1] + (i % 2 ? 1 : -1) * (i + 1) * 26; y = clamp(y, 80, MAPH - 60); this.clearAt(x, y, 26);
-    const m = new Mech(b.ch, b.lo, o.side, x, y, b.pal, you || far ? null : o.side ? this.diff : DIFF.medium); Object.assign(m, { name: b.name, left: o.left - 1, born: o.born, no: o.no, met: true, safe: this.t + MODE_.safe, tag: o.tag }); if (o === this.guest) this.guest = m; this.mechs = this.mechs.filter(e => e !== o); this.mechs.push(m);
-    if (you) this.modeSeat(m); else if (far) { m.human = true; m.stat = o.stat; m.inN = o.inN; this.tune(m); } else this.brain(m, o.side ? this.diff : DIFF.medium);
+    const m = new Mech(b.ch, b.lo, o.side, x, y, b.pal, you || far ? null : o.side ? this.diff : DIFF.medium); Object.assign(m, { name: this.net && o.src ? o.name : b.name, left: o.left - 1, born: o.born, no: o.no, met: true, safe: this.t + MODE_.safe, tag: o.tag }); if (o === this.guest) this.guest = m; this.mechs = this.mechs.filter(e => e !== o); this.mechs.push(m);
+    if (you) this.modeSeat(m); else if (far) { m.human = true; m.stat = o.stat; m.inN = o.inN; this.tune(m); const K = this.footK(m); if (K.ride0) K.ride0 = m; K.boardE = null; K.boardT = 0; } else this.brain(m, o.side ? this.diff : DIFF.medium);
     this.burst(x, y, 20, '#c8e0ff', 80, 80, 14); Snd.play('step', this.vol(m), .8); return m;
   },
   // On foot into another machine: your lives come along, and a pilot thrown out of it still gets the next one.
   modeTaken(p, e) {
-    const Z = this.mode, F = Z.flag; if (F && F.by && (F.by === p || F.by === e)) this.modeDrop(); if (e.side && !e.dead && !e.empty && e.left > 0) (Z.owed ||= []).push({ ch: e.ch, lo: e.lo, pal: e.pal, name: e.name, r: e.r, side: e.side, left: e.left, born: e.born, no: e.no, tag: e.tag, dead: true });
+    const Z = this.mode, F = Z.flag; if (F && F.by && (F.by === p || F.by === e)) this.modeDrop(); if (e.side !== p.side && !e.dead && !e.empty && e.left > 0) (Z.owed ||= []).push({ ch: e.ch, lo: e.lo, pal: e.pal, name: e.name, r: e.r, side: e.side, left: e.left, born: e.born, no: e.no, tag: e.tag, dead: true });
     Object.assign(e, { left: p.left, born: p.born, no: p.no, src: p.src }); e.wait = undefined;
   },
   // The player of this device climbs into the next mech.
@@ -80,6 +80,6 @@ Object.assign(Battle.prototype, {
     const small = W < 250, al = small ? .5 : 0, m = this.me, { gx: X, under: Y, stack, z } = this.hl; if (this.over) return;
     const [, a, b] = this.modeWords(); if (stack) { this.hudWord(x, a, X, Y, MODE_.col[0], al, z); this.hudWord(x, b, X, Y + 9 * z, MODE_.col[1], al, z); } else if (small) { this.hudWord(x, a, X - 4, Y, MODE_.col[0], 1, z); this.hudWord(x, b, X + 4, Y, MODE_.col[1], 0, z); } else { this.hudWord(x, a, X, Y, MODE_.col[0], 0, z); this.hudWord(x, b, X + (textW(a) + 8) * z, Y, MODE_.col[1], 0, z); }
     if (this.cfg.lives > 1) this.hudWord(x, 'Lives left ' + (m.left + (m.dead ? 0 : 1)), X, Y + (stack ? 18 : 9) * z, m.left ? '#a09888' : '#e8553a', al, z);
-    if ((m.dead || m.hulk?.dead) && m.left > 0) { const s = 'Next mech in ' + Math.ceil(m.wait ?? MODE_.back); const [X, Y, z] = this.seat(s, H * .45 | 0); this.hudWord(x, s, X, Y, '#ffe9b8', .5, z); } this.pointAt(x, W, H, r, this.modeMarks());
+    if ((m.dead || this.footLost(m)) && m.left > 0) { const s = 'Next mech in ' + Math.ceil(m.wait ?? MODE_.back); const [X, Y, z] = this.seat(s, H * .45 | 0); this.hudWord(x, s, X, Y, '#ffe9b8', .5, z); } this.pointAt(x, W, H, r, this.modeMarks());
   },
 });

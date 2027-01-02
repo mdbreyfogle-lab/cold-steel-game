@@ -27,7 +27,7 @@ const Replay = (() => {
 
   // ----- writing a mission: dice, hands, commands -----
   // Where a mission is found again, and what it is called.
-  const BOOK = { camp: ['The Mercenary', () => MISSIONS], twenty: ['Twenty', () => TWENTY], debt: ['Debt', () => DEBT], echo: ['The Long Echo', () => ECHO], passenger: ['Passenger', () => PASS], vesper: ['The Walking Cathedral', () => VESP], inquest: ['The Inquest', () => [...INQ, INQ_X]], supper: ['The Supper', () => SUPPER], light: ['Old Light', () => LIGHT.flatMap(c => c.parts)], sublet: ['Sublet', () => SUBLET] };
+  const BOOK = { camp: ['The Mercenary', () => MISSIONS], twenty: ['Twenty', () => TWENTY], debt: ['Debt', () => DEBT], echo: ['The Long Echo', () => ECHO], passenger: ['Passenger', () => PASS], vesper: ['The Walking Cathedral', () => VESP], inquest: ['The Inquest', () => [...INQ, INQ_X]], supper: ['The Supper', () => SUPPER], light: ['Old Light', () => LIGHT.flatMap(c => c.parts)], sublet: ['Sublet', () => SUBLET], small: ['Small Hours', () => SMALL] };
   const refOf = M => { if (M === HORDE) return ['horde']; if (M.cqn) return ['nest', M.lv]; if (M.duel) return ['duel', M.duel, M.me]; for (const k in CREW_M) if (CREW_M[k] === M) return ['crew', k]; for (const k in BOOK) { const i = BOOK[k][1]().indexOf(M); if (i >= 0) return [k, i]; } return null; };
   const missionOf = ([k, i, me]) => k === 'horde' ? HORDE : k === 'nest' ? Conq.nest(i) : k === 'duel' ? RIVALS[i] && crewDuel(i, me) : k === 'crew' ? CREW_M[i] : BOOK[k]?.[1]()[i];
   // Bytes in and out. A lane holds one entry per step or call; those in which nothing changed are only counted.

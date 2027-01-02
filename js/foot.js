@@ -1,36 +1,79 @@
 // Cold Steel: on foot, and gadgets.
-// On foot: in a skirmish of your own, a mode or Conquest (footCan), so campaigns and online play are untouched. In a mode the lives (left, born, no, src = the mech you brought, hulk = the one you left) travel with the player: a pilot whose mech is gone waits for the next one, a stolen mech saves that life. When your mech dies and the cockpit is whole, or when you climb out (J), B.me becomes the pilot, a unit of one (ch.solo).
+// On foot: in a skirmish, a mode, Conquest or online (footCan), so campaigns are untouched. Online the host decides for both: always go through m, never this.me. In a mode the lives (left, born, no, src = the mech you brought, hulk = the one you left) travel with the player: a pilot whose mech is gone waits for the next one, a stolen mech saves that life. When your mech dies and the cockpit is whole, or when you climb out (J), B.me becomes the pilot, a unit of one (ch.solo).
+// Missions that begin on foot (M.foot, small.js) use all this offline: M.seat(B, e) says what may be boarded, and only a pilot who stands still does it.
 // B.ride0 is the mech you came in: results, marks and losses follow that one. An empty machine is m.empty. Hold F (or stand still, on a phone) beside a machine to take it: an empty one, one that gave up, or a worn enemy (footWorn). m.stolen brings it home.
 // Gadgets: items with `gad`, one per mech, m.gad = {c, k, t seconds until ready, n left}; one button (G) for all. They work in every battle and online: jets (m.jetT, m.hop height), decoy (m.fake, owned by its maker), jammer (m.jamT), mines (B.mineL).
 U('pilot', 'Pilot', 'L', 1, 80, 'men', { CT: 14 }, { CT: ['smalls'] }, { w: 16, l: 14, h: 6, hip: 5, r: 7, solo: 1 }); Object.assign(CHASSIS.pilot, { solo: true, size: 3, bit: true });
 const GADS = { jets: { n: 'Jump', wait: 9 }, decoy: { n: 'Decoy', wait: 45, life: 7 }, jammer: { n: 'Jammer', wait: 38, life: 6 }, mines: { n: 'Mine', wait: 1.2, n0: 6 }, key: { n: 'Key', wait: 3, ten: 1 }, porch: { n: 'Porch', wait: 40, life: 7, ten: 1 }, line: { n: 'Line', wait: 16, ten: 1 }, orders: { n: 'Orders', wait: 40, ten: 1 } }, HOPS = { L: 150, M: 130, H: 105, S: 85, A: 110 };
-const footWorn = e => { let a = 0, b = 0; for (const c of COMPS) { a += e.arn[c] + e.str[c]; b += e.arx[c] + e.stx[c]; } return a / b; };
+const FOOT_T = 45, FOOT_IN = 8 /* online: seconds in the seat before climbing out again */, footWorn = e => { let a = 0, b = 0; for (const c of COMPS) { a += e.arn[c] + e.str[c]; b += e.arx[c] + e.stx[c]; } return a / b; };
 Object.assign(Battle.prototype, {
-  footCan() { return !!this.live && !this.net && !this.guest && !this.over; },
-  // Out of the machine: thrown out as it dies, or by choice.
-  footBail(own) {
-    const m = this.me; if (own && m.lv) return this.tenAsk(m); if (m.ch.solo || m.dep || !this.footCan() || (own && m.dead)) { if (own && !m.ch.solo && !m.dead) this.toast(m.dep ? 'Pack up first' : 'Not in this battle', '#f0c876'); return false; } if (own && !(this.outT > this.t)) { this.outT = this.t + 2.5; this.toast('Once more to climb out', '#f0c876'); return true; }
-    this.ride0 ||= m; let x = m.x, y = m.y, R = m.r + 12; for (let i = 0; i < 16; i++) { const a = m.torso + Math.PI + (i & 1 ? 1 : -1) * (i + 1 >> 1) * .4, X = clamp(m.x + Math.cos(a) * R, 20, MAPW - 20), Y = clamp(m.y + Math.sin(a) * R, 34, MAPH - 20); if (!this.propAt(X, Y) && !this.isDeep?.(X, Y) && this.terr(X, Y) !== 'lava') { x = X; y = Y; break; } }
-    const p = new Mech(CHASSIS.pilot, stock('pilot'), 0, x, y, m.pal, null); p.player = true; p.leg = p.torso = p.aimA = m.torso; p.safe = this.t + 1.5; p.name = 'Pilot'; if (this.mode) { if (this.mode.flag?.by === m) this.modeDrop(); Object.assign(p, { left: m.left, born: m.born, no: m.no, src: m.src || m, hulk: m }); m.left = 0; } m.player = false; m.trig = 0; for (const w of m.w) w.beam = 0; if (!m.dead) { m.empty = true; m.v = m.vx = m.vy = 0; m.tgt = null; m.lit = false; } this.mechs.push(p); this.footMe(p);
-    this.toast(own ? 'You are on foot' : p.left > 0 ? 'You got out. The next mech is coming' : 'You got out. Run', '#e8c36a'); this.toast(this.touch || this.pad ? 'Stand beside a worn or empty mech to take it' : 'Hold F beside a worn or empty mech to take it', '#f0c876'); return true;
+  footCan() { if (this.cfg.mission?.foot) return !this.over && !this.net; return !!this.live && !this.over && (this.net ? !this.ord : !this.guest); },
+  // What a player's pilot keeps from body to body: ride0, outT, boardE, boardT, awayT, footT, footSaid. The player of this device keeps it on the battle, the guest on the host's in footG.
+  footK(m) { return m === this.me ? this : this.footG ||= {}; },
+  footSay(m, s, c = '#f0c876') { if (m === this.me) this.toast(s, c); else if (m.human) this.tell?.(s, c); },
+  // Out of the machine: thrown out as it dies, or by choice. On the guest's device footPut only asks the host.
+  footBail(own, m = this.me) {
+    const K = this.footK(m), no = m.dep ? 'Pack up first' : this.net && m.ch.flesh ? 'It will not let you out' : 'Not in this battle'; if (own && m.lv) return this.tenAsk(m); if (m.ch.solo || m.dep || !this.footCan() || (own && (m.dead || this.net && m.ch.flesh))) { if (own && !m.ch.solo && !m.dead) this.footSay(m, no); return false; } if (own && m === this.me && !(this.outT > this.t)) { this.outT = this.t + 2.5; this.toast('Once more to climb out', '#f0c876'); return true; }
+    if (own && this.net && this.t < (K.inT ?? -99) + FOOT_IN) { this.footSay(m, 'You have only just sat down'); return false; } this.footPut(m, own ? 'own' : 'dead'); return true;
   },
+  // how: own, dead or cast (the other player has climbed onto your machine).
+  footPut(m, how) {
+    const K = this.footK(m); K.ride0 ||= m; let x = m.x, y = m.y, R = m.r + 12; for (let i = 0; i < 16; i++) { const a = m.torso + Math.PI + (i & 1 ? 1 : -1) * (i + 1 >> 1) * .4, X = clamp(m.x + Math.cos(a) * R, 20, MAPW - 20), Y = clamp(m.y + Math.sin(a) * R, 34, MAPH - 20); if (!this.propAt(X, Y) && !this.isDeep?.(X, Y) && this.terr(X, Y) !== 'lava') { x = X; y = Y; break; } }
+    const p = new Mech(CHASSIS.pilot, stock('pilot'), m.side, x, y, m.pal, null); p.leg = p.torso = p.aimA = m.torso; p.safe = this.net && how === 'own' ? 0 : this.t + 1.5; p.name = 'Pilot'; if (this.mode) { if (this.mode.flag?.by === m) this.modeDrop(); Object.assign(p, { left: m.left, born: m.born, no: m.no, src: m.src || m, hulk: m }); m.left = 0; } m.trig = 0; for (const w of m.w) w.beam = 0; if (!m.dead) { m.empty = true; m.v = m.vx = m.vy = 0; m.tgt = null; m.lit = false; }
+    if (this.net) { Object.assign(p, { name: m.name, tag: m.tag, hulk: m }); m.name = m.ch.name; m.tag = undefined; if (this.cfg.duel && !this.mode) p.footT = how === 'own' ? Math.max(10, K.footT ?? FOOT_T) : FOOT_T; }
+    this.mechs.push(p); this.footSeat(m, p, how); return p;
+  },
+  // A player moves from one body into the next. Online the host tells the guest (net.js).
+  footSeat(o, m, how) {
+    if (o === this.me) { o.player = false; m.player = true; this.footMe(m); this.footWords(m, how); }
+    else { Object.assign(m, { human: true, stat: o.stat, inp: o.inp, inN: o.inN }); o.human = false; this.guest = m; this.tune(m); Object.assign(this.footK(m), { boardT: 0, boardE: null, awayT: 0 }); }
+  },
+  // Said on the device of the player it happens to, which knows its own buttons.
+  footWords(m, how) {
+    if (how === 'took') { this.toast('The ' + m.ch.name + ' is yours', '#a8f0c8'); return Snd.play('ok'); }
+    this.toast(how === 'own' ? 'You are on foot' : how === 'cast' ? 'You are thrown out' : m.left > 0 ? 'You got out. The next mech is coming' : 'You got out. Run', how === 'cast' ? '#e8553a' : '#e8c36a'); this.toast(this.touch || this.pad ? 'Stand beside a worn or empty mech to take it' : 'Hold F beside a worn or empty mech to take it', '#f0c876');
+  },
+  footOff(m) { m.dead = true; this.mechs = this.mechs.filter(q => q !== m); this.footK(m).boardE = null; },
   // Out of the fight for good, but alive: the spectator camera takes over.
-  footHide() { const m = this.me; if (!m.ch.solo || m.dead || this.over || m.left > 0) return; m.dead = true; this.mechs = this.mechs.filter(q => q !== m); this.boardE = null; this.toast('You keep your head down', '#a8f0c8'); },
+  footHide(m = this.me) { if (!m.ch.solo || m.dead || this.over || m.left > 0 || this.cfg.duel) return; this.footOff(m); this.footSay(m, 'You keep your head down', '#a8f0c8'); },
   footMe(m) { this.me = m; this.tune(m); this.pickT = null; this.lockT = 0; this.sal = this.boardT = 0; this.boardE = null; this.senT = 0; if (this.pad) this.pad.hold = 0; },
+  // The mech this pilot left is gone: dead, or somebody else sits in it.
+  footLost: m => !!m.hulk && (m.hulk.dead || !m.hulk.empty),
   // Machines within reach: [mech, how long it takes, why not].
-  footNext() {
-    const m = this.me; let b = null, s = 1e9; for (const e of this.mechs) { if (e === m || e.ch.unit || e.ch.flesh || e.fake || e.owner || e.jetT) continue; const d = Math.hypot(e.x - m.x, e.y - m.y); if (d > e.r + 20 || d > s) continue; if (e.dead ? !e.gaveUp : !e.empty && !e.side) continue; s = d; b = e; }
+  footNext(m = this.me) {
+    const M = this.cfg.mission; let b = null, s = 1e9; for (const e of this.mechs) { if (M?.foot && !M.seat(this, e) || e === m || e.ch.unit || e.ch.flesh || e.fake || e.owner || e.jetT) continue; const d = Math.hypot(e.x - m.x, e.y - m.y); if (d > e.r + 20 || d > s) continue; if (e.dead ? !e.gaveUp : !e.empty && e.side === m.side) continue; s = d; b = e; }
     return b && [b, b.dead || b.empty ? .9 : 2.8, !b.dead && !b.empty && footWorn(b) > .62 && !b.down && !(b.stun > 0) ? 'Wear it down first' : ''];
   },
-  footTick(dt) {
-    const m = this.me; if (!m.ch.solo || m.dead || this.over) return; const n = this.footNext(), hold = this.keys.KeyF || this.keys.KeyE || this.touch || this.pad; this.boardE = n; this.boardT ||= 0;
-    if (n && !n[2] && hold) { const e = n[0]; this.boardT += dt / n[1]; if (!e.dead && !e.empty) { m.clings = e; e.ping = this.t + .5; const a = e.torso + Math.PI; m.x += (e.x + Math.cos(a) * e.r * .9 - m.x) * Math.min(1, dt * 12); m.y += (e.y + Math.sin(a) * e.r * .9 - m.y) * Math.min(1, dt * 12); m.hop = Math.min(1, this.boardT) * (e.ch.look.hip + e.ch.look.h * .6); if (Math.random() < dt * 10) this.burst(m.x, m.y, 2, '#f0c060', 50, 50, m.hop); } if (this.boardT >= 1) return this.footTake(e); } else { this.boardT = Math.max(0, this.boardT - dt * 2); m.clings = null; m.hop = 0; }
-    const out = !(this.mode && m.left > 0) && (m.x < 34 || m.y < 46 || m.x > MAPW - 34 || m.y > MAPH - 34); this.awayT = out ? (this.awayT || 0) + dt : 0; if (out && this.once_('away')) this.toast('Stay here to leave the battle alive', '#f0c876'); if (this.awayT > 2.2) { this.over = 'loss'; this.gotOut = true; this.toast('You got away', '#a8f0c8'); this.ui.phase('loss'); }
+  footHold(m) { return m === this.me ? this.keys.KeyF || this.keys.KeyE || this.touch || this.pad : !!m.inp?.sv && this.t - m.inp.t < .8; },
+  footTick(dt, m = this.me) {
+    if (!m.ch.solo || m.dead || this.over) return; const K = this.footK(m), n = this.footNext(m), hold = this.footHold(m) && !(this.cfg.mission?.foot && m.v > 14); K.boardE = n; K.boardT ||= 0;
+    if (n && !n[2] && hold) { const e = n[0]; if (!K.boardT && (e === this.me || e.human)) this.footSay(e, 'Somebody is climbing onto you', '#ff8a68'); K.boardT += dt / n[1]; if (!e.dead && !e.empty) { m.clings = e; e.ping = this.t + .5; const a = e.torso + Math.PI; m.x += (e.x + Math.cos(a) * e.r * .9 - m.x) * Math.min(1, dt * 12); m.y += (e.y + Math.sin(a) * e.r * .9 - m.y) * Math.min(1, dt * 12); m.hop = Math.min(1, K.boardT) * (e.ch.look.hip + e.ch.look.h * .6); if (Math.random() < dt * 10) this.burst(m.x, m.y, 2, '#f0c060', 50, 50, m.hop); } if (K.boardT >= 1) return this.footTake(e, m); } else { K.boardT = Math.max(0, K.boardT - dt * 2); m.clings = null; m.hop = 0; }
+    const out = !this.cfg.mission?.foot && !(this.mode && m.left > 0) && (m.x < 34 || m.y < 46 || m.x > MAPW - 34 || m.y > MAPH - 34); K.awayT = out ? (K.awayT || 0) + dt : 0; if (out && this.once_('away', K)) this.footSay(m, 'Stay here to leave the battle alive'); if (K.awayT > 2.2) { K.gotOut = true; if (this.net) return this.footAway(m); this.over = 'loss'; this.toast('You got away', '#a8f0c8'); this.ui.phase('loss'); }
   },
-  once_(k) { const o = this.footSaid ||= {}; return !o[k] && (o[k] = true); },
-  footTake(e) {
-    const p = this.me; if (e.ctrl) this.release(e); if (this.mode) this.modeTaken(p, e); if (e.dead) { this.wrecks = this.wrecks.filter(w => w.m !== e); e.dead = false; e.gaveUp = false; if (!this.mechs.includes(e)) this.mechs.push(e); } else if (!e.empty) { for (const s of this.brood(e)) this.kill(s, null); this.stat.kills++; if (e.ch.tons > (this.ride0?.ch.tons || 0)) this.stat.big++; this.folk?.push({ x: e.x + 14, y: e.y + 12, n: 1, n0: 1, a: 0, run: this.t, s: 9, cr: 0, crew: true }); this.toast('Out you go', '#e8c36a'); }
-    this.mechs = this.mechs.filter(m => m !== p); if (e.side) e.stolen = true; e.side = 0; e.empty = false; e.ai = null; e.player = true; e.dm = 1; e.trk = 1; e.heat = e.down = 0; e.stun = 0; e.crouch = 0; e.ping = 0; e.safe = this.t + 1; e.aimA = e.torso; e.name = e.ch.name; this.footMe(e); this.toast('The ' + e.ch.name + ' is yours', '#a8f0c8'); Snd.play('ok'); this.burst(e.x, e.y, 14, '#f0c060', 80, 80, 20);
+  once_(k, K = this) { const o = K.footSaid ||= {}; return !o[k] && (o[k] = true); },
+  // Online: over the edge. In a duel that side has nobody left (judge). Together it is lost only if the other one is out as well.
+  footAway(m) {
+    const q = m === this.me ? this.guest : this.me; this.footOff(m); this.footSay(m, 'You got away', '#a8f0c8'); if (this.cfg.duel) return; if (q.dead && !(q.left > 0)) { this.over = 'loss'; this.ui.phase('loss'); } else this.footSay(q, m.name + ' got away alive', '#a8f0c8');
+  },
+  footTake(e, p = this.me) {
+    const K = this.footK(p), net = this.net, calm = net && e.empty && !e.dead /* online a machine left standing is no shelter and no coolant */, old = [e.heat, e.down, e.stun], big = () => { const q = this.tally(p); q.kills++; if (e.ch.tons > (K.ride0?.ch.tons || 0)) q.big++; }; if (e.ctrl) this.release(e);
+    if (e.player || e.human) { /* the other player's, in a duel: a Tenant flies, a pilot runs */ for (const s of this.brood(e)) this.kill(s, null); big(); if (e.lv) { this.tenOut(e); e.lv = 0; e.gad = null; e.empty = true; } else this.footPut(e, 'cast'); this.footSay(p, 'Out you go', '#e8c36a'); }
+    if (this.mode) this.modeTaken(p, e); if (e.dead) { this.wrecks = this.wrecks.filter(w => w.m !== e); e.dead = false; e.gaveUp = false; if (!this.mechs.includes(e)) this.mechs.push(e); } else if (!e.empty) { for (const s of this.brood(e)) this.kill(s, null); big(); this.folk?.push({ x: e.x + 14, y: e.y + 12, n: 1, n0: 1, a: 0, run: this.t, s: 9, cr: 0, crew: true }); this.footSay(p, 'Out you go', '#e8c36a'); }
+    this.mechs = this.mechs.filter(m => m !== p); if (e.side !== p.side) e.stolen = true; e.side = p.side; e.empty = false; e.ai = null; e.dm = 1; e.trk = 1; e.heat = e.down = 0; e.stun = 0; e.crouch = 0; e.ping = 0; e.safe = this.t + 1; e.aimA = e.torso; e.name = e.ch.name; if (net) { e.name = p.name; e.tag = p.tag; K.footT = p.footT; K.inT = this.t; if (calm) { [e.heat, e.down, e.stun] = old; e.safe = 0; } } this.footSeat(p, e, 'took'); this.burst(e.x, e.y, 14, '#f0c060', 80, 80, 20);
+  },
+  // A duel without a mode: whoever is on foot has footT seconds to sit in a machine again. At its end that side is out; while a climb is under way it waits. Both at once: the one who did less damage.
+  footDuel(dt) {
+    if (!this.net || !this.cfg.duel || this.mode || this.over) return; const P = [this.me, this.guest].filter(m => m.ch.solo && !m.dead); for (const m of P) m.footT -= dt;
+    if (P.length > 1 && !this.mechs.some(e => !e.ch.unit && !e.ch.flesh && !e.fake && !e.owner && (!e.dead || e.gaveUp)) && this.once_('none')) for (const m of P) this.footSay(m, 'No mech left. The longer clock wins');
+    const did = m => m === this.me ? this.stat.dealt : m.stat.dealt, L = P.filter(m => { const K = this.footK(m); return m.footT <= 0 && !(K.boardT > 0 && K.boardE && !K.boardE[2] && this.footHold(m)); }).sort((a, b) => Math.abs(a.footT - b.footT) > .05 ? a.footT - b.footT : did(a) - did(b)); if (L[0]) { this.footOff(L[0]); this.footSay(L[0], 'Too long without a mech', '#e8553a'); }
+  },
+  // The guest has gone while on foot: a computer climbs back into the mech left standing, or waits for the next one, or nobody does.
+  footGone(m) {
+    const h = m.hulk; if (h && h.empty && !h.dead) { if (this.mode) this.modeTaken(m, h); h.empty = false; h.side = m.side; this.footOff(m); this.guest = h; this.brain(h, DIFF.medium); } else if (this.mode && m.left > 0) m.dead = true; else this.footOff(m);
+  },
+  footHud(x, W, H) {
+    if (this.over || !this.cfg.duel || this.mode) return; const m = this.me, t = e => Math.max(0, Math.ceil(e.footT)), e = this.mechs.find(e => e !== m && e.ch.solo && !e.dead && e.footT !== undefined), put = (s, c, y) => { const [X, Y, z] = this.seat(s, y); this.hudWord(x, s, X, Y, c, .5, z); };
+    if (m.ch.solo && !m.dead && m.footT !== undefined) put('Find a mech ' + t(m), m.footT < 10 ? '#e8553a' : '#ffe9b8', H * .45 | 0); if (e) put(String(e.name).slice(0, 12) + ' on foot ' + t(e), '#a8f0c8', H * .45 + 12 | 0);
   },
   // ----- gadgets -----
   gadWhy(m) { const g = m.gad; return !g ? 'No gadget' : m.dead ? 'Lost' : GADS[g.k].ten && !m.lv ? 'Tenants only' : m.str[g.c] <= 0 ? 'Destroyed' : m.down ? 'Shutdown' : m.stun > 0 || m.jam > 0 ? 'Jammed' : g.n === 0 ? 'None left' : g.t > 0 ? Math.ceil(g.t) + 's' : m.dep && g.k === 'jets' ? 'Pack up first' : g.k === 'jets' && this.cfg.mission?.rim ? 'Not up here' : ''; },
@@ -59,7 +102,7 @@ Object.assign(Battle.prototype, {
   gadFizz(e) { if (e.dead) return; e.dead = true; e.v = 0; this.burst(e.x, e.y, 34, '#8fd8f0', 90, 90, 22); Snd.play('arc', this.vol(e) * .6, 1.8); if (this.pickT === e) this.pickT = null; this.mechs = this.mechs.filter(m => m !== e); },
   gadTick(dt) {
     for (const m of [...this.mechs]) { if (m.gad?.t > 0) m.gad.t -= dt; if (m.fake && !m.dead && (this.t > m.end || m.owner.dead)) this.kill(m, null); if (m.jamT > this.t && Math.random() < dt * 9) this.burst(m.x + $rand(-m.r, m.r), m.y, 1, '#8fd8f0', 20, 60, $rand(6, 34)); }
-    if (this.mineL?.length) { for (const q of this.mineL) { if ((q.t -= dt) > 0) continue; const e = this.mechs.find(e => e.side !== q.side && !e.dead && !e.ch.fly && !e.jetT && Math.hypot(e.x - q.x, e.y - q.y) < e.r + 9); if (!e) continue; q.gone = true; this.boom(q.x, q.y, 34); this.splash(q.x, q.y, 34, 38, q.side, q.by); if (q.by.player) this.float(q.x, q.y - 20, 'Mine', '#f0c060'); } this.mineL = this.mineL.filter(q => !q.gone); } this.footTick(dt);
+    if (this.mineL?.length) { for (const q of this.mineL) { if ((q.t -= dt) > 0) continue; const e = this.mechs.find(e => e.side !== q.side && !e.dead && !e.ch.fly && !e.jetT && Math.hypot(e.x - q.x, e.y - q.y) < e.r + 9); if (!e) continue; q.gone = true; this.boom(q.x, q.y, 34); this.splash(q.x, q.y, 34, 38, q.side, q.by); if (q.by.player) this.float(q.x, q.y - 20, 'Mine', '#f0c060'); } this.mineL = this.mineL.filter(q => !q.gone); } this.footTick(dt); if (this.guest?.human) this.footTick(dt, this.guest); this.footDuel(dt);
   },
   gadMines() { return (this.mineL || []).filter(q => !q.side || this.spec || Math.hypot(q.x - this.me.x, q.y - this.me.y) < 75); },
   gadPaint(x, dot) { for (const q of this.gadMines()) dot(q.x, q.y, q.side ? '#ff5a3c' : '#a8f0c8', q.t > 0 || this.t * 2 % 1 < .5); const n = this.boardE; if (n && this.me.ch.solo && !this.me.dead) { const e = n[0], [X, Y] = this.scr(e.x, e.y, (e.dead ? 30 : e.hgt / .72) + 26); if (X > -999) { text(x, n[2] || (this.touch || this.pad ? 'Taking it' : 'Hold F'), X | 0, Y | 0, n[2] ? '#a09888' : '#e8c36a', .5); if (this.boardT > 0) { x.fillStyle = '#0d0708'; x.fillRect(X - 16 | 0, Y + 8 | 0, 32, 4); x.fillStyle = '#e8c36a'; x.fillRect(X - 15 | 0, Y + 9 | 0, 30 * Math.min(1, this.boardT), 2); } } } },

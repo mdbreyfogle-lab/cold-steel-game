@@ -2,6 +2,18 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.66.0, Small Hours (2027-01-02)
+
+- Four new missions that begin on foot, on a page of their own under Battle: Small Hours. Play them in any order. A hit costs one of your three lives, and once in each mission you get up again
+- Too Light to Count: five hunters want to step on you. The black crust carries a person. It does not carry them
+- Six Seats: wake five sleeping pilots and lead each one through the snow to the right machine before the barracks are overrun
+- Cold Start: carry guns, eyes and legs back to a dead Bastion, and decide how awake is awake enough
+- The Flea: climb onto a giant and let its own tanks shoot it to pieces
+- Win all four for a boarding ladder on the back of any mech
+- On foot online: climb out, get thrown out, and take empty or worn machines, together or against each other, in modes too. An enemy machine you walk home from a won battle together is yours
+- In an online duel a dead mech is no longer the end if the cockpit holds. You have 45 seconds to find another machine, and your opponent's will do
+- Both players need this version to play online
+
 ## 1.65.0, Roll the Tape (2027-01-02)
 
 - Replays of every battle: Last Stand, all campaigns, the crew's jobs and duels, xenoid nests in Conquest and online battles can now be watched again, like skirmishes before. Only the sandbox and Training have none
