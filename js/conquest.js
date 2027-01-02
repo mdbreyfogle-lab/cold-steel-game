@@ -280,7 +280,7 @@ const Conq = (() => {
   }
   const left = m => 100 * sum(COMPS.map(c => Math.max(0, m.arn[c]) + Math.max(0, m.str[c]))) / sum(COMPS.map(c => m.arx[c] + m.stx[c]));
   // Four waves of Last Stand, starting later the stronger the nest is.
-  const nest = lv => ({ ...HORDE, title: 'The Nest', cqn: true, setup(B) { HORDE.setup(B); B.horde.w = lv - 1; }, tick(B) { const r = HORDE.tick(B); return r || (B.horde.rest > 0 && B.horde.w >= lv + 3 ? 'win' : ''); } });
+  const nest = lv => ({ ...HORDE, title: 'The Nest', cqn: true, lv, setup(B) { HORDE.setup(B); B.horde.w = lv - 1; }, tick(B) { const r = HORDE.tick(B); return r || (B.horde.rest > 0 && B.horde.w >= lv + 3 ? 'win' : ''); } });
 
   // ----- the page -----
   let sel = 0; const mechs = L => { const n = {}; for (const s of L) { const k = s.ch ? `${s.name} in a ${CHASSIS[s.id].name}` : s.cap ? 'your old ' + CHASSIS[s.id].name + (s.ten ? ', lived in' : '') : CHASSIS[s.id].name + (s.ten ? ', lived in' : '') + (calc(CHASSIS[s.id], s.lo || stock(s.id)).shield ? ' with a shield' : ''); n[k] = (n[k] || 0) + 1; } return Object.entries(n).map(([k, c]) => (c > 1 ? c + ' x ' : '') + k).join(', '); };

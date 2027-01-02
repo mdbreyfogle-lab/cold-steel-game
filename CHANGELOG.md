@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.65.0, Roll the Tape (2027-01-02)
+
+- Replays of every battle: Last Stand, all campaigns, the crew's jobs and duels, xenoid nests in Conquest and online battles can now be watched again, like skirmishes before. Only the sandbox and Training have none
+- Online, both players have their own replay, from their own side
+- Watch the replay is offered wherever a battle's result is shown. The last one is also under Archive, Replays, with pictures, clips and up to ten kept replays
+- A kept replay of a mission fights the battle again by the rules of the game. If an update changes those rules, it runs as far as it still fits and says so
+
 ## 1.64.0, Loud and Clear (2027-01-01)
 
 - Larger text now works in battle on phones: Options, Comfort, Text Size makes the goal, messages, the radio and warnings grow, up to half again as large. Long lines wrap, and a radio message too long for its box comes in pages

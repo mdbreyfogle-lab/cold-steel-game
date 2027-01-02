@@ -39,9 +39,11 @@ Object.assign(Battle.prototype, {
   },
   // Black patches that run into each other.
   char(x, y, a) { this.gx.globalAlpha = a; this.gx.drawImage(puff('#0e0a09', 26), x - 26, y - 23, 52, 46); this.gx.globalAlpha = 1; },
+  // Seen only near the camera: looks, nothing that counts.
+  flames(h, dt) { if (Math.abs(h.x - this.cam.x) < 420 && Math.abs(h.y - this.cam.y) < 330) { if (Math.random() < dt * 9) this.parts.push({ x: h.x + $rand(-17, 17), y: h.y + $rand(-15, 15), z: 2, vx: Math.cos(this.wa) * this.gust() * .3, vy: 0, vz: 32, t: 0, l: .55, k: 'fire', s: $rand(3, 6), c: '' }); if (Math.random() < dt * .5) this.parts.push({ x: h.x, y: h.y, z: 18, vx: Math.cos(this.wa) * 12, vy: 0, vz: 20, t: 0, l: 1.6, k: 'smoke', s: 9, c: '#38332f' }); } },
   burnGround(dt) {
     const guest = this.net === 'guest'; if (this.sparks?.length) { for (const k of this.sparks) if (this.gHot.length < GR.hot && this.fuel(k)) this.kindle(k); this.sparks.length = 0; } if (!this.gHot.length) return;
-    const cx = this.cam.x, cy = this.cam.y; for (const h of this.gHot) { h.t -= dt; if (h.t <= 0) this.char(h.x, h.y, .5); if (Math.abs(h.x - cx) < 420 && Math.abs(h.y - cy) < 330) { if (Math.random() < dt * 9) this.parts.push({ x: h.x + $rand(-17, 17), y: h.y + $rand(-15, 15), z: 2, vx: Math.cos(this.wa) * this.gust() * .3, vy: 0, vz: 32, t: 0, l: .55, k: 'fire', s: $rand(3, 6), c: '' }); if (Math.random() < dt * .5) this.parts.push({ x: h.x, y: h.y, z: 18, vx: Math.cos(this.wa) * 12, vy: 0, vz: 20, t: 0, l: 1.6, k: 'smoke', s: 9, c: '#38332f' }); } }
+    for (const h of this.gHot) { h.t -= dt; if (h.t <= 0) this.char(h.x, h.y, .5); this.flames(h, dt); }
     this.gHot = this.gHot.filter(h => h.t > 0); if (guest || (this.hotT -= dt) > 0) return; this.hotT = .25;
     // With the wind it runs, against it it creeps.
     const w = Math.min(1, this.gust() / 30), wx = Math.cos(this.wa) * w, wy = Math.sin(this.wa) * w, n = this.gHot.length; for (let q = 0; q < n && this.gHot.length < GR.hot; q++) { const h = this.gHot[q], a = Math.random() * 8 | 0, X = [1, 1, 0, -1, -1, -1, 0, 1][a], Y = [0, 1, 1, 1, 0, -1, -1, -1][a], i = h.k % GW + X, k = h.k + X + Y * GW; if (i >= 0 && i < GW && Math.random() < GR.spread * (1 + (X * wx + Y * wy) * .9) * (a & 1 ? .6 : 1) && this.fuel(k)) this.kindle(k); }
