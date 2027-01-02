@@ -124,7 +124,10 @@ Object.assign(Battle.prototype, {
   ownPrey(m) { const o = m.ai.prey, D = Math.hypot(o.x - m.x, o.y - m.y); if (o.hp <= 0 || D > 150) return; const b = this.los(m.x, m.y, o.x, o.y); if (b && b !== o) return; m.ix = m.iy = 0; m.ai.stuck = 0; m.aimA = Math.atan2(o.y - m.y, o.x - m.x); m.aimD = D; if (Math.abs(angDiff(m.torso, m.aimA)) < .12) for (const w of m.w) if (w.cd <= 0 && D < w.d.rng && !(w.d.min > D) && m.heat + w.d.heat < m.st.cap * .6) this.fire(m, w); },
   ordMarks() { const Z = this.ord, g = Z.o.g, F = this.ordFoes(); return Z.flag && (g === 'reach' || g === 'hold' || !Z.got && Z.o.r.some((r, i) => r.w === 'flag' && !Z.went[i])) ? [{ x: Z.flag[0], y: Z.flag[1] }] : g === 'kill' && F.length < 3 ? F : []; },
   ordHud(x, W, H, r) {
-    if (this.over) return; const Z = this.ord, o = Z.o, small = W < 250, n = this.ordFoes().length; text(x, o.g === 'kill' ? Z.more ? 'More are coming' : `Destroy everyone, ${n} left` : o.g === 'reach' ? 'Reach the flag' : o.g === 'hold' ? `Hold the flag, ${Math.ceil(Math.max(0, o.s - Z.held))} s` : `Stay alive, ${Orders.clock(Math.ceil(Math.max(0, o.s - this.t)))}`, small ? W / 2 : 6, small ? 76 : 28, '#f0c876', small ? .5 : 0); this.pointAt(x, W, H, r, this.ordMarks());
+    if (!this.over) this.pointAt(x, W, H, r, this.ordMarks());
+  },
+  ordGoal() {
+    const Z = this.ord, o = Z.o, n = this.ordFoes().length; return o.g === 'kill' ? Z.more ? 'More are coming' : `Destroy everyone, ${n} left` : o.g === 'reach' ? 'Reach the flag' : o.g === 'hold' ? `Hold the flag, ${Math.ceil(Math.max(0, o.s - Z.held))} s` : `Stay alive, ${Orders.clock(Math.ceil(Math.max(0, o.s - this.t)))}`;
   },
   ordPaint(x) {
     const f = this.ord.flag; if (!f || !this.ordMarks().some(p => p.x === f[0] && p.y === f[1])) return; const [X, Y] = f, hold = this.ord.o.g === 'hold', c = '#f0c876';

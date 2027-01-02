@@ -74,14 +74,12 @@ Object.assign(Battle.prototype, {
     if (F) { for (const s of [0, 1]) ring(...Z.base[s], 58, MODE_.col[s], .8); if (!(F.wait > 0)) banner(F.x, F.y, F.by ? F.by.hgt / .72 * .8 : 0, F.by ? MODE_.col[F.side] : '#f0c876'); }
     for (const m of this.mechs) if (m.safe > this.t && !m.dead) ring(m.x, m.y, m.r + 9 + Math.sin(this.t * 9) * 2, '#c8e0ff', .8);
   },
+  // The goal, and what each side still needs.
+  modeWords() { const Z = this.mode, m = this.me, S = Z.score, p = v => Math.ceil(v * 100) + '%', left = v => Math.max(0, Math.ceil(MODES.hill.n - v)), h = Z.k === 'hill', f = Z.k === 'flag'; return [h ? Z.hold === 2 ? 'The hill is contested' : Z.hold === 0 ? 'You hold the hill' : Z.hold === 1 ? 'They hold the hill' : 'Take the hill' : f ? !Z.flag.by ? Z.flag.wait > 0 ? 'A new flag is coming' : 'Take the flag' : Z.flag.by === m ? 'Bring the flag home' : Z.flag.side ? 'Stop the carrier' : 'Cover the carrier' : 'Break their reactor', h ? 'You need ' + left(S[0]) + ' s' : f ? `You ${S[0]} of ${MODES.flag.n}` : 'Yours ' + p(S[0]), h ? 'They need ' + left(S[1]) + ' s' : f ? `They ${S[1]} of ${MODES.flag.n}` : 'Theirs ' + p(S[1])]; },
   modeHud(x, W, H, r) {
-    const Z = this.mode, small = W < 250, X = small ? W / 2 : 6, Y = small ? 76 : 28, al = small ? .5 : 0, m = this.me, S = Z.score, p = v => Math.ceil(v * 100) + '%', left = v => Math.max(0, Math.ceil(MODES.hill.n - v));
-    if (!this.over) {
-      text(x, Z.k === 'hill' ? Z.hold === 2 ? 'The hill is contested' : Z.hold === 0 ? 'You hold the hill' : Z.hold === 1 ? 'They hold the hill' : 'Take the hill' : Z.k === 'flag' ? !Z.flag.by ? Z.flag.wait > 0 ? 'A new flag is coming' : 'Take the flag' : Z.flag.by === m ? 'Bring the flag home' : Z.flag.side ? 'Stop the carrier' : 'Cover the carrier' : 'Break their reactor', X, Y, '#f0c876', al);
-      const a = Z.k === 'hill' ? 'You need ' + left(S[0]) + ' s' : Z.k === 'flag' ? `You ${S[0]} of ${MODES.flag.n}` : 'Yours ' + p(S[0]), b = Z.k === 'hill' ? 'They need ' + left(S[1]) + ' s' : Z.k === 'flag' ? `They ${S[1]} of ${MODES.flag.n}` : 'Theirs ' + p(S[1]);
-      if (small) { text(x, a, X - 4, Y + 9, MODE_.col[0], 1); text(x, b, X + 4, Y + 9, MODE_.col[1]); } else { text(x, a, X, Y + 9, MODE_.col[0]); text(x, b, X + textW(a) + 8, Y + 9, MODE_.col[1]); }
-      if (this.cfg.lives > 1) text(x, 'Lives left ' + (m.left + (m.dead ? 0 : 1)), X, Y + 18, m.left ? '#a09888' : '#e8553a', al);
-      if ((m.dead || m.hulk?.dead) && m.left > 0) text(x, 'Next mech in ' + Math.ceil(m.wait ?? MODE_.back), W / 2, H * .45 | 0, '#ffe9b8', .5); this.pointAt(x, W, H, r, this.modeMarks());
-    }
+    const small = W < 250, al = small ? .5 : 0, m = this.me, { gx: X, under: Y, stack, z } = this.hl; if (this.over) return;
+    const [, a, b] = this.modeWords(); if (stack) { this.hudWord(x, a, X, Y, MODE_.col[0], al, z); this.hudWord(x, b, X, Y + 9 * z, MODE_.col[1], al, z); } else if (small) { this.hudWord(x, a, X - 4, Y, MODE_.col[0], 1, z); this.hudWord(x, b, X + 4, Y, MODE_.col[1], 0, z); } else { this.hudWord(x, a, X, Y, MODE_.col[0], 0, z); this.hudWord(x, b, X + (textW(a) + 8) * z, Y, MODE_.col[1], 0, z); }
+    if (this.cfg.lives > 1) this.hudWord(x, 'Lives left ' + (m.left + (m.dead ? 0 : 1)), X, Y + (stack ? 18 : 9) * z, m.left ? '#a09888' : '#e8553a', al, z);
+    if ((m.dead || m.hulk?.dead) && m.left > 0) { const s = 'Next mech in ' + Math.ceil(m.wait ?? MODE_.back); const [X, Y, z] = this.seat(s, H * .45 | 0); this.hudWord(x, s, X, Y, '#ffe9b8', .5, z); } this.pointAt(x, W, H, r, this.modeMarks());
   },
 });

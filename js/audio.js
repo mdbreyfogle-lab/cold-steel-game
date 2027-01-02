@@ -54,7 +54,9 @@ const Snd = (() => {
     thunder: (t, v) => { FX.arc(t, v); FX.boom(t, v * .7, .5); }, roar: (t, v, p) => { tone(t, .3 * v, .9, 150 / p, 55 / p, 'sawtooth', big, .08); noise(t, .3 * v, .9, 900, 200, 'bandpass'); }, cry: (t, v) => { tone(t, .25 * v, 1, 620, 170, 'sawtooth', big, .04); noise(t, .2 * v, .8, 2600, 700, 'bandpass'); }, babble: t => { for (let i = 0; i < 9; i++) { const f = 160 + Math.random() * 420; tone(t + i * .075, .07, .07, f, f * (.6 + Math.random() * .9), i % 3 ? 'square' : 'sawtooth', sfx); } noise(t, .07, .7, 1700, 900, 'bandpass', sfx); }, knock: (t, v, p) => [0, .17, .34].forEach(d => { thump(t + d, .6 * v, .12, 210 * p, 90 * p); noise(t + d, .16 * v, .06, 1500, 500, 'bandpass'); }), lodge: (t, v, p) => { tone(t, .16 * v, 1.2, 70 * p, 210 * p, 'sawtooth', big, .3); tone(t + .7, .1 * v, .5, 420 * p, 420 * p, 'sine', big, .05); }, radio: t => noise(t, .2, .35, 1500, 1300, 'bandpass', sfx),
     lock: t => dry(t, .09, .06, 1250, 1250), loot: t => [392, 523, 659].forEach((f, i) => dry(t + i * .07, .13, .12, f, f)), down: (t, v) => { tone(t, .3 * v, 1.1, 260, 32, 'sawtooth'); tone(t, .2 * v, 1.1, 174, 27, 'square'); thump(t + .85, .9 * v, .6, 85, 24); noise(t + .85, .5 * v, .9, 700, 50); }, win: t => [220, 277, 330, 440].forEach((f, i) => dry(t + i * .16, .16, .5, f, f)), lose: t => [220, 208, 165, 110].forEach((f, i) => dry(t + i * .24, .16, .6, f, f)),
   };
-  function play(n, v = 1, p = 1, plain) { if (!ac || v < .03) return; const t = ac.currentTime, gap = n === 'hit' || n === 'step' ? .05 : .025; if (t - (last[n] || 0) < gap) return; last[n] = t; if (buf[n]?.length && !plain) return sample(n, t, v, p); FX[n]?.(t, v, p * (.93 + Math.random() * .14)); /* never twice the same */ }
+  // Captions (comfort.js) listen here, before anything depends on sound being there. at() names the place of the next sound; play uses it up, so it never reaches another one.
+  let ear = null, from = null; const at = p => { from = p; }, listen = f => { ear = f; };
+  function play(n, v = 1, p = 1, plain) { if (ear) ear(n, v, p, from); from = null; if (!ac || v < .03) return; const t = ac.currentTime, gap = n === 'hit' || n === 'step' ? .05 : .025; if (t - (last[n] || 0) < gap) return; last[n] = t; if (buf[n]?.length && !plain) return sample(n, t, v, p); FX[n]?.(t, v, p * (.93 + Math.random() * .14)); /* never twice the same */ }
   // Recordings. raw[id] holds files as { name, data }, data a data: address or an ArrayBuffer; buf[id] the decoded ones with a gain that evens out how loud they are and the silence to skip.
   const raw = {}, buf = {}, act = {}, ids = {}; let song = null;
   const bytes = async d => d instanceof ArrayBuffer ? d.slice(0) : Uint8Array.from(atob(d.slice(d.indexOf(',') + 1)), c => c.charCodeAt(0)).buffer;
@@ -105,5 +107,5 @@ const Snd = (() => {
       step++; next += dt;
     }
   }
-  return { mood: v => { if (v !== undefined) moodTo = v; return moodTo; }, init, tap, set, play, vol, pack, put, raw, buf, beds, amb: l => { want = l; }, music: m => { if (m !== mode) { mode = m; step = 0; } }, stop: () => ac?.suspend().catch(() => { }) };
+  return { mood: v => { if (v !== undefined) moodTo = v; return moodTo; }, init, tap, set, play, at, listen, vol, pack, put, raw, buf, beds, amb: l => { want = l; }, music: m => { if (m !== mode) { mode = m; step = 0; } }, stop: () => ac?.suspend().catch(() => { }) };
 })();

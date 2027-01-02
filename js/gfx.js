@@ -586,7 +586,8 @@ const GL = { A: '469f99', B: '4e9e9e', C: '478887', D: '4e999e', E: '4f8e8f', F:
 const txtCache = new Map();
 function textW(s) { let w = 0; for (const c of String(s).toUpperCase()) w += c === ' ' ? 3 : (GL[c] ? +GL[c][0] : 0) + 1; return Math.max(1, w - 1); }
 let EYE = null; const eyed = c => EYE?.[c] || c, eyedSet = o => Object.defineProperties({}, Object.fromEntries(Object.entries(o).map(([k, c]) => [k, { enumerable: true, get: () => eyed(c) }]))); // other signal colors, see comfort.js
-function text(ctx, s, x, y, col = '#d8ccb0', align = 0, shadow = true) {
+// z and k: larger words in battle, z times the size on a canvas of k pixels to the unit (Comfort, Text size).
+function text(ctx, s, x, y, col = '#d8ccb0', align = 0, shadow = true, z = 1, k = 1) {
   col = eyed(col); s = String(s).toUpperCase(); const key = col + s; let c = txtCache.get(key);
   if (!c) {
     if (txtCache.size > 600) txtCache.clear();
@@ -594,6 +595,7 @@ function text(ctx, s, x, y, col = '#d8ccb0', align = 0, shadow = true) {
     for (const p of shadow ? [['#0d0708', 1], [col, 0]] : [[col, 0]]) { g.fillStyle = p[0]; let X = 0; for (const ch of s) { const q = GL[ch]; if (!q) { X += 3; continue; } const w = +q[0]; for (let r = 0; r < 5; r++) { const b = parseInt(q[r + 1], 32); for (let k = 0; k < w; k++) if (b >> (w - 1 - k) & 1) g.fillRect(X + k + p[1], r + p[1], 1, 1); } X += w + 1; } }
     txtCache.set(key, c);
   }
+  if (z !== 1) return ctx.drawImage(c, Math.round((x - (c.width - 1) * z * align) * k) / k, Math.round(y * k) / k, c.width * z, c.height * z);
   ctx.drawImage(c, Math.round(x - (c.width - 1) * align), Math.round(y));
 }
 

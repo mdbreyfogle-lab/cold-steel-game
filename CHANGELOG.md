@@ -2,6 +2,13 @@
 
 Written by `node tools/pack.mjs stamp` from `js/changes.js`.
 
+## 1.64.0, Loud and Clear (2027-01-01)
+
+- Larger text now works in battle on phones: Options, Comfort, Text Size makes the goal, messages, the radio and warnings grow, up to half again as large. Long lines wrap, and a radio message too long for its box comes in pages
+- Captions for sounds, a new switch under Comfort: words for what you would only hear, such as gunfire, missiles, heavy steps, a roar or knocking, with an arrow to where it comes from. They work with the sound off and online
+- On small screens messages, the goal, the radio box, the speaker's face and the buttons no longer cover each other. When room runs out, the oldest message goes first
+- On phones held sideways, Deploy and the gadget button stand side by side, clear of the ammunition lines
+
 ## 1.63.0, Uninvited (2027-01-01)
 
 - Tenants turn up uninvited: in about one skirmish in six a small light comes for the first enemy wreck that somebody could live in. Shoot it, or strip or burn the wreck, or the wreck gets up again. A switch for it is in Options

@@ -32,5 +32,4 @@ Object.assign(Battle.prototype, {
     if (!X.hold && (X.boomT += dt) > 2.5) { X.boomT = 0; if (this.props.filter(o => o.box).length < BOX.props) this.boxProp(); }
     if (this.wrecks.length > 12) this.wrecks.shift(); if (this.stat.dealt !== undefined && (X.s = (X.s || 0) + dt) > .5) { X.s = 0; X.log.push(m.dealt); if (X.log.length > 11) X.log.shift(); X.dps = X.log.length > 1 ? (m.dealt - X.log[0]) / ((X.log.length - 1) * .5) : 0; }
   },
-  boxHud(x, W) { const s = W < 250; text(x, 'Damage/s ' + Math.round(this.box.dps), s ? W / 2 : 6, s ? 76 : 28, '#f0c876', s ? .5 : 0); },
 });
